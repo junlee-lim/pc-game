@@ -1,0 +1,62 @@
+/* =========================================================
+   📦 게임 데이터 (3D 버전과 같은 이름 · 값을 써서 가방이 이어져요)
+   ========================================================= */
+const FOODS = {
+  tteok: { name: '떡볶이', emoji: '🌶️', price: 8, line: '호호~ 매콤해! 그래도 또 먹고 싶어 😋' },
+  fish: { name: '붕어빵', emoji: '🐟', price: 6, line: '머리부터 먹을까, 꼬리부터 먹을까~' },
+  cotton: { name: '솜사탕', emoji: '🍭', price: 6, line: '입에서 사르르 녹아요~ ☁️' },
+  bingsu: { name: '팥빙수', emoji: '🍧', price: 10, line: '으~ 머리가 찡! 그래도 시원해 ❄️' },
+  mochi: { name: '딸기 찹쌀떡', emoji: '🍓', price: 8 },
+  hwachae: { name: '수박 화채', emoji: '🍉', price: 8 },
+  goguma: { name: '군고구마', emoji: '🍠', price: 8 },
+  coconut: { name: '코코넛 주스', emoji: '🥥', price: 6 },
+  soup: { name: '숲 버섯 수프', emoji: '🍲', price: 9 },
+  berrymilk: { name: '딸기 우유', emoji: '🍼', price: 6 },
+  tanghulu: { name: '딸기 탕후루', emoji: '🍡', price: 6 },
+  parfait: { name: '딸기 파르페', emoji: '🍨', price: 12 },
+  cocoa: { name: '마시멜로 코코아', emoji: '☕', price: 8 },
+};
+const EXTRA_BAG = {
+  melon: { name: '수박', emoji: '🍉' }, coco: { name: '코코넛', emoji: '🥥' }, mushroom: { name: '숲 버섯', emoji: '🍄' },
+  berry: { name: '딸기', emoji: '🍓' }, jam: { name: '딸기 잼', emoji: '🫙' }, milk: { name: '신선한 우유', emoji: '🥛' },
+  cake: { name: '딸기 케이크', emoji: '🍰' }, fluff: { name: '구름 솜', emoji: '☁️' },
+  carrot: { name: '당근', emoji: '🥕' }, tomato: { name: '토마토', emoji: '🍅' }, corn: { name: '옥수수', emoji: '🌽' }, gourd: { name: '호박', emoji: '🎃' },
+};
+const BAG_INFO = () => ({ ...EXTRA_BAG, ...FOODS });
+const SHOP_ITEMS = [
+  ['straw', '밀짚모자', '👒'], ['ribbon', '분홍 리본', '🎀'], ['crown', '반짝 왕관', '👑'], ['flower', '꽃 머리핀', '🌼'], ['glasses', '동글 선글라스', '🕶️'],
+  ['balloon', '하트 풍선', '🎈'], ['parasol', '레이스 양산', '⛱️'], ['fishbag', '금붕어 봉지', '🐠'], ['starband', '별 머리띠', '⭐'], ['catmask', '고양이 가면', '🐱'],
+  ['blossom', '벚꽃 화관', '🌸'], ['melonhat', '수박 모자', '🍉'], ['beret', '단풍 베레모', '🍁'], ['knithat', '방울 털모자', '🧶'], ['bffheart', '단짝 하트 스티커', '💗'], ['helmet', '반짝 우주 헬멧', '🧑‍🚀'],
+].map(([id, name, emoji]) => ({ id, name, emoji }));
+
+/* ---------- 동물 친구 다섯 ---------- */
+const FRIENDS = [
+  { name: '모모', intro: '장난꾸러기 고양이', look: { color: 0xffd6e6, ears: 'cat', accent: 0xff8fb1 }, home: [30, 23], fav: 'fish',
+    lines: ['흥, 낯선 얼굴이네? …그래도 반가워.', '난 모모야. 생선… 아니 붕어빵 좋아해!', '우리 숨바꼭질 할래? 내가 이길걸~'] },
+  { name: '콩이', intro: '먹보 곰돌이', look: { color: 0xfff1c8, ears: 'bear', accent: 0xffb070 }, home: [52, 29], fav: 'tteok',
+    lines: ['어, 안녕! 혹시 먹을 거 있어? 헤헤…', '난 콩이! 매운 거 진짜 좋아해 🌶️', '먹자골목 아줌마랑 나랑 친해!'] },
+  { name: '보리', intro: '수줍은 토끼', look: { color: 0xe0f0ff, ears: 'bunny', accent: 0x9fb8ff }, home: [16, 33], fav: 'cotton',
+    lines: ['아, 안녕… (귀가 쫑긋)', '오늘 구름이 솜사탕 같다… 그치?', '너랑 얘기하면 덜 떨려.'] },
+  { name: '솜이', intro: '새침한 흰 고양이', look: { color: 0xffffff, ears: 'cat', accent: 0xffb4c8 }, home: [44, 36], fav: 'bingsu',
+    lines: ['…뭐야? 털 망가지니까 너무 가까이 오지 마.', '난 솜이. 시원한 게 좋아.', '빙수 먹을 때 팥 많이 넣는 편이야? 나도.'] },
+  { name: '두부', intro: '느긋한 곰', look: { color: 0xe9ffe0, ears: 'bear', accent: 0x9fe3c8 }, home: [34, 31], fav: 'melon',
+    lines: ['하암… 안녕~ 나는 두부야.', '천천히 가도 괜찮아~', '수박 먹고 낮잠 자는 게 최고지~'] },
+];
+const HEART_STEPS = [0, 10, 25, 45, 70, 100];
+const friendLv = (name) => HEART_STEPS.filter((t) => (S.friends[name] || 0) >= t).length - 1;
+const hearts = (name) => '❤️'.repeat(friendLv(name)) + '🤍'.repeat(5 - friendLv(name));
+
+/* ---------- 내 모습 (3D 버전과 같은 목록) ---------- */
+const LOOK_COLORS = [[0xfff1df, '크림'], [0xc69a6b, '코코아'], [0xffd6e2, '딸기우유'], [0xcde8ff, '하늘'], [0xd8f5e8, '민트'], [0xfff3b0, '바나나'], [0xe6dcff, '라벤더'], [0xd9d4d0, '구름 회색'], [0x8a8a92, '먹구름']];
+const LOOK_EARS = [['bear', '🐻 곰'], ['cat', '🐱 고양이'], ['bunny', '🐰 토끼']];
+const LOOK_ACCENTS = [[0xffa3b8, '분홍'], [0xffb37a, '살구'], [0xff7f7f, '빨강'], [0xc3a6ff, '보라'], [0x8fc8ff, '파랑']];
+const DEFAULT_LOOK = { color: 0xfff1df, ears: 'bear', accent: 0xffa3b8 };
+function validLook(l) {
+  const ok = (list, v) => list.some((o) => o[0] === v);
+  return l && typeof l === 'object' ? {
+    color: ok(LOOK_COLORS, l.color) ? l.color : DEFAULT_LOOK.color,
+    ears: ok(LOOK_EARS, l.ears) ? l.ears : DEFAULT_LOOK.ears,
+    accent: ok(LOOK_ACCENTS, l.accent) ? l.accent : DEFAULT_LOOK.accent,
+  } : { ...DEFAULT_LOOK };
+}
+const validEq = (eq) => { const out = {}; if (eq && typeof eq === 'object') for (const s of ['hat', 'face', 'hand']) if (SHOP_ITEMS.some((i) => i.id === eq[s])) out[s] = eq[s]; return out; };

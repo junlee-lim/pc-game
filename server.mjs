@@ -12,10 +12,16 @@ const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
+  // 🌼 2D 도트 버전
+  '/pixel/': ['pixel/index.html', 'text/html; charset=utf-8'],
+  '/pixel/index.html': ['pixel/index.html', 'text/html; charset=utf-8'],
+  '/pixel/fonts/Galmuri11.woff2': ['pixel/fonts/Galmuri11.woff2', 'font/woff2'],
+  '/pixel/fonts/Galmuri11-Bold.woff2': ['pixel/fonts/Galmuri11-Bold.woff2', 'font/woff2'],
 };
 
 const http = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
+  if (path === '/pixel') { res.writeHead(301, { location: '/pixel/' }); res.end(); return; } // 글꼴 주소가 맞도록 끝에 / 를 붙여요
   if (path === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); return; }
   const f = FILES[path];
   if (!f || req.method !== 'GET') { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('없는 페이지예요'); return; }

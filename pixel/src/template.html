@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>포근마을</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <style>
+    @font-face { font-family: 'Galmuri11'; src: url('fonts/Galmuri11.woff2') format('woff2'); }
+    @font-face { font-family: 'Galmuri11'; font-weight: bold; src: url('fonts/Galmuri11-Bold.woff2') format('woff2'); }
+    :root {
+      --wood-dark: #5b2e14; --wood: #b5652b; --wood-light: #e09a4f;
+      --paper: #f8dfae; --paper-2: #f3cf8e; --ink: #4a2a14; --ink-soft: #8a5a33; --pink: #d9455f; --green: #3f8a35;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a10; font-family: 'Galmuri11', monospace; color: var(--ink); -webkit-font-smoothing: none; user-select: none; }
+    #game { position: fixed; left: 0; top: 0; image-rendering: pixelated; }
+    .hidden { display: none !important; }
+    .panel {
+      position: fixed; background: var(--paper); border: 4px solid var(--wood-dark);
+      box-shadow: inset 0 0 0 4px var(--wood), inset 0 0 0 7px var(--wood-light), inset 0 0 0 9px var(--paper-2), 0 6px 0 rgba(40, 20, 8, 0.45);
+    }
+    kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; text-align: center; background: #fff4d8; border: 2px solid var(--wood-dark); border-bottom-width: 4px; font-family: inherit; font-size: .92em; color: var(--ink); }
+    b { font-weight: bold; }
+
+    /* HUD */
+    #clock { right: 16px; top: 16px; padding: 16px 22px; font-size: 15px; line-height: 1.75; min-width: 220px; }
+    #clock .day { font-size: 17px; font-weight: bold; }
+    #clock .coin { color: var(--wood); font-weight: bold; }
+    #clock .lv { color: var(--green); font-weight: bold; }
+    #bar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 13px; }
+    .slot { width: 50px; height: 50px; background: var(--paper-2); border: 3px solid #a0612e; display: grid; place-items: center; font-size: 24px; position: relative; }
+    .slot.sel { outline: 4px solid var(--pink); outline-offset: -2px; background: #ffe9a8; }
+    .slot small { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-weight: bold; }
+    .slot i { position: absolute; left: 3px; top: 1px; font-size: 10px; font-style: normal; color: var(--ink-soft); }
+    #place { left: 50%; top: 18px; transform: translateX(-50%); padding: 10px 26px; font-size: 18px; font-weight: bold; transition: opacity .6s; }
+    #prompt { left: 50%; bottom: 100px; transform: translateX(-50%); padding: 10px 20px; font-size: 15px; white-space: nowrap; }
+    #toast { left: 50%; top: 80px; transform: translateX(-50%); padding: 12px 22px; font-size: 15px; white-space: nowrap; opacity: 0; transition: opacity .3s; pointer-events: none; }
+    #toast.show { opacity: 1; }
+    #help { left: 16px; top: 16px; padding: 12px 18px; font-size: 13px; line-height: 1.85; }
+    #help .x { color: var(--ink-soft); }
+
+    /* 대화창 */
+    #talk { left: 50%; bottom: 100px; transform: translateX(-50%); width: min(780px, 94vw); padding: 22px 28px 22px; font-size: 17px; line-height: 1.65; }
+    #talk .who { display: inline-block; margin-bottom: 8px; padding: 2px 12px; background: var(--wood); color: #fff3d6; font-weight: bold; border: 3px solid var(--wood-dark); }
+    #talk .hearts { margin-left: 8px; font-size: 13px; }
+    #talk .next { position: absolute; right: 22px; bottom: 12px; font-size: 13px; animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* 메뉴 */
+    #menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, 94vw); max-height: 86vh; overflow: auto; padding: 24px 26px 18px; }
+    #menu.side { left: auto; right: 24px; transform: translateY(-50%); }
+    #menu h2 { margin: 0 0 6px; font-size: 19px; color: var(--wood-dark); }
+    #menu .desc { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+    #menu ul { list-style: none; margin: 0; padding: 0; }
+    #menu li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; font-size: 15px; }
+    #menu li.sel { background: #ffe9a8; outline: 3px solid var(--wood); outline-offset: -3px; }
+    #menu li.dim { opacity: .5; }
+    #menu li .right { color: var(--ink-soft); white-space: nowrap; }
+    #menu .foot { margin-top: 10px; font-size: 12px; color: var(--ink-soft); text-align: right; }
+
+    /* 머리 위 글자 (이름표 · 말풍선) */
+    #labels { position: fixed; inset: 0; pointer-events: none; }
+    .name-tag { position: absolute; transform: translate(-50%, -100%); padding: 1px 7px; font-size: 12px; color: #fff; background: var(--pink); border: 2px solid #7a1f30; white-space: nowrap; }
+    .bubble { position: absolute; transform: translate(-50%, -100%); padding: 6px 12px; font-size: 14px; background: #fff; border: 3px solid var(--wood-dark); white-space: nowrap; }
+    .bubble .who { color: var(--pink); margin-right: 6px; }
+
+    /* 온라인 */
+    #onlineBadge { right: 16px; bottom: 16px; padding: 8px 14px; font-size: 13px; white-space: nowrap; pointer-events: none; }
+    #onlineBadge.clickable { pointer-events: auto; cursor: pointer; }
+    #onlineBadge b, #onlineBadge .new { color: var(--pink); }
+    #chatInput { left: 50%; bottom: 100px; transform: translateX(-50%); width: min(560px, 92vw); padding: 12px 18px; font: inherit; font-size: 15px; color: var(--ink); outline: none; }
+    #chatInput.whisper { border-color: #6a3db8; }
+    #whisperTag { position: fixed; left: 50%; bottom: 160px; transform: translateX(-50%); padding: 3px 12px; font-size: 13px; color: #fff; background: #8a5cd6; border: 2px solid #4a2a8a; white-space: nowrap; pointer-events: none; }
+    #chatLog { right: 16px; bottom: 58px; width: min(380px, 92vw); display: flex; flex-direction: column; padding: 12px 16px 12px; font-size: 13px; line-height: 1.6; }
+    #chatLog .cl-head { display: flex; align-items: center; justify-content: space-between; color: var(--ink-soft); }
+    #chatLog .cl-x { width: 24px; height: 24px; padding: 0; border: 2px solid var(--wood-dark); background: var(--wood); color: #fff3d6; font: inherit; cursor: pointer; }
+    #chatLog .cl-friends { display: flex; flex-wrap: wrap; gap: 4px 6px; max-height: 56px; overflow-y: auto; padding: 4px 0 6px; margin-bottom: 4px; border-bottom: 2px dashed #d9b27a; }
+    #chatLog .fr { padding: 0 6px; font-size: 12px; background: #fff4d8; border: 2px solid var(--wood); white-space: nowrap; }
+    #chatLog .fr small { color: var(--ink-soft); font-size: 11px; }
+    #chatLog .fr.none { background: none; border: none; color: var(--ink-soft); padding: 0; }
+    #chatLog .dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border: 2px solid var(--wood-dark); }
+    #chatLog .cl-msgs { max-height: 150px; overflow: hidden; }
+    #chatLog .cl-msgs > div { overflow-wrap: anywhere; }
+    #chatLog.open { bottom: 160px; }
+    #chatLog.open .cl-msgs { max-height: 40vh; overflow-y: auto; }
+    #chatLog .t { color: var(--ink-soft); font-size: 11px; margin-right: 6px; }
+    #chatLog b { color: var(--pink); }
+    #chatLog b.me { color: var(--green); }
+    #chatLog .sys { color: var(--ink-soft); }
+    #chatLog .wh, #chatLog .wh b { color: #6a3db8; }
+    #chatLog [data-pid] { cursor: pointer; }
+    #chatLog .fr[data-pid]:hover { background: #efe4ff; }
+
+    /* 시작 화면 */
+    #title { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(43, 26, 16, .35); }
+    #title .box { padding: 34px 48px 30px; text-align: center; }
+    #title h1 { margin: 0 0 6px; font-size: 54px; color: #d9455f; text-shadow: 3px 3px 0 #fff3d6, 6px 6px 0 var(--wood-dark); letter-spacing: 4px; }
+    #title .sub { font-size: 16px; color: var(--ink-soft); margin-bottom: 22px; }
+    #title .start { font-size: 18px; animation: blink 1.2s steps(2) infinite; }
+    #title .small { margin-top: 18px; font-size: 12px; color: var(--ink-soft); }
+    #title a { color: var(--wood); }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="labels"></div>
+  <div id="help" class="panel hidden"></div>
+  <div id="clock" class="panel hidden"></div>
+  <div id="place" class="panel hidden"></div>
+  <div id="bar" class="panel hidden"></div>
+  <div id="prompt" class="panel hidden"></div>
+  <div id="toast" class="panel"></div>
+  <div id="talk" class="panel hidden"><span class="who" id="talkWho"></span><span class="hearts" id="talkHearts"></span><div id="talkLine"></div><span class="next">▼ E</span></div>
+  <div id="menu" class="panel hidden"></div>
+  <div id="title">
+    <div class="box panel" style="position:relative">
+      <h1>포근마을</h1>
+      <div class="sub">작은 도트 마을에서 보내는 느긋한 하루 🌼</div>
+      <div class="start"><kbd>Enter</kbd> 를 눌러 시작하기</div>
+      <div class="small">키보드로 즐기는 게임이에요 · 예전 3D 버전은 <a href="../">여기</a></div>
+    </div>
+  </div>
+  <script>
+/*__GAME_SRC__*/
+  </script>
+</body>
+</html>

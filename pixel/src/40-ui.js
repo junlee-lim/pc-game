@@ -1,0 +1,205 @@
+/* =========================================================
+   🪵 화면 UI — 시계 · 가방 막대 · 대화 · 메뉴 · 도움말
+   ========================================================= */
+let hudKey = '';
+function updateHUD() {
+  const se = SEASONS[S.season] || SEASONS[1];
+  const key = `${S.season}|${S.seasonDay}|${clockText()}|${S.coins}|${S.level}`;
+  if (key !== hudKey) {
+    hudKey = key;
+    $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}<br>🪙 <span class="coin">${S.coins}</span> 코인 · <span class="lv">Lv.${S.level}</span>`;
+  }
+  // 상호작용 안내
+  const pr = $('prompt');
+  if (near && state === 'play') { const t = `<kbd>E</kbd> ${escHtml(near.label)}`; if (pr.innerHTML !== t) pr.innerHTML = t; pr.classList.remove('hidden'); }
+  else pr.classList.add('hidden');
+}
+
+/* ---------- 가방 막대 (1~8 로 고르기) ---------- */
+let barSel = 0, barKey = '';
+function barItems() { const info = BAG_INFO(); return Object.entries(S.bag).filter(([k, n]) => n > 0 && info[k]).slice(0, 8).map(([k, n]) => ({ k, n, ...info[k] })); }
+function renderBar() {
+  const items = barItems();
+  const key = JSON.stringify(items) + barSel;
+  if (key === barKey) return; barKey = key;
+  $('bar').innerHTML = Array.from({ length: 8 }, (_, i) => { const it = items[i]; return `<div class="slot${i === barSel ? ' sel' : ''}" title="${it ? escHtml(it.name) : ''}"><i>${i + 1}</i>${it ? `${it.emoji}<small>${it.n}</small>` : ''}</div>`; }).join('');
+}
+keyHooks.push((code) => {
+  if (state !== 'play') return false;
+  const m = code.match(/^Digit([1-8])$/);
+  if (m) { barSel = +m[1] - 1; sfx.select(); renderBar(); return true; }
+  if (code === 'KeyF') { // 고른 음식 먹기
+    const it = barItems()[barSel];
+    if (!it) { toast('가방 칸이 비어 있어요'); return true; }
+    bagAdd(it.k, -1); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
+    return true;
+  }
+  return false;
+});
+
+/* ---------- 말풍선 (머리 위) ---------- */
+const bubbles = [];
+function say(c, text, dur = 2.8, who = '') {
+  for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].c === c) { bubbles[i].el.remove(); bubbles.splice(i, 1); }
+  const el = document.createElement('div'); el.className = 'bubble';
+  el.innerHTML = (who ? `<span class="who">${who}</span>` : '') + text;
+  $('labels').appendChild(el);
+  bubbles.push({ c, el, until: performance.now() + dur * 1000 });
+}
+function updateBubbles() {
+  const now = performance.now();
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    if (now > b.until || (b.c.hidden)) { b.el.remove(); bubbles.splice(i, 1); continue; }
+    const s = toScreen(b.c.x, b.c.y - 46);
+    b.el.style.left = s.x + 'px'; b.el.style.top = s.y + 'px';
+  }
+}
+
+/* ---------- 대화창 ---------- */
+let talk = null;
+function talkTo(n) {
+  const today = S.dayCount + '';
+  let first = false;
+  if (S.friendDay[n.name] !== today) { S.friendDay[n.name] = today; S.friends[n.name] = (S.friends[n.name] || 0) + 3; first = true; persist(); }
+  const lines = [...n.lines];
+  if (first) lines.push(`(${n.name}와(과) 조금 더 친해졌어요 💗)`);
+  talk = { n, lines, i: 0 };
+  n.talk = 999; state = 'talk';
+  showTalk();
+}
+function showTalk() {
+  $('talk').classList.remove('hidden');
+  $('talkWho').textContent = talk.n.name;
+  $('talkHearts').textContent = hearts(talk.n.name);
+  $('talkLine').textContent = talk.lines[talk.i];
+  sfx.talk();
+}
+function nextTalk() {
+  talk.i++;
+  if (talk.i >= talk.lines.length) { talk.n.talk = 1.5; talk = null; $('talk').classList.add('hidden'); state = 'play'; return; }
+  showTalk();
+}
+
+/* ---------- 메뉴 ---------- */
+let menu = null;
+function openMenu(m) {
+  menu = { index: 0, ...m, prev: state };
+  state = 'menu';
+  $('menu').classList.toggle('side', !!m.side);
+  renderMenu(); $('menu').classList.remove('hidden');
+}
+function closeMenu() {
+  if (!menu) return;
+  const m = menu; menu = null;
+  $('menu').classList.add('hidden'); $('menu').classList.remove('side');
+  state = 'play';
+  m.onClose && m.onClose();
+}
+function renderMenu() {
+  const items = menu.items();
+  menu.index = clamp(menu.index, 0, items.length - 1);
+  $('menu').innerHTML = `<h2>${menu.title}</h2>${menu.desc ? `<p class="desc">${menu.desc()}</p>` : ''}<ul>${items.map((it, i) => `<li class="${i === menu.index ? 'sel' : ''} ${it.dim ? 'dim' : ''}"><span>${i === menu.index ? '▶ ' : ''}${it.label}</span><span class="right">${it.right || ''}</span></li>`).join('')}</ul><div class="foot"><kbd>↑</kbd><kbd>↓</kbd> 고르기 · <kbd>Enter</kbd> 선택 · <kbd>Esc</kbd> 닫기</div>`;
+}
+function menuKey(code) {
+  const items = menu.items(), it = items[menu.index];
+  if (code === 'ArrowUp' || code === 'KeyW') { menu.index = (menu.index - 1 + items.length) % items.length; sfx.select(); renderMenu(); }
+  else if (code === 'ArrowDown' || code === 'KeyS') { menu.index = (menu.index + 1) % items.length; sfx.select(); renderMenu(); }
+  else if ((code === 'ArrowLeft' || code === 'KeyA') && it.prev) { it.prev(); sfx.select(); renderMenu(); }
+  else if ((code === 'ArrowRight' || code === 'KeyD') && it.next) { it.next(); sfx.select(); renderMenu(); }
+  else if (code === 'Enter' || code === 'Space' || code === 'KeyE') { const keep = it.act(); if (keep && menu) renderMenu(); else closeMenu(); }
+  else if (code === 'Escape') closeMenu();
+}
+
+/* ---------- 먹자골목에서 사기 ---------- */
+function buyFood(k) {
+  const f = FOODS[k];
+  openMenu({
+    title: `${f.emoji} ${f.name}`,
+    desc: () => `한 개 🪙${f.price} · 내 코인 🪙${S.coins}<br>산 음식은 가방에 들어가요. 고른 칸에서 <kbd>F</kbd> 로 먹을 수 있어요.`,
+    items: () => [
+      { label: '한 개 사기', right: `🪙${f.price}`, dim: S.coins < f.price, act: () => {
+        if (S.coins < f.price) { sfx.no(); toast(`코인이 ${f.price - S.coins}개 더 필요해요 🪙`); return true; }
+        S.coins -= f.price; bagAdd(k, 1); sfx.coin(); toast(`${f.emoji} ${f.name}을(를) 가방에 넣었어요!`); renderBar(); return true;
+      } },
+      { label: '그만 보기', act: () => false },
+    ],
+  });
+}
+
+/* ---------- 낮잠 ---------- */
+function napHammock() {
+  state = 'busy'; sfx.ok(); say(player, '하암… 쿨쿨 💤', 2.2);
+  let t = 0;
+  const id = setInterval(() => { t += 0.05; S.clock += 12; if (t >= 1.6) { clearInterval(id); state = 'play'; toast(`😴 푹 자고 일어났어요 (${clockText()})`, 3); persist(); } }, 50);
+}
+
+/* ---------- 내 모습 바꾸기 ---------- */
+function openLookMenu(first = false) {
+  const before = { ...look }, cur = { ...look };
+  const idx = (list, v) => Math.max(0, list.findIndex((o) => o[0] === v));
+  const step = (list, key, d) => { cur[key] = list[(idx(list, cur[key]) + d + list.length) % list.length][0]; look = { ...cur }; };
+  const row = (emoji, title, list, key) => ({ label: `${emoji} ${title}`, right: `◀ ${list[idx(list, cur[key])][1]} ▶`, prev: () => step(list, key, -1), next: () => step(list, key, 1), act: () => { step(list, key, 1); sfx.select(); return true; } });
+  let saved = false;
+  openMenu({
+    side: true,
+    title: first ? '🐻 반가워요! 내 모습을 골라 볼까요?' : '🐻 내 모습 바꾸기',
+    desc: () => '<kbd>←</kbd><kbd>→</kbd> 로 바꿔 보세요. 3D 버전 · 온라인 친구들에게도 이 모습으로 보여요!',
+    items: () => [
+      row('🎨', '몸 색', LOOK_COLORS, 'color'), row('👂', '귀 모양', LOOK_EARS, 'ears'), row('🌸', '볼터치', LOOK_ACCENTS, 'accent'),
+      { label: '🎲 아무거나!', act: () => { cur.color = pick(LOOK_COLORS)[0]; cur.ears = pick(LOOK_EARS)[0]; cur.accent = pick(LOOK_ACCENTS)[0]; look = { ...cur }; sfx.select(); return true; } },
+      { label: '✅ 이걸로 할래요', act: () => { saved = true; S.look = { ...cur }; persist(); sfx.ok(); setTimeout(() => say(player, first ? '안녕! 오늘은 뭐 하고 놀까? 🌼' : '짠~ 어때요? ✨', 3), 200); return false; } },
+    ],
+    onClose: () => { if (saved) return; look = before; if (first) { S.look = { ...before }; persist(); } },
+  });
+}
+
+/* ---------- Esc 메뉴 ---------- */
+function openPauseMenu() {
+  sfx.ok();
+  openMenu({
+    title: '🌼 포근마을 메뉴',
+    desc: () => '도트로 새로 단장하는 중인 포근마을이에요. 진행 상황(코인 · 가방 · 내 모습)은 3D 버전과 이어져요.',
+    items: () => [
+      { label: '🐻 내 모습 바꾸기', right: '색 · 귀 모양', act: () => { setTimeout(() => openLookMenu(), 0); return false; } },
+      ...(typeof ON !== 'undefined' && ON.url ? [{ label: '🌐 온라인 이름 바꾸기', right: escHtml(ON.name), act: () => { setTimeout(() => openChat('/이름 '), 0); return false; } }] : []),
+      { label: soundOn ? '🔊 소리 끄기' : '🔇 소리 켜기', act: () => { soundOn = !soundOn; save.set('sound', soundOn); return true; } },
+      { label: '❓ 도움말 보기/숨기기', act: () => { $('help').classList.toggle('hidden'); return false; } },
+      { label: '🧊 예전 3D 버전으로 가기', act: () => { persist(); location.href = '../'; return false; } },
+      { label: '닫기', act: () => false },
+    ],
+  });
+}
+
+/* ---------- 도움말 ---------- */
+$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>1</kbd>~<kbd>8</kbd> 가방 칸 고르기 · <kbd>F</kbd> 먹기 · <kbd>T</kbd> 채팅 · <kbd>Esc</kbd> 메뉴<br><span class="x">H 로 이 안내 숨기기</span>';
+
+/* ---------- 키 입력 ---------- */
+addEventListener('keydown', (e) => {
+  const code = e.code;
+  if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(code)) e.preventDefault();
+  keys.add(code);
+  if (e.repeat && !['ArrowUp', 'ArrowDown'].includes(code)) return;
+  if (state === 'title') { if (code === 'Enter' || code === 'Space') startGame(); return; }
+  if (state === 'menu') { menuKey(code); return; }
+  if (state === 'talk') { if (['KeyE', 'Enter', 'Space', 'Escape'].includes(code)) nextTalk(); return; }
+  if (state !== 'play') return;
+  for (const h of keyHooks) if (h(code, e)) return;
+  if (code === 'KeyE' || code === 'Enter') { if (near) near.action(); return; }
+  if (code === 'Escape') { openPauseMenu(); return; }
+  if (code === 'KeyH') { $('help').classList.toggle('hidden'); return; }
+  if (code === 'KeyM') { soundOn = !soundOn; save.set('sound', soundOn); toast(soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐', 1.4); }
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+function startGame() {
+  state = 'play';
+  $('title').classList.add('hidden');
+  ['clock', 'bar', 'help'].forEach((id) => $(id).classList.remove('hidden'));
+  sfx.ok(); renderBar();
+  if (!S.look) setTimeout(() => openLookMenu(true), 500);
+  else setTimeout(() => say(player, '안녕! 오늘은 뭐 하고 놀까? 🌼', 3), 500);
+  setTimeout(() => { if (!$('help').classList.contains('hidden')) $('help').classList.add('hidden'); }, 15000);
+}
