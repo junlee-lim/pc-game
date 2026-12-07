@@ -78,19 +78,28 @@ if (TOUCH) {
   // ---- 화면별 추가 버튼 ----
   const CTX = {
     job: [['Digit1', '1'], ['Digit2', '2'], ['Digit3', '3'], ['Digit4', '4']],
+    coop: [['Digit1', '1'], ['Digit2', '2'], ['Digit3', '3'], ['Digit4', '4']],
     deco: [['Tab', '다음 ▶'], ['KeyQ', '↻ 돌리기'], ['KeyP', '넣기/꺼내기'], ['Enter', '✔ 저장']],
     skydeco: [['Tab', '다음 ▶'], ['KeyP', '넣기/꺼내기'], ['Enter', '✔ 저장']],
     photo: [['KeyQ', '➖ 멀리'], ['KeyR', '➕ 가까이'], ['Space', '📷 찰칵'], ['KeyP', '✕ 나가기']],
   };
   const ctxBox = $('tctx');
+  // 메뉴 · 큰 지도를 볼 땐 조이스틱과 버튼을 숨기고, 오른쪽 위 ✕ 로 닫아요
+  const closeBtn = document.createElement('button');
+  closeBtn.id = 'tclose'; closeBtn.type = 'button'; closeBtn.className = 'tb hidden'; closeBtn.textContent = '✕ 닫기';
+  document.body.appendChild(closeBtn);
+  closeBtn.addEventListener('click', () => tapKey('Escape'));
   let ctxKey = '';
   const renderCtx = () => {
-    const key = state === 'mini' && mini && mini.noGeneric ? 'job' : state;
+    const key = state === 'mini' && mini && mini.noGeneric ? (mini.coopKeys ? 'coop' : 'job') : state;
     if (key === ctxKey) return; ctxKey = key;
+    const cover = key === 'menu' || key === 'bigmap';
+    if (cover && joyId !== null) joyEnd();
+    closeBtn.classList.toggle('hidden', !cover);
     const list = CTX[key] || [];
     ctxBox.innerHTML = list.map(([k, t]) => `<button class="tb ctx" data-k="${k}">${t}</button>`).join('');
     document.body.classList.toggle('t-photo', key === 'photo');
-    pad.classList.toggle('hidden', key === 'title');
+    pad.classList.toggle('hidden', key === 'title' || cover);
   };
   setInterval(renderCtx, 150);
 
@@ -106,7 +115,7 @@ if (TOUCH) {
   $('prompt').addEventListener('click', () => { if (state === 'play') tapKey('KeyE'); else tapKey('Space'); });
   $('bar').addEventListener('click', (e) => {
     const s = e.target.closest('.slot'); if (!s) return;
-    const i = [...$('bar').children].indexOf(s);
+    const i = +s.dataset.i;
     if (i === barSel) tapKey('KeyF'); else tapKey(`Digit${i + 1}`); // 고른 칸을 한 번 더 누르면 먹어요
   });
   $('title').addEventListener('click', () => { if (state === 'title') startGame(); });
@@ -121,8 +130,19 @@ if (TOUCH) {
   // 안내 문구를 터치 조작으로
   $('help').innerHTML = '🕹️ 왼쪽 조이스틱 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 낚시 · 미니게임<br>☰ 메뉴 · 🗺️ 지도 · 💬 채팅 · 🚲 자전거 · 🍙 먹기(집에선 가구) · 📸 사진<br>가방 칸을 두 번 누르면 먹어요 · 메뉴는 손가락으로 눌러도 돼요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
+  // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
+  // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")
+  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', F: '🍙', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
+  const fixKbd = (root) => { for (const k of root.querySelectorAll ? root.querySelectorAll('kbd:not([data-t])') : []) { k.dataset.t = 1; const t = k.textContent.trim(); if (KEY_NAME[t]) k.textContent = KEY_NAME[t]; } };
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'KBD') fixKbd(n.parentNode); else fixKbd(n); } }).observe(document.body, { childList: true, subtree: true });
+  fixKbd(document.body);
+  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, '']];
+  const touchText = (t) => TEXT_FIX.reduce((a, [re, to]) => a.replace(re, to), String(t));
+  const toast0 = toast;
+  toast = (text, dur) => toast0(touchText(text), dur);
+  window.touchText = touchText;
   // 두 손가락 확대 · 더블탭 확대 막기
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   let lastTap = 0;
-  document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTap < 320 && !e.target.closest('input, textarea')) e.preventDefault(); lastTap = now; }, { passive: false });
+  document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTap < 320 && !e.target.closest('input, textarea, #bar, #menu, #talk, #prompt')) e.preventDefault(); lastTap = now; }, { passive: false });
 }

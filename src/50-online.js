@@ -71,8 +71,9 @@ function refreshBadge() {
   onBadge.classList.toggle('clickable', chatHidden);
   const tail = chatHidden ? (unread ? ` · <span class="new">💬 새 메시지 ${unread}</span>` : ' · 💬 채팅 보기') : '';
   const touch = document.body.classList.contains('touch'); // 휴대폰에선 짧게 (누르면 채팅창 열고 닫기)
-  if (touch) onBadge.innerHTML = ON.connected ? `🌐 <b>${ON.peers.size + 1}</b>명 · ${unread ? `<span class="new">💬 ${unread}</span>` : chatHidden ? '💬 채팅 보기' : '💬 채팅 접기'}` : '🌐 연결 중…';
-  else onBadge.innerHTML = ON.connected ? `🌐 온라인 <b>${ON.peers.size + 1}</b>명 · ${escHtml(ON.name)} · <kbd>T</kbd> 채팅${tail}` : '🌐 서버에 연결하는 중…';
+  const waking = () => (ON.everConnected ? (touch ? '🌐 다시 연결 중…' : '🌐 서버에 다시 연결하는 중…') : typeof wakeText === 'function' ? wakeText(touch) : '🌐 연결 중…');
+  if (touch) onBadge.innerHTML = ON.connected ? `🌐 <b>${ON.peers.size + 1}</b>명 · ${unread ? `<span class="new">💬 ${unread}</span>` : chatHidden ? '💬 채팅 보기' : '💬 채팅 접기'}` : waking();
+  else onBadge.innerHTML = ON.connected ? `🌐 온라인 <b>${ON.peers.size + 1}</b>명 · ${escHtml(ON.name)} · <kbd>T</kbd> 채팅${tail}` : waking();
 }
 chatLog.addEventListener('mousedown', (e) => { if (chatOpen()) e.preventDefault(); });
 chatLog.addEventListener('click', (e) => {

@@ -17,19 +17,24 @@ function updateHUD() {
   else pr.classList.add('hidden');
 }
 
-/* ---------- 가방 막대 (1~8 로 고르기) ---------- */
-let barSel = 0, barKey = '';
+/* ---------- 가방 막대 (1~8 로 고르기 · 🎒 로 접고 펼치기) ---------- */
+let barSel = 0, barKey = '', barOpen = save.get('barOpen', true);
 function barItems() { const info = BAG_INFO(); return Object.entries(S.bag).filter(([k, n]) => n > 0 && info[k]).slice(0, 8).map(([k, n]) => ({ k, n, ...info[k] })); }
 function renderBar() {
   const items = barItems();
-  const key = JSON.stringify(items) + barSel;
+  const key = JSON.stringify(items) + barSel + barOpen;
   if (key === barKey) return; barKey = key;
-  $('bar').innerHTML = Array.from({ length: 8 }, (_, i) => { const it = items[i]; return `<div class="slot${i === barSel ? ' sel' : ''}" title="${it ? escHtml(it.name) : ''}"><i>${i + 1}</i>${it ? `${it.emoji}<small>${it.n}</small>` : ''}</div>`; }).join('');
+  const tog = `<button type="button" class="bartog" title="가방 ${barOpen ? '접기' : '펼치기'} (I)">🎒<b>${barOpen ? '◀' : '▶'}</b></button>`;
+  $('bar').classList.toggle('folded', !barOpen);
+  $('bar').innerHTML = tog + (barOpen ? Array.from({ length: 8 }, (_, i) => { const it = items[i]; return `<div class="slot${i === barSel ? ' sel' : ''}" data-i="${i}" title="${it ? escHtml(it.name) : ''}"><i>${i + 1}</i>${it ? `${it.emoji}<small>${it.n}</small>` : ''}</div>`; }).join('') : '');
 }
+function setBarOpen(open) { barOpen = open; save.set('barOpen', open); sfx.select(); renderBar(); }
+$('bar').addEventListener('click', (e) => { if (e.target.closest('.bartog')) setBarOpen(!barOpen); });
 keyHooks.push((code) => {
   if (state !== 'play') return false;
   const m = code.match(/^Digit([1-8])$/);
-  if (m) { barSel = +m[1] - 1; sfx.select(); renderBar(); return true; }
+  if (m) { barSel = +m[1] - 1; if (!barOpen) barOpen = true, save.set('barOpen', true); sfx.select(); renderBar(); return true; }
+  if (code === 'KeyI') { setBarOpen(!barOpen); return true; }
   if (code === 'KeyF') { // 고른 음식 먹기
     const it = barItems()[barSel];
     if (!it) { toast('가방 칸이 비어 있어요'); return true; }
@@ -174,13 +179,14 @@ function openPauseMenu() {
       { label: '📸 사진 찍기', right: 'P', act: () => { setTimeout(startPhoto, 0); return false; } },
       { label: '💾 저장 코드 만들기', right: '다른 기기로 옮기기', act: () => { setTimeout(() => showSaveBox('export'), 0); return false; } },
       { label: '📥 저장 코드 불러오기', right: '다른 기기에서 이어 하기', act: () => { setTimeout(() => showSaveBox('import'), 0); return false; } },
+      ...(typeof appMenuItems === 'function' ? appMenuItems() : []),
       { label: '닫기', act: () => false },
     ],
   });
 }
 
 /* ---------- 도움말 ---------- */
-$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>1</kbd>~<kbd>8</kbd> 가방 칸 고르기 · <kbd>F</kbd> 먹기 · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩 · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
+$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>1</kbd>~<kbd>8</kbd> 가방 칸 고르기 · <kbd>F</kbd> 먹기 · <kbd>I</kbd> 가방 접기 · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩 · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
 // 안내를 접으면 그 자리에 작은 동그라미 H 가 남아요 (누르거나 H 키로 다시 펼쳐요)
 const helpDot = document.createElement('button');
 helpDot.id = 'helpDot'; helpDot.className = 'hidden'; helpDot.type = 'button'; helpDot.title = '조작 안내 펼치기 (H)'; helpDot.textContent = 'H';
