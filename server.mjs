@@ -51,9 +51,11 @@ const cleanLook = (l) => (l && typeof l === 'object' ? {
   ears: ['bear', 'cat', 'bunny'].includes(l.ears) ? l.ears : 'bear',
   accent: Number.isInteger(l.accent) && l.accent >= 0 && l.accent <= 0xffffff ? l.accent : 0xffa3b8,
 } : null);
+const ACTS = ['bike', 'jump', 'fish', 'ride', 'bath', 'rest', 'mini', 'photo', 'star', 'fire', 'follow'];
 const cleanState = (m) => ({
   x: num(m.x), y: num(m.y), z: num(m.z), r: num(m.r, 100),
   mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look),
+  act: ACTS.includes(m.act) ? m.act : '', // 지금 하는 놀이 (자전거 · 낚시 · 온천 …)
 });
 // 선물 · 집 방문: 한 사람에게만 전하는 메시지 (값은 받는 쪽 게임이 한 번 더 검사해요)
 const id20 = (v) => { const s = str(v, 20); return /^[a-z0-9_]+$/i.test(s) ? s : ''; };
@@ -75,6 +77,10 @@ const DIRECT = {
   visit: () => ({}),
   whisper: (m) => ({ text: str(m.text, 60) }),
   visitres: (m) => ({ ok: !!m.ok, why: str(m.why, 40), house: m.ok ? cleanHouse(m.house) : null }),
+  // 🙌 하이파이브 · ✊ 가위바위보
+  hi5: () => ({}),
+  hi5res: (m) => ({ ok: !!m.ok }),
+  rps: (m) => ({ gid: Math.round(num(m.gid, 1e9)), step: ['ask', 'pick', 'res', 'no'].includes(m.step) ? m.step : 'no', c: ['r', 'p', 's'].includes(m.c) ? m.c : '' }),
 };
 const pub = (p) => ({ id: p.id, name: p.name, ...p.st });
 
@@ -129,6 +135,7 @@ wss.on('connection', (ws) => {
         if (m.t === 'gift') send(ws, { t: 'giftres', from: m.to, gid: DIRECT.gift(m).gid, ok: false, why: 'gone' });
         if (m.t === 'visit') send(ws, { t: 'visitres', from: m.to, ok: false, why: 'gone' });
         if (m.t === 'whisper') send(ws, { t: 'whisperfail', from: m.to });
+        if (m.t === 'rps' || m.t === 'hi5') send(ws, { t: 'gone', from: m.to });
         return;
       }
       const out = DIRECT[m.t](m);

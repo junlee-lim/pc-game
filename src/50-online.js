@@ -39,6 +39,7 @@ function addLog(name, text, sys = false, extra = {}) {
 function setChatHidden(h) { chatHidden = h; save.set('chatHidden', h); if (!h) unread = 0; renderLog(); refreshBadge(); }
 function peerPlace(p) {
   if (p.hid) return '처음 화면';
+  if (ACT_ICON[p.act] && p.act !== 'follow') return `${ACT_ICON[p.act]} ${ACT_NAME[p.act]}`;
   if (String(p.isl).startsWith('px:')) { const id = p.isl.slice(3), d = ISL_DEFS[id]; const where = d ? `${d.emoji} ${d.name}` : '🌼 포근섬'; return p.room ? `🏠 집 안 (${where})` : where; }
   return '🌼 포근마을';
 }
@@ -154,11 +155,13 @@ function removePeer(id) {
   ON.peers.delete(id);
 }
 function applyPeer(p, d) {
-  if (typeof d.name === 'string' && d.name !== p.name) { p.name = d.name; p.tag.textContent = d.name; }
+  if (typeof d.name === 'string' && d.name !== p.name) { p.name = d.name; p.tag.textContent = d.name + (ACT_ICON[p.act] ? ` ${ACT_ICON[p.act]}` : ''); }
   if (typeof d.x === 'number') {
     if (Math.hypot(d.x - p.tx, d.y - p.ty) > 120) { p.x = d.x; p.y = d.y; }
     p.tx = d.x; p.ty = d.y; p.mv = d.mv; p.run = d.run; p.isl = d.isl || ''; p.room = d.room || ''; p.hid = d.hid;
     if (String(p.isl).startsWith('px:')) p.dir = clamp(Math.round(d.r) || 0, 0, 3);
+    const act = typeof d.act === 'string' ? d.act : '';
+    if (act !== p.act) { p.act = act; p.tag.textContent = p.name + (ACT_ICON[act] ? ` ${ACT_ICON[act]}` : ''); }
   }
   if (d.look) p.look = validLook(d.look);
   if (d.eq) p.eq = validEq(d.eq);
@@ -176,6 +179,8 @@ function updatePeers(dt) {
     const k = 1 - Math.exp(-10 * dt);
     p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k;
     if (p.mv) { p.st += dt * (p.run ? 92 : 58) / 9; p.step = Math.floor(p.st) % 4; } else { p.step = 0; p.st = 0; }
+    p.bike = p.act === 'bike' || p.act === 'jump'; // 자전거 탄 친구는 자전거째로 보여요
+    p.jt = p.act === 'jump' ? (p.jt || 0) + dt : 0; p.lift = p.act === 'jump' ? Math.max(0, Math.sin(Math.min(p.jt / 0.65, 1) * Math.PI) * 22) : 0;
     const vis = peerVisible(p) && state !== 'title';
     p.hidden = !vis;
     if (!vis) { p.tag.style.display = 'none'; continue; }
@@ -196,6 +201,7 @@ function openPeerMenu(p) {
       ...(SC.outdoor ? [{ label: `🏡 ${escHtml(p.name)}님 집에 놀러 가기`, act: () => { requestVisit(p); return false; } }] : []),
       { label: '🤫 귓속말 보내기', act: () => { setTimeout(() => openChat('', p.id), 0); return false; } },
       { label: '👋 인사하기', act: () => { say(player, '안녕~ 👋', 2.5); netSend({ t: 'emo', e: '👋' }); return false; } },
+      ...peerPlayItems(p),
       { label: '닫기', act: () => false },
     ],
   });
@@ -278,7 +284,7 @@ function onVisitRes(m) {
 function myState() {
   const mv = Math.hypot(player.x - ON.lastX, player.y - ON.lastY) > 0.3;
   ON.lastX = player.x; ON.lastY = player.y;
-  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: S.equipped, look };
+  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: S.equipped, look, act: myAct() };
 }
 function netSend(m) { if (ON.connected && ON.ws.readyState === 1) ON.ws.send(JSON.stringify(m)); }
 function connectOnline() {
@@ -303,6 +309,7 @@ function connectOnline() {
     else if (m.t === 'giftres') onGiftRes(m);
     else if (m.t === 'visit') onVisit(m);
     else if (m.t === 'visitres') onVisitRes(m);
+    else if (ONPLAY[m.t]) ONPLAY[m.t](m);
     else if (m.t === 'full') toast('🌐 서버가 꽉 찼어요. 잠시 뒤에 다시 들어올게요', 3);
     refreshBadge();
   };
