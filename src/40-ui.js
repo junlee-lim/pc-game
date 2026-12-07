@@ -230,5 +230,6 @@ function startGame() {
   sfx.ok(); renderBar();
   if (!S.look) setTimeout(() => openLookMenu(true), 500);
   else setTimeout(() => say(player, '안녕! 오늘은 뭐 하고 놀까? 🌼', 3), 500);
+  if (document.body.classList.contains('touch') && !save.get('touchTip', false)) { save.set('touchTip', true); setTimeout(() => toast('🕹️ 왼쪽 조이스틱으로 걷고 A 버튼으로 이용해요 · 왼쪽 위 H 를 누르면 조작 안내가 나와요', 5), 1200); }
   if (save.get('helpOpen', true)) setTimeout(() => { if (!$('help').classList.contains('hidden')) { setHelp(false); toast('조작 안내는 왼쪽 위 H 동그라미(또는 H 키)로 다시 볼 수 있어요', 3); } }, 20000);
 }

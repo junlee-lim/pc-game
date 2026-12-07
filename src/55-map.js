@@ -46,7 +46,9 @@ function paintMap(g, k, big) {
 let mmT = 0;
 function updateMinimap(dt) {
   mmCanvas.classList.toggle('hidden', state === 'title');
-  const cb = $('clock').getBoundingClientRect(); mmCanvas.style.top = Math.round(cb.bottom + 12) + 'px';
+  const cb = $('clock').getBoundingClientRect();
+  if (document.body.classList.contains('touch') && innerWidth > innerHeight) { mmCanvas.style.top = '8px'; mmCanvas.style.right = Math.round(innerWidth - cb.left + 8) + 'px'; } // 휴대폰 가로: 시계 왼쪽에
+  else { mmCanvas.style.top = Math.round(cb.bottom + (document.body.classList.contains('touch') ? 8 : 12)) + 'px'; mmCanvas.style.right = ''; }
   if ((mmT -= dt) > 0) return; mmT = 0.15;
   paintMap(mmg, MM.px, false);
   if (state === 'bigmap') paintMap(bmg, BM.px, true);

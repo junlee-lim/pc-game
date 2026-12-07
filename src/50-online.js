@@ -69,7 +69,9 @@ function refreshBadge() {
   onBadge.classList.toggle('hidden', state === 'title');
   onBadge.classList.toggle('clickable', chatHidden);
   const tail = chatHidden ? (unread ? ` · <span class="new">💬 새 메시지 ${unread}</span>` : ' · 💬 채팅 보기') : '';
-  onBadge.innerHTML = ON.connected ? `🌐 온라인 <b>${ON.peers.size + 1}</b>명 · ${escHtml(ON.name)} · <kbd>T</kbd> 채팅${tail}` : '🌐 서버에 연결하는 중…';
+  const touch = document.body.classList.contains('touch'); // 휴대폰에선 짧게 (누르면 채팅창 열고 닫기)
+  if (touch) onBadge.innerHTML = ON.connected ? `🌐 <b>${ON.peers.size + 1}</b>명 · ${unread ? `<span class="new">💬 ${unread}</span>` : chatHidden ? '💬 채팅 보기' : '💬 채팅 접기'}` : '🌐 연결 중…';
+  else onBadge.innerHTML = ON.connected ? `🌐 온라인 <b>${ON.peers.size + 1}</b>명 · ${escHtml(ON.name)} · <kbd>T</kbd> 채팅${tail}` : '🌐 서버에 연결하는 중…';
 }
 chatLog.addEventListener('mousedown', (e) => { if (chatOpen()) e.preventDefault(); });
 chatLog.addEventListener('click', (e) => {
@@ -80,7 +82,7 @@ chatLog.addEventListener('click', (e) => {
   sfx.select();
 });
 chatLog.querySelector('.cl-x').addEventListener('click', () => { if (chatOpen()) closeChat(); setChatHidden(true); toast('💬 채팅창을 숨겼어요. T 나 온라인 표시를 누르면 다시 보여요', 3); });
-onBadge.addEventListener('click', () => { if (chatHidden) setChatHidden(false); });
+onBadge.addEventListener('click', () => { if (chatHidden) setChatHidden(false); else if (document.body.classList.contains('touch')) setChatHidden(true); });
 
 /* ---------- 채팅 입력 ---------- */
 function setWhisper(pid) {

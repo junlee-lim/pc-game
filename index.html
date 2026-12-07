@@ -2,7 +2,9 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b1a10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>포근마을</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cg%20stroke%3D%22%236a4c3f%22%20stroke-width%3D%223%22%3E%20%3Ccircle%20cx%3D%2214%22%20cy%3D%2217%22%20r%3D%229%22%20fill%3D%22%23fff1df%22%2F%3E%20%3Ccircle%20cx%3D%2250%22%20cy%3D%2217%22%20r%3D%229%22%20fill%3D%22%23fff1df%22%2F%3E%20%3Ccircle%20cx%3D%2232%22%20cy%3D%2236%22%20r%3D%2224%22%20fill%3D%22%23fff1df%22%2F%3E%20%3C%2Fg%3E%20%3Ccircle%20cx%3D%2214%22%20cy%3D%2217%22%20r%3D%224.5%22%20fill%3D%22%23ffa3b8%22%2F%3E%20%3Ccircle%20cx%3D%2250%22%20cy%3D%2217%22%20r%3D%224.5%22%20fill%3D%22%23ffa3b8%22%2F%3E%20%3Cellipse%20cx%3D%2223%22%20cy%3D%2235%22%20rx%3D%223.2%22%20ry%3D%224%22%20fill%3D%22%233b2a25%22%2F%3E%20%3Cellipse%20cx%3D%2241%22%20cy%3D%2235%22%20rx%3D%223.2%22%20ry%3D%224%22%20fill%3D%22%233b2a25%22%2F%3E%20%3Ccircle%20cx%3D%2224.2%22%20cy%3D%2233.5%22%20r%3D%221.1%22%20fill%3D%22%23fff%22%2F%3E%20%3Ccircle%20cx%3D%2242.2%22%20cy%3D%2233.5%22%20r%3D%221.1%22%20fill%3D%22%23fff%22%2F%3E%20%3Cellipse%20cx%3D%2216.5%22%20cy%3D%2243%22%20rx%3D%225%22%20ry%3D%223%22%20fill%3D%22%23ffa3b8%22%2F%3E%20%3Cellipse%20cx%3D%2247.5%22%20cy%3D%2243%22%20rx%3D%225%22%20ry%3D%223%22%20fill%3D%22%23ffa3b8%22%2F%3E%20%3Cellipse%20cx%3D%2232%22%20cy%3D%2242%22%20rx%3D%222.6%22%20ry%3D%221.8%22%20fill%3D%22%233b2a25%22%2F%3E%20%3Cpath%20d%3D%22M28.5%2046.5%20Q32%2049.5%2035.5%2046.5%22%20fill%3D%22none%22%20stroke%3D%22%233b2a25%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cg%20transform%3D%22translate(50%2010)%22%3E%20%3Cg%20fill%3D%22%23fff%22%20stroke%3D%22%23f1dcc4%22%20stroke-width%3D%221%22%3E%20%3Cellipse%20cx%3D%220%22%20cy%3D%22-5%22%20rx%3D%223%22%20ry%3D%224.4%22%2F%3E%20%3Cellipse%20cx%3D%220%22%20cy%3D%22-5%22%20rx%3D%223%22%20ry%3D%224.4%22%20transform%3D%22rotate(72)%22%2F%3E%20%3Cellipse%20cx%3D%220%22%20cy%3D%22-5%22%20rx%3D%223%22%20ry%3D%224.4%22%20transform%3D%22rotate(144)%22%2F%3E%20%3Cellipse%20cx%3D%220%22%20cy%3D%22-5%22%20rx%3D%223%22%20ry%3D%224.4%22%20transform%3D%22rotate(216)%22%2F%3E%20%3Cellipse%20cx%3D%220%22%20cy%3D%22-5%22%20rx%3D%223%22%20ry%3D%224.4%22%20transform%3D%22rotate(288)%22%2F%3E%20%3C%2Fg%3E%20%3Ccircle%20r%3D%223.4%22%20fill%3D%22%23ffcf5a%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E" />
   <style>
@@ -124,6 +126,71 @@
     #chatLog .sys { color: var(--ink-soft); }
     #chatLog .wh, #chatLog .wh b { color: #6a3db8; }
     #chatLog [data-pid] { cursor: pointer; }
+
+    #mini, #menu, #savebox, #bigmap, #talk, #reel { z-index: 20; }
+    /* 📱 터치 조작 */
+    #touchPad { display: none; }
+    body.touch #touchPad { display: block; }
+    body.touch, body.touch #game { touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    #joy { position: fixed; left: calc(18px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; background: rgba(248, 223, 174, .28); border: 4px solid rgba(91, 46, 20, .55); touch-action: none; z-index: 40; }
+    #joy.on { background: rgba(248, 223, 174, .42); }
+    #joyKnob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: var(--paper); border: 4px solid var(--wood-dark); box-shadow: inset 0 0 0 3px var(--wood-light), 0 4px 0 rgba(40, 20, 8, .45); pointer-events: none; }
+    #tbtns { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 40; }
+    .trow { display: flex; gap: 8px; align-items: flex-end; }
+    #tctx { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 70vw; }
+    .tb { font: bold 16px 'Galmuri11', monospace; color: var(--wood-dark); background: var(--paper); border: 4px solid var(--wood-dark); box-shadow: inset 0 0 0 3px var(--wood-light), 0 4px 0 rgba(40, 20, 8, .45); touch-action: none; padding: 0; opacity: .92; }
+    .tb.on { background: #ffe9a8; transform: translateY(3px); box-shadow: inset 0 0 0 3px var(--wood-light); }
+    .tb.small { width: 44px; height: 44px; border-radius: 10px; font-size: 19px; }
+    .tb.mid { width: 60px; height: 60px; border-radius: 50%; font-size: 22px; margin-bottom: 4px; }
+    .tb.main { width: 78px; height: 78px; border-radius: 50%; font-size: 28px; background: #ffd98a; }
+    .tb.ctx { height: 42px; padding: 0 12px; border-radius: 10px; font-size: 14px; white-space: nowrap; }
+    body.touch.photo-mode #touchPad { visibility: visible !important; }
+    body.touch.photo-mode #touchPad .trow { display: none; }
+    body.touch.photo-mode #touchPad, body.touch.photo-mode #joy, body.touch.photo-mode #tbtns { visibility: visible !important; }
+    body.touch #help { top: 60px; left: 8px; font-size: 12px; line-height: 1.7; padding: 10px 14px; max-width: min(520px, 70vw); z-index: 30; }
+    body.touch #onlineBadge { pointer-events: auto; cursor: pointer; }
+    body.touch #clock { right: calc(8px + env(safe-area-inset-right)); top: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.55; min-width: 0; }
+    body.touch #clock .day { font-size: 13px; }
+    body.touch #clock .xpbar { width: 56px; height: 8px; }
+    body.touch #minimap { right: calc(8px + env(safe-area-inset-right)); width: 120px; border-width: 3px; }
+    body.touch #bar { bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px; gap: 3px; }
+    body.touch .slot { width: 36px; height: 36px; font-size: 18px; border-width: 2px; }
+    body.touch .slot i { font-size: 8px; }
+    body.touch .slot small { font-size: 9px; }
+    body.touch #prompt { bottom: 78px; font-size: 13px; padding: 8px 14px; max-width: 60vw; white-space: normal; text-align: center; cursor: pointer; }
+    body.touch #talk { bottom: 78px; width: min(560px, 64vw); font-size: 14px; padding: 14px 18px; }
+    body.touch #place { font-size: 13px; padding: 6px 14px; top: 8px; }
+    body.touch #toast { top: 52px; font-size: 13px; padding: 8px 14px; max-width: 88vw; white-space: normal; text-align: center; }
+    body.touch #menu { max-height: 80vh; padding: 16px 16px 12px; touch-action: pan-y; }
+    body.touch #menu li { padding: 11px 12px; }
+    body.touch #menu .foot { display: none; }
+    body.touch #mini { padding: 10px 12px 8px; }
+    body.touch #mini h2 { font-size: 14px; margin-bottom: 6px; }
+    body.touch #mini canvas { width: auto; max-width: 64vw; max-height: 62vh; }
+    body.touch #miniInfo { font-size: 11px; margin-top: 4px; }
+    body.touch #onlineBadge { right: auto; left: calc(64px + env(safe-area-inset-left)); top: 14px; bottom: auto; font-size: 12px; padding: 6px 10px; }
+    body.touch #chatLog { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 60px; bottom: auto; width: min(300px, 46vw); font-size: 12px; padding: 8px 10px; }
+    body.touch #chatLog .cl-msgs { max-height: 84px; }
+    body.touch #chatLog.open { top: 60px; bottom: auto; }
+    body.touch #chatLog.open .cl-msgs { max-height: 28vh; }
+    body.touch #chatInput { top: 12px; bottom: auto; width: min(520px, 70vw); }
+    body.touch #whisperTag { top: 62px; bottom: auto; }
+    body.touch #bigmap canvas { max-height: 74vh; width: auto !important; max-width: 86vw; }
+    body.touch #reel { bottom: 90px; }
+    body.touch #photoHint { display: none; }
+    body.touch #title .box { max-width: 92vw; }
+    /* 세로 화면: 가방 · 안내를 조작 버튼 위로 올려요 */
+    @media (orientation: portrait) {
+      body.touch #bar { bottom: calc(196px + env(safe-area-inset-bottom)); }
+      body.touch #prompt, body.touch #talk { bottom: calc(256px + env(safe-area-inset-bottom)); }
+      body.touch #talk { width: 92vw; }
+      body.touch #prompt { max-width: 90vw; }
+      body.touch #mini canvas { max-width: 90vw; max-height: 46vh; }
+      body.touch #mini { top: 40%; }
+      body.touch #chatLog { width: min(300px, 70vw); top: 110px; }
+      body.touch #chatLog.open { top: 110px; }
+      body.touch #chatInput { width: 92vw; }
+    }
     #chatLog .fr[data-pid]:hover { background: #efe4ff; }
 
     /* 시작 화면 */
@@ -134,6 +201,9 @@
     #title .start { font-size: 18px; animation: blink 1.2s steps(2) infinite; }
     #title .small { margin-top: 18px; font-size: 12px; color: var(--ink-soft); }
     #title a { color: var(--wood); }
+    body.touch #title .box { padding: 22px 22px 20px; }
+    body.touch #title h1 { font-size: 40px; }
+    body.touch #title .sub { font-size: 13px; margin-bottom: 14px; }
   </style>
 </head>
 <body>
@@ -1412,6 +1482,7 @@ function startGame() {
   sfx.ok(); renderBar();
   if (!S.look) setTimeout(() => openLookMenu(true), 500);
   else setTimeout(() => say(player, '안녕! 오늘은 뭐 하고 놀까? 🌼', 3), 500);
+  if (document.body.classList.contains('touch') && !save.get('touchTip', false)) { save.set('touchTip', true); setTimeout(() => toast('🕹️ 왼쪽 조이스틱으로 걷고 A 버튼으로 이용해요 · 왼쪽 위 H 를 누르면 조작 안내가 나와요', 5), 1200); }
   if (save.get('helpOpen', true)) setTimeout(() => { if (!$('help').classList.contains('hidden')) { setHelp(false); toast('조작 안내는 왼쪽 위 H 동그라미(또는 H 키)로 다시 볼 수 있어요', 3); } }, 20000);
 }
 
@@ -2576,7 +2647,9 @@ function refreshBadge() {
   onBadge.classList.toggle('hidden', state === 'title');
   onBadge.classList.toggle('clickable', chatHidden);
   const tail = chatHidden ? (unread ? ` · <span class="new">💬 새 메시지 ${unread}</span>` : ' · 💬 채팅 보기') : '';
-  onBadge.innerHTML = ON.connected ? `🌐 온라인 <b>${ON.peers.size + 1}</b>명 · ${escHtml(ON.name)} · <kbd>T</kbd> 채팅${tail}` : '🌐 서버에 연결하는 중…';
+  const touch = document.body.classList.contains('touch'); // 휴대폰에선 짧게 (누르면 채팅창 열고 닫기)
+  if (touch) onBadge.innerHTML = ON.connected ? `🌐 <b>${ON.peers.size + 1}</b>명 · ${unread ? `<span class="new">💬 ${unread}</span>` : chatHidden ? '💬 채팅 보기' : '💬 채팅 접기'}` : '🌐 연결 중…';
+  else onBadge.innerHTML = ON.connected ? `🌐 온라인 <b>${ON.peers.size + 1}</b>명 · ${escHtml(ON.name)} · <kbd>T</kbd> 채팅${tail}` : '🌐 서버에 연결하는 중…';
 }
 chatLog.addEventListener('mousedown', (e) => { if (chatOpen()) e.preventDefault(); });
 chatLog.addEventListener('click', (e) => {
@@ -2587,7 +2660,7 @@ chatLog.addEventListener('click', (e) => {
   sfx.select();
 });
 chatLog.querySelector('.cl-x').addEventListener('click', () => { if (chatOpen()) closeChat(); setChatHidden(true); toast('💬 채팅창을 숨겼어요. T 나 온라인 표시를 누르면 다시 보여요', 3); });
-onBadge.addEventListener('click', () => { if (chatHidden) setChatHidden(false); });
+onBadge.addEventListener('click', () => { if (chatHidden) setChatHidden(false); else if (document.body.classList.contains('touch')) setChatHidden(true); });
 
 /* ---------- 채팅 입력 ---------- */
 function setWhisper(pid) {
@@ -2881,7 +2954,9 @@ function paintMap(g, k, big) {
 let mmT = 0;
 function updateMinimap(dt) {
   mmCanvas.classList.toggle('hidden', state === 'title');
-  const cb = $('clock').getBoundingClientRect(); mmCanvas.style.top = Math.round(cb.bottom + 12) + 'px';
+  const cb = $('clock').getBoundingClientRect();
+  if (document.body.classList.contains('touch') && innerWidth > innerHeight) { mmCanvas.style.top = '8px'; mmCanvas.style.right = Math.round(innerWidth - cb.left + 8) + 'px'; } // 휴대폰 가로: 시계 왼쪽에
+  else { mmCanvas.style.top = Math.round(cb.bottom + (document.body.classList.contains('touch') ? 8 : 12)) + 'px'; mmCanvas.style.right = ''; }
   if ((mmT -= dt) > 0) return; mmT = 0.15;
   paintMap(mmg, MM.px, false);
   if (state === 'bigmap') paintMap(bmg, BM.px, true);
@@ -4217,6 +4292,136 @@ function updateFun(dt) {
   if (state === 'ride') { rideT += dt; if (Math.random() < dt * 2.5) beep(1046 + Math.floor(Math.random() * 4) * 130, 0.12, 'triangle', 0.03); }
   if (state === 'bath') { bathT += dt; if (Math.random() < dt * 0.6) beep(1320, 0.2, 'sine', 0.02); }
   if (state === 'photo') updatePhoto(dt);
+}
+
+// ---------- 70-touch.js ----------
+/* =========================================================
+   📱 휴대폰 · 태블릿 터치 조작
+   - 왼쪽 아래 조이스틱 = 방향키 (끝까지 밀면 달리기)
+   - 오른쪽 아래 버튼 = E(이용하기) · Space(낚시 · 미니게임) · 메뉴 등
+   - 버튼은 키보드를 누른 것처럼 키 신호를 보내서, 모든 화면이 키보드와 똑같이 움직여요
+   - 메뉴 · 가방 칸 · 대화창 · 안내 문구는 손가락으로 눌러도 돼요
+   ========================================================= */
+const TOUCH = (() => {
+  const q = new URLSearchParams(location.search).get('touch');
+  if (q === '1') return true; if (q === '0') return false;
+  return matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+})();
+const sendKey = (code, type = 'keydown') => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
+const tapKey = (code) => { sendKey(code); setTimeout(() => sendKey(code, 'keyup'), 60); };
+
+if (TOUCH) {
+  document.body.classList.add('touch');
+  const pad = document.createElement('div');
+  pad.id = 'touchPad';
+  pad.innerHTML = `
+    <div id="joy"><div id="joyKnob"></div></div>
+    <div id="tbtns">
+      <div id="tctx"></div>
+      <div class="trow">
+        <button class="tb small" data-k="Escape" title="메뉴 · 닫기">☰</button>
+        <button class="tb small" data-k="KeyN" title="지도">🗺️</button>
+        <button class="tb small" data-k="KeyT" title="채팅">💬</button>
+      </div>
+      <div class="trow">
+        <button class="tb small" data-k="KeyB" title="자전거">🚲</button>
+        <button class="tb small" data-k="KeyF" title="먹기 · 꾸미기">🍙</button>
+        <button class="tb small" data-k="KeyP" title="사진">📸</button>
+      </div>
+      <div class="trow big">
+        <button class="tb mid" data-k="Space" title="낚시 · 미니게임">B</button>
+        <button class="tb main" data-k="KeyE" title="말 걸기 · 이용하기">A</button>
+      </div>
+    </div>`;
+  document.body.appendChild(pad);
+
+  // ---- 버튼: 누르는 동안 키를 누른 것처럼 ----
+  const press = (b) => { b.classList.add('on'); sendKey(b.dataset.k); };
+  const release = (b) => { b.classList.remove('on'); sendKey(b.dataset.k, 'keyup'); };
+  pad.addEventListener('pointerdown', (e) => { const b = e.target.closest('.tb'); if (!b) return; e.preventDefault(); b.setPointerCapture(e.pointerId); press(b); });
+  pad.addEventListener('pointerup', (e) => { const b = e.target.closest('.tb'); if (b) release(b); });
+  pad.addEventListener('pointercancel', (e) => { const b = e.target.closest('.tb'); if (b) release(b); });
+
+  // ---- 조이스틱 ----
+  const joy = $('joy'), knob = $('joyKnob');
+  let joyId = null, held = new Set();
+  const setDirs = (want) => {
+    for (const k of held) if (!want.has(k)) { held.delete(k); sendKey(k, 'keyup'); }
+    for (const k of want) if (!held.has(k)) { held.add(k); sendKey(k); }
+  };
+  const joyMove = (e) => {
+    const r = joy.getBoundingClientRect(), R = r.width / 2;
+    let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+    const d = Math.hypot(dx, dy), lim = R * 0.62;
+    if (d > lim) { dx = (dx / d) * lim; dy = (dy / d) * lim; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const want = new Set();
+    if (d > R * 0.18) {
+      const nx = dx / Math.max(d, 1), ny = dy / Math.max(d, 1);
+      if (nx > 0.38) want.add('ArrowRight'); if (nx < -0.38) want.add('ArrowLeft');
+      if (ny > 0.38) want.add('ArrowDown'); if (ny < -0.38) want.add('ArrowUp');
+      if (d > R * 0.58 && state === 'play') want.add('ShiftLeft'); // 끝까지 밀면 달려요
+    }
+    setDirs(want);
+  };
+  const joyEnd = () => { joyId = null; knob.style.transform = ''; setDirs(new Set()); joy.classList.remove('on'); };
+  joy.addEventListener('pointerdown', (e) => { e.preventDefault(); joyId = e.pointerId; joy.setPointerCapture(e.pointerId); joy.classList.add('on'); joyMove(e); });
+  joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyMove(e); });
+  joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+  // 메뉴에서는 조이스틱을 계속 밀고 있으면 한 칸씩 계속 움직여요
+  let joyRep = 0;
+  setInterval(() => { if (state !== 'menu' || !held.size) { joyRep = 0; return; } if (++joyRep > 3) for (const k of held) if (k.startsWith('Arrow')) sendKey(k); }, 110);
+
+  // ---- 화면별 추가 버튼 ----
+  const CTX = {
+    job: [['Digit1', '1'], ['Digit2', '2'], ['Digit3', '3'], ['Digit4', '4']],
+    deco: [['Tab', '다음 ▶'], ['KeyQ', '↻ 돌리기'], ['KeyP', '넣기/꺼내기'], ['Enter', '✔ 저장']],
+    skydeco: [['Tab', '다음 ▶'], ['KeyP', '넣기/꺼내기'], ['Enter', '✔ 저장']],
+    photo: [['KeyQ', '➖ 멀리'], ['KeyR', '➕ 가까이'], ['Space', '📷 찰칵'], ['KeyP', '✕ 나가기']],
+  };
+  const ctxBox = $('tctx');
+  let ctxKey = '';
+  const renderCtx = () => {
+    const key = state === 'mini' && mini && mini.noGeneric ? 'job' : state;
+    if (key === ctxKey) return; ctxKey = key;
+    const list = CTX[key] || [];
+    ctxBox.innerHTML = list.map(([k, t]) => `<button class="tb ctx" data-k="${k}">${t}</button>`).join('');
+    document.body.classList.toggle('t-photo', key === 'photo');
+    pad.classList.toggle('hidden', key === 'title');
+  };
+  setInterval(renderCtx, 150);
+
+  // ---- 손가락으로 바로 누르기 ----
+  $('menu').addEventListener('click', (e) => {
+    const li = e.target.closest('li'); if (!li || !menu) return;
+    const i = [...$('menu').querySelectorAll('li')].indexOf(li);
+    if (i < 0) return;
+    if (menu.index !== i) { menu.index = i; renderMenu(); }
+    menuKey('Enter');
+  });
+  $('talk').addEventListener('click', () => tapKey('KeyE'));
+  $('prompt').addEventListener('click', () => { if (state === 'play') tapKey('KeyE'); else tapKey('Space'); });
+  $('bar').addEventListener('click', (e) => {
+    const s = e.target.closest('.slot'); if (!s) return;
+    const i = [...$('bar').children].indexOf(s);
+    if (i === barSel) tapKey('KeyF'); else tapKey(`Digit${i + 1}`); // 고른 칸을 한 번 더 누르면 먹어요
+  });
+  $('title').addEventListener('click', () => { if (state === 'title') startGame(); });
+  $('title').querySelector('.start').innerHTML = '화면을 눌러 시작하기';
+  $('title').querySelector('.small').textContent = '왼쪽 조이스틱으로 걷고, A 버튼으로 말 걸기 · 이용하기';
+  // 채팅 입력창 밖을 누르면 (글자를 안 썼으면) 채팅을 닫아요
+  chatBox.addEventListener('blur', () => setTimeout(() => { if (chatOpen() && !chatBox.value.trim()) closeChat(); }, 150));
+  // 휴대폰에선 처음에 채팅창을 접어 둬요 (온라인 표시를 누르면 펼쳐져요)
+  if (save.get('chatHidden', null) === null) setChatHidden(true);
+  // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
+  if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
+  // 안내 문구를 터치 조작으로
+  $('help').innerHTML = '🕹️ 왼쪽 조이스틱 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 낚시 · 미니게임<br>☰ 메뉴 · 🗺️ 지도 · 💬 채팅 · 🚲 자전거 · 🍙 먹기(집에선 가구) · 📸 사진<br>가방 칸을 두 번 누르면 먹어요 · 메뉴는 손가락으로 눌러도 돼요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').addEventListener('click', () => setHelp(false));
+  // 두 손가락 확대 · 더블탭 확대 막기
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  let lastTap = 0;
+  document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTap < 320 && !e.target.closest('input, textarea')) e.preventDefault(); lastTap = now; }, { passive: false });
 }
 
 // ---------- 90-loop.js ----------
