@@ -12,7 +12,7 @@ function updateHUD() {
   }
   // 상호작용 안내
   const pr = $('prompt');
-  if (state === 'deco' || state === 'fish') return; // 가구 배치 · 낚시 중엔 안내가 따로 있어요
+  if (['deco', 'fish', 'stars', 'wish', 'rest', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
   if (near && state === 'play') { const t = `<kbd>E</kbd> ${escHtml(near.label)}`; if (pr.innerHTML !== t) pr.innerHTML = t; pr.classList.remove('hidden'); }
   else pr.classList.add('hidden');
 }
@@ -156,11 +156,13 @@ function openLookMenu(first = false) {
 }
 
 /* ---------- Esc 메뉴 ---------- */
+// 예전 3D 버전 주소 (서버에선 /classic/, 파일로 열면 옆 폴더의 index.html)
+const CLASSIC_URL = location.protocol === 'file:' ? '../index.html' : '/classic/';
 function openPauseMenu() {
   sfx.ok();
   openMenu({
     title: '🌼 포근마을 메뉴',
-    desc: () => '도트로 새로 단장하는 중인 포근마을이에요. 진행 상황(코인 · 가방 · 내 모습)은 3D 버전과 이어져요.',
+    desc: () => '진행 상황은 이 브라우저에 자동으로 저장되고, 3D 버전과도 이어져요. 다른 기기에서 이어 하려면 저장 코드를 옮겨 주세요.',
     items: () => [
       { label: '🐻 내 모습 바꾸기', right: '색 · 귀 모양', act: () => { setTimeout(() => openLookMenu(), 0); return false; } },
       { label: '👗 옷장 (소품 입기)', right: `${S.owned.length}개`, act: () => { setTimeout(() => openCloset(), 0); return false; } },
@@ -169,15 +171,28 @@ function openPauseMenu() {
       { label: '📒 친구 수첩', right: 'K', act: () => { setTimeout(openFriendBook, 0); return false; } },
       { label: '📖 도감', right: 'G', act: () => { setTimeout(() => openDex(), 0); return false; } },
       { label: soundOn ? '🔊 소리 끄기' : '🔇 소리 켜기', act: () => { soundOn = !soundOn; save.set('sound', soundOn); return true; } },
-      { label: '❓ 도움말 보기/숨기기', act: () => { $('help').classList.toggle('hidden'); return false; } },
-      { label: '🧊 예전 3D 버전으로 가기', act: () => { persist(); location.href = '../'; return false; } },
+      { label: '❓ 도움말 보기/숨기기', right: 'H', act: () => { setHelp($('help').classList.contains('hidden')); return false; } },
+      { label: '📸 사진 찍기', right: 'P', act: () => { setTimeout(startPhoto, 0); return false; } },
+      { label: '💾 저장 코드 만들기', right: '다른 기기로 옮기기', act: () => { setTimeout(() => showSaveBox('export'), 0); return false; } },
+      { label: '📥 저장 코드 불러오기', right: '다른 기기에서 이어 하기', act: () => { setTimeout(() => showSaveBox('import'), 0); return false; } },
+      { label: '🧊 예전 3D 버전으로 가기', act: () => { persist(); location.href = CLASSIC_URL; return false; } },
       { label: '닫기', act: () => false },
     ],
   });
 }
 
 /* ---------- 도움말 ---------- */
-$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>1</kbd>~<kbd>8</kbd> 가방 칸 고르기 · <kbd>F</kbd> 먹기 · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩 · <kbd>F</kbd> 집에서 가구 배치<br><span class="x">H 로 이 안내 숨기기</span>';
+$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>1</kbd>~<kbd>8</kbd> 가방 칸 고르기 · <kbd>F</kbd> 먹기 · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩 · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
+// 안내를 접으면 그 자리에 작은 동그라미 H 가 남아요 (누르거나 H 키로 다시 펼쳐요)
+const helpDot = document.createElement('button');
+helpDot.id = 'helpDot'; helpDot.className = 'hidden'; helpDot.type = 'button'; helpDot.title = '조작 안내 펼치기 (H)'; helpDot.textContent = 'H';
+document.body.appendChild(helpDot);
+helpDot.addEventListener('click', () => setHelp(true));
+function setHelp(show) {
+  $('help').classList.toggle('hidden', !show);
+  helpDot.classList.toggle('hidden', show || state === 'title');
+  save.set('helpOpen', show);
+}
 
 /* ---------- 키 입력 ---------- */
 addEventListener('keydown', (e) => {
@@ -192,12 +207,18 @@ addEventListener('keydown', (e) => {
   if (state === 'deco') { decoKey(code); return; }
   if (state === 'bigmap') { if (['KeyN', 'Escape', 'Enter', 'KeyE', 'Space'].includes(code)) closeBigMap(); return; }
   if (state === 'fish') { fishKey(code); return; }
+  if (state === 'stars') { starsKey(code); return; }
+  if (state === 'wish') { wishKey(code); return; }
+  if (state === 'skydeco') { skyDecoKey(code); return; }
+  if (state === 'fireworks') { if (['Escape', 'KeyE'].includes(code)) endFireworks(true); return; }
+  if (state === 'rest') { if (restT > 0.8) { state = 'play'; $('prompt').classList.add('hidden'); toast('🏖️ 푹 쉬었더니 기분이 상쾌해요!'); } return; }
+  if (funKey(code)) return;
   if (state === 'talk') { if (['KeyE', 'Enter', 'Space', 'Escape'].includes(code)) nextTalk(); return; }
   if (state !== 'play') return;
   for (const h of keyHooks) if (h(code, e)) return;
   if (code === 'KeyE' || code === 'Enter') { if (near) near.action(); return; }
   if (code === 'Escape') { openPauseMenu(); return; }
-  if (code === 'KeyH') { $('help').classList.toggle('hidden'); return; }
+  if (code === 'KeyH') { setHelp($('help').classList.contains('hidden')); sfx.select(); return; }
   if (code === 'KeyM') { soundOn = !soundOn; save.set('sound', soundOn); toast(soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐', 1.4); }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -206,10 +227,11 @@ addEventListener('blur', () => keys.clear());
 function startGame() {
   state = 'play';
   $('title').classList.add('hidden');
-  ['clock', 'bar', 'help'].forEach((id) => $(id).classList.remove('hidden'));
+  ['clock', 'bar'].forEach((id) => $(id).classList.remove('hidden'));
+  setHelp(save.get('helpOpen', true));
   mmCanvas.classList.remove('hidden');
   sfx.ok(); renderBar();
   if (!S.look) setTimeout(() => openLookMenu(true), 500);
   else setTimeout(() => say(player, '안녕! 오늘은 뭐 하고 놀까? 🌼', 3), 500);
-  setTimeout(() => { if (!$('help').classList.contains('hidden')) $('help').classList.add('hidden'); }, 15000);
+  if (save.get('helpOpen', true)) setTimeout(() => { if (!$('help').classList.contains('hidden')) { setHelp(false); toast('조작 안내는 왼쪽 위 H 동그라미(또는 H 키)로 다시 볼 수 있어요', 3); } }, 20000);
 }

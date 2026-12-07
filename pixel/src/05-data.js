@@ -6,15 +6,16 @@ const FOODS = {
   fish: { name: '붕어빵', emoji: '🐟', price: 6, line: '머리부터 먹을까, 꼬리부터 먹을까~' },
   cotton: { name: '솜사탕', emoji: '🍭', price: 6, line: '입에서 사르르 녹아요~ ☁️' },
   bingsu: { name: '팥빙수', emoji: '🍧', price: 10, line: '으~ 머리가 찡! 그래도 시원해 ❄️' },
-  mochi: { name: '딸기 찹쌀떡', emoji: '🍓', price: 8 },
-  hwachae: { name: '수박 화채', emoji: '🍉', price: 8 },
-  goguma: { name: '군고구마', emoji: '🍠', price: 8 },
-  coconut: { name: '코코넛 주스', emoji: '🥥', price: 6 },
-  soup: { name: '숲 버섯 수프', emoji: '🍲', price: 9 },
-  berrymilk: { name: '딸기 우유', emoji: '🍼', price: 6 },
-  tanghulu: { name: '딸기 탕후루', emoji: '🍡', price: 6 },
-  parfait: { name: '딸기 파르페', emoji: '🍨', price: 12 },
-  cocoa: { name: '마시멜로 코코아', emoji: '☕', price: 8 },
+  mochi: { name: '딸기 찹쌀떡', emoji: '🍓', price: 8, line: '말랑말랑 새콤달콤~ 봄 맛이야! 🌸' },
+  hwachae: { name: '수박 화채', emoji: '🍉', price: 8, line: '시원하고 달콤해~ 여름 최고! 🌻' },
+  goguma: { name: '군고구마', emoji: '🍠', price: 8, line: '앗 뜨거! 호호~ 달달하다 🍂' },
+  coconut: { name: '코코넛 주스', emoji: '🥥', price: 6, line: '쪼옥~ 달콤하고 시원해! 🌴' },
+  soup: { name: '숲 버섯 수프', emoji: '🍲', price: 9, line: '후~ 후~ 숲 향기가 나! 🍄' },
+  berrymilk: { name: '딸기 우유', emoji: '🍼', price: 6, line: '달콤해~ 콧수염이 생겼어! 🍓' },
+  tanghulu: { name: '딸기 탕후루', emoji: '🍡', price: 6, line: '와삭! 달콤새콤해~ 🍓' },
+  parfait: { name: '딸기 파르페', emoji: '🍨', price: 12, line: '한 숟갈 한 숟갈이 행복해~ 💕' },
+  cloudcandy: { name: '구름 솜사탕', emoji: '🍭', price: 0, line: '입에 넣자마자 스르르~ 몸이 가벼워져! ☁️' },
+  cocoa: { name: '마시멜로 코코아', emoji: '☕', price: 8, line: '몸이 사르르 녹는다~ ⛄' },
 };
 const EXTRA_BAG = {
   melon: { name: '수박', emoji: '🍉' }, coco: { name: '코코넛', emoji: '🥥' }, mushroom: { name: '숲 버섯', emoji: '🍄' },
@@ -38,23 +39,23 @@ const CROPS = [
   { id: 'corn', name: '옥수수', emoji: '🌽', seed: 14, days: 4, sell: 50, lv: 4, color: '#ffd23f' },
   { id: 'gourd', name: '호박', emoji: '🎃', seed: 20, days: 5, sell: 78, lv: 6, color: '#ff8f2c' },
 ];
-const MARKET_PRICE = { coco: 3, mushroom: 3, berry: 3, milk: 3, jam: 11, cake: 18, melon: 5, ...Object.fromEntries(CROPS.map((c) => [c.id, c.sell])) };
+const MARKET_PRICE = { coco: 3, mushroom: 3, berry: 3, milk: 3, jam: 11, cake: 18, fluff: 5, melon: 5, ...Object.fromEntries(CROPS.map((c) => [c.id, c.sell])) };
 
 /* ---------- 레벨 · 오늘의 할 일 (3D 버전과 같은 목록) ---------- */
 const xpNeed = (lv) => 30 + lv * 20;
 const LEVEL_UNLOCKS = { 2: '🍅 토마토 씨앗', 3: '🔨 집 넓히기 1단계', 4: '🌽 옥수수 씨앗', 5: '🧑‍🍳 아르바이트 하루 3번', 6: '🔨 집 넓히기 2단계 · 🎃 호박 씨앗' };
 const DAILY_POOL = [
-  { id: 'fish2', ev: 'fish', n: 2, text: '🎣 물고기 2마리 낚기' },
-  { id: 'bug1', ev: 'bug', n: 1, text: '🐞 곤충 1마리 잡기' },
+  { id: 'fish2', ev: 'fish', n: 2, text: '🎣 물고기 2마리 낚기', px: true },
+  { id: 'bug1', ev: 'bug', n: 1, text: '🐞 곤충 1마리 잡기', px: true },
   { id: 'talk3', ev: 'talk', n: 3, text: '💬 친구 3명과 이야기하기', px: true },
   { id: 'eat2', ev: 'eat', n: 2, text: '🍢 음식 2번 사 먹기', px: true },
-  { id: 'mini1', ev: 'mini', n: 1, text: '🎮 미니게임 1판 하기' }, // 도트 마을 미니게임(놀이터)은 다음 단계에서
+  { id: 'mini1', ev: 'mini', n: 1, text: '🎮 미니게임 1판 하기', px: true },
   { id: 'sell3', ev: 'sell', n: 3, text: '🧺 섬 특산물 3개 팔기', px: true },
   { id: 'water1', ev: 'water', n: 1, text: '🌱 텃밭에 물 주기', px: true },
   { id: 'job1', ev: 'job', n: 1, text: '🧑‍🍳 아르바이트 1번 하기', px: true },
   { id: 'gift1', ev: 'gift', n: 1, text: '🎁 친구에게 선물하기', px: true },
-  { id: 'island1', ev: 'island', n: 1, text: '🚤 다른 섬에 다녀오기' },
-  { id: 'craft1', ev: 'craft', n: 1, text: '🍳 재료로 직접 만들기 1번' },
+  { id: 'island1', ev: 'island', n: 1, text: '🚤 다른 섬에 다녀오기', px: true },
+  { id: 'craft1', ev: 'craft', n: 1, text: '🍳 재료로 직접 만들기 1번', px: true },
 ];
 const DAILY_REWARD = { coins: 12, xp: 15 }, DAILY_BONUS = { coins: 20, xp: 25 };
 

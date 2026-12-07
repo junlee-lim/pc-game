@@ -98,7 +98,7 @@ function advanceClock(min) {
   S.clock = ((end % 1440) + 1440) % 1440;
 }
 const advanceClockTo = (min) => advanceClock((((min - S.clock) % 1440) + 1440) % 1440 || 1440);
-const CLOCK_PAUSED = new Set(['title', 'menu', 'mini', 'busy', 'bigmap']);
+const CLOCK_PAUSED = new Set(['title', 'menu', 'mini', 'busy', 'bigmap', 'skydeco', 'photo', 'savecode']);
 function updateClock(dt) {
   if (CLOCK_PAUSED.has(state)) return;
   advanceClock(dt * 1.5);
@@ -113,7 +113,8 @@ function render() {
   // 카메라: 플레이어를 그대로 따라가요 (화면 픽셀 단위라 부드러워요). 지도 밖은 안 보이게
   const WW = SC.MW * T, WH = SC.MH * T;
   // 방이 화면보다 작으면 가운데에 둬요
-  const cxw = WW <= VW ? (WW - VW) / 2 : clamp(player.x - VW / 2, 0, WW - VW), cyw = WH <= VH ? (WH - VH) / 2 : clamp(player.y - 16 - VH / 2, 0, WH - VH);
+  const fx = player.x + (state === 'photo' ? PH.dx : 0), fy = player.y + (state === 'photo' ? PH.dy : 0); // 사진 모드에선 화면을 옮길 수 있어요
+  const cxw = WW <= VW ? (WW - VW) / 2 : clamp(fx - VW / 2, 0, WW - VW), cyw = WH <= VH ? (WH - VH) / 2 : clamp(fy - 16 - VH / 2, 0, WH - VH);
   const ox = Math.round(cxw * SCALE), oy = Math.round(cyw * SCALE);
   camX = ox / SCALE; camY = oy / SCALE;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -125,13 +126,13 @@ function render() {
   // 키 큰 물건 + 캐릭터를 발 위치 순서로
   const list = [];
   for (const o of SC.tall) if (o.under) ctx.drawImage(o.img, Math.round(o.x - o.ax), Math.round(o.y - o.ay)); // 바닥에 깔린 것 먼저
-  for (const o of SC.tall) if (!o.under && o.x > camX - 80 && o.x < camX + VW + 80 && o.y > camY - 10 && o.y < camY + VH + 90) list.push(o);
+  for (const o of SC.tall) if (!o.under && !o.off && o.x > camX - 80 && o.x < camX + VW + 80 && o.y > camY - 10 && o.y < camY + VH + 90) list.push(o);
   for (const n of npcs) if (n.sc === SC) list.push({ y: n.y, c: n });
-  if (state !== 'title') list.push({ y: player.y, me: true });
+  if (state !== 'title' && !player.hide) list.push({ y: player.y, me: true });
   for (const fn of drawHooks) fn(list);
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
-    if (it.me) drawRider(ctx, q(player.x), q(player.y), look, player.dir, player.step, elapsed, S.equipped, riding);
+    if (it.me) drawRider(ctx, q(player.x), q(player.y - bounceLift()), look, player.dir, player.step, elapsed, S.equipped, riding);
     else if (it.c) drawRider(ctx, q(it.c.x), q(it.c.y), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || (FRIEND_INFO[it.c.name] ? npcEq(it.c) : {}), false);
     else if (it.draw) it.draw(ctx);
     else if (it.anim) it.anim(ctx, it.x, it.y, elapsed);
@@ -158,6 +159,7 @@ function render() {
     }
     ctx.globalCompositeOperation = 'source-over';
   }
+  for (const fn of screenHooks) fn(ctx); // 화면 좌표로 맨 위에 그릴 것 (밤하늘 · 비 · 눈 등)
 }
 const drawHooks = []; // (list) → 그릴 것 추가 (온라인 친구 등)
 const overlayHooks = [];

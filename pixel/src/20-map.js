@@ -107,17 +107,37 @@ for (let x = CX - 4; x <= CX + 4; x += 2) put(ART.lamp(), x, 13, 8, 4);
 interact({ x: CX * T + 8, y: 12.5 * T, r: 22, label: '🎆 호숫가 데크 (불꽃축제는 다음 단계에서!)', action: () => toast('🎆 불꽃축제는 다음 단계에서 열려요!') });
 zones.push({ name: '🎆 불꽃 호숫가', x0: 27, y0: 2, x1: 53, y1: 14 });
 
-// 해바라기 밭 (북서)
-for (let y = 12; y <= 21; y += 2) for (let x = 13; x <= 25; x += 1) if ((x + y) % 2 === 0 && at(x, y) === G.GRASS) { put(ART.sunflower(), x, y); solid[y][x] = true; }
-reserve(12, 11, 26, 22);
-// 해바라기 밭 어딘가에 하루 하나 수박이 숨어 있어요
-const MELON_SPOTS = [[14, 13], [22, 15], [17, 19], [24, 21], [13, 17]];
+// 🌻 해바라기 미로 (북서) — 해바라기 벽 사이 한 칸 길, 아래쪽 가운데가 입구
+// (늘 같은 모양이 나오도록 고정 난수로 길을 파요)
+const MAZE = { ox: 16, oy: 14, w: 11, h: 11 };
+{
+  const g = Array.from({ length: MAZE.h }, () => Array(MAZE.w).fill('#'));
+  const sv = seed; seed = 31;
+  const dig = (c, r) => { g[r][c] = '.'; for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]].sort(() => rnd() - 0.5)) { const nc = c + dx, nr = r + dy; if (nc > 0 && nr > 0 && nc < MAZE.w - 1 && nr < MAZE.h - 1 && g[nr][nc] === '#') { g[r + dy / 2][c + dx / 2] = '.'; dig(nc, nr); } } };
+  dig(5, 9);
+  g[MAZE.h - 1][5] = '.'; // 입구
+  MAZE.rows = g.map((r) => r.join(''));
+  seed = sv;
+}
+MAZE.rows.forEach((row, r) => [...row].forEach((ch, c) => {
+  const x = MAZE.ox + c, y = MAZE.oy + r;
+  if (ch === '#') { put(ART.sunflower(), x, y); solid[y][x] = true; } else setT(x, y, G.DIRT);
+}));
+road(MAZE.ox + 5, MAZE.oy + MAZE.h, MAZE.ox + 5, CY - 2); // 입구에서 서쪽 길까지
+reserve(MAZE.ox - 1, MAZE.oy - 1, MAZE.ox + MAZE.w, MAZE.oy + MAZE.h);
+// 막다른 길 중 하루 하나에 수박이 숨어 있어요
+const MELON_SPOTS = [];
+MAZE.rows.forEach((row, r) => [...row].forEach((ch, c) => {
+  if (ch !== '.' || r === MAZE.h - 1) return;
+  const open = [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([dx, dy]) => (MAZE.rows[r + dy] || '')[c + dx] === '.').length;
+  if (open === 1) MELON_SPOTS.push([MAZE.ox + c, MAZE.oy + r]);
+}));
 for (const [mx, my] of MELON_SPOTS) {
   const o = putAnim(mx * T + 8, my * T + 14, (g, sx, sy, t) => { if (melonSpot() === o.spot) drawMelon(g, sx, sy, t); });
   o.spot = MELON_SPOTS.indexOf(MELON_SPOTS.find((s) => s[0] === mx && s[1] === my));
   interact({ x: mx * T + 8, y: my * T + 12, get r() { return melonSpot() === o.spot ? 14 : 0; }, label: '🍉 숨어 있는 수박 줍기', action: () => pickMelon() });
 }
-zones.push({ name: '🌻 해바라기 밭', x0: 12, y0: 11, x1: 26, y1: 22 });
+zones.push({ name: '🌻 해바라기 미로', x0: MAZE.ox, y0: MAZE.oy, x1: MAZE.ox + MAZE.w - 1, y1: MAZE.oy + MAZE.h - 1 });
 
 // 낮잠 언덕 (서)
 put(ART.hammock(), 14, 27, 8, 14); block(11, 27, 11, 27); block(17, 27, 17, 27);
@@ -143,14 +163,19 @@ zones.push({ name: '🏠 내 집 · 텃밭', x0: 20, y0: 33, x1: 36, y1: 45 });
 // 온천
 putAnim(15 * T, 44 * T, (g, sx, sy, t) => drawSteam(g, sx, sy, t));
 for (const [x, y] of [[12, 42], [18, 42], [12, 47], [18, 47]]) { put(ART.rock(), x, y); solid[y][x] = true; }
-interact({ x: 15 * T, y: 47.6 * T, r: 24, label: '♨️ 온천 (다음 단계에서 들어갈 수 있어요)', action: () => toast('♨️ 따끈한 김이 모락모락… 온천욕은 다음 단계에서!') });
+interact({ x: 15 * T, y: 47.6 * T, r: 24, label: '♨️ 온천에 몸 담그기', action: () => startBath() });
 zones.push({ name: '♨️ 포근 온천', x0: 10, y0: 40, x1: 20, y1: 49 });
 
 // 축제 놀이터 (남동)
 put(ART.tent('#e0435a'), 54, 41, 8, 14); block(53, 40, 55, 41);
-put(ART.tent('#8f6bd6'), 60, 43, 8, 14); block(59, 42, 61, 43);
-put(ART.balloons(), 57, 46); put(ART.balloons(), 63, 40);
-interact({ x: 57 * T, y: 44.5 * T, r: 24, label: '🎠 축제 놀이터 (미니게임은 2단계에서!)', action: () => toast('🎠 금붕어 뜨기 · 코르크 사격은 다음 단계에서 열려요!') });
+put(ART.tent('#8f6bd6'), 63, 41, 8, 14); block(62, 40, 64, 41);
+put(ART.balloons(), 52, 46); put(ART.balloons(), 65, 45);
+interact({ x: 54 * T + 8, y: 42.6 * T, r: 20, label: '🐠 금붕어 뜨기 한 판 (🪙4)', action: () => askMini('goldfish') });
+interact({ x: 63 * T + 8, y: 42.6 * T, r: 20, label: '🎯 코르크 사격 한 판 (🪙4)', action: () => askMini('shooting') });
+// 회전목마
+const CAROUSEL = { x: 58.5 * T, y: 44 * T };
+putAnim(CAROUSEL.x, CAROUSEL.y + 18, (g, x, y, t) => drawCarousel(g, x, y - 18, t)); block(57, 42, 60, 45);
+interact({ x: CAROUSEL.x, y: CAROUSEL.y + 34, r: 18, label: '🎠 회전목마 타기 (🪙3)', action: () => startRide() });
 reserve(51, 38, 66, 48);
 zones.push({ name: '🎠 축제 놀이터', x0: 51, y0: 38, x1: 66, y1: 48 });
 
@@ -162,6 +187,10 @@ interact({ x: (CX + 2) * T, y: 55 * T, r: 24, label: '🚤 통통배 (다른 섬
 put(ART.stall('#3fbfaa', ['#8a5530', '#ff6b8a', '#ffd84a']), 36, 48, 8, 16); block(35, 48, 37, 48);
 interact({ x: 36 * T + 8, y: 49.4 * T, r: 20, label: '🧺 섬 특산물 가게 (수확물 팔기)', action: () => openMarket() });
 zones.push({ name: '🚤 바닷가 선착장', x0: CX - 4, y0: 50, x1: CX + 6, y1: MH - 1 });
+
+// 🚲 자전거 점프대 (3D 버전처럼 광장 동 · 서 · 남쪽 길 위)
+const RAMPS = [{ tx: CX + 8, ty: CY, dx: 1, dy: 0 }, { tx: CX - 9, ty: CY, dx: -1, dy: 0 }, { tx: CX, ty: 46, dx: 0, dy: 1 }];
+for (const r of RAMPS) { r.x = r.tx * T + 8; r.y = r.ty * T + 8; const o = put(ART.ramp(r.dx, r.dy), r.tx, r.ty, 8, 14); o.flat = true; }
 
 // 동물 친구들 집
 const FRIEND_HOUSES = [
@@ -182,7 +211,8 @@ for (let i = 0; i < 900; i++) {
   const nearRoad = [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => at(x + dx, y + dy) === G.DIRT || at(x + dx, y + dy) === G.STONE);
   if (r < 0.16 && !nearRoad && !taken[y + 1]?.[x] && !taken[y - 1]?.[x]) {
     const edge = Math.hypot((x - CX) / 37, (y - CY) / 27) > 0.75;
-    put(ART.tree(edge && rnd() < 0.5 ? 'pine' : rnd() < 0.2 ? 'cherry' : rnd() < 0.15 ? 'orange' : 'apple'), x, y);
+    const kind = edge && rnd() < 0.5 ? 'pine' : rnd() < 0.2 ? 'cherry' : rnd() < 0.15 ? 'orange' : 'apple';
+    put(ART.tree(kind), x, y).treeKind = kind;
     solid[y][x] = true; reserve(x - 1, y - 1, x + 1, y);
   } else if (r < 0.24 && !nearRoad) { put(ART.bush(), x, y); solid[y][x] = true; taken[y][x] = true; }
   else if (r < 0.42) { put(ART.flower(pick(['#ff6b8a', '#ffd84a', '#ffffff', '#b48cff', '#ff9f43'])), x, y); taken[y][x] = true; objects[objects.length - 1].flat = true; }

@@ -39,7 +39,7 @@ function addLog(name, text, sys = false, extra = {}) {
 function setChatHidden(h) { chatHidden = h; save.set('chatHidden', h); if (!h) unread = 0; renderLog(); refreshBadge(); }
 function peerPlace(p) {
   if (p.hid) return '처음 화면';
-  if (String(p.isl).startsWith('px:')) return p.isl === ISLAND_ID ? '🌼 포근섬 (도트)' : '도트 마을';
+  if (String(p.isl).startsWith('px:')) { const id = p.isl.slice(3), d = ISL_DEFS[id]; const where = d ? `${d.emoji} ${d.name}` : '🌼 포근섬'; return p.room ? `🏠 집 안 (${where})` : where; }
   return '🧊 3D 마을';
 }
 const lookDot = (l) => `<i class="dot" style="background:${css((l && l.color) ?? 0xfff1df)}"></i>`;
@@ -162,7 +162,7 @@ function applyPeer(p, d) {
   if (d.eq) p.eq = validEq(d.eq);
 }
 // 같은 도트 마을에서, 같은 장면(바깥 '' · 같은 집)에 있을 때 보여요
-const peerVisible = (p) => !p.hid && p.isl === ISLAND_ID && p.room === SC.roomId;
+const peerVisible = (p) => !p.hid && p.isl === curIslId() && p.room === SC.roomId;
 drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p)) list.push({ y: p.y, c: p }); });
 nearHooks.push((fx, fy) => {
   let best = null;
@@ -276,7 +276,7 @@ function onVisitRes(m) {
 function myState() {
   const mv = Math.hypot(player.x - ON.lastX, player.y - ON.lastY) > 0.3;
   ON.lastX = player.x; ON.lastY = player.y;
-  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: ISLAND_ID, hid: state === 'title', room: SC.roomId, eq: S.equipped, look };
+  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: S.equipped, look };
 }
 function netSend(m) { if (ON.connected && ON.ws.readyState === 1) ON.ws.send(JSON.stringify(m)); }
 function connectOnline() {

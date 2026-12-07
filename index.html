@@ -3695,6 +3695,7 @@ function openPauseMenu() {
         if (master) master.gain.value = soundOn ? 0.55 : 0;
         return true;
       } },
+      { label: '🌼 새 도트 버전으로 가기', right: '진행 상황 그대로', act: () => { persist(); location.href = location.protocol === 'file:' ? 'pixel/index.html' : '/'; return false; } },
       { label: '❓ 도움말 보기', act: () => { setTimeout(() => { helpOpen = true; $('help').classList.remove('hidden'); }, 0); return false; } },
       { label: '🔄 처음부터 다시 하기', act: () => { setTimeout(confirmReset, 0); return false; } },
       { label: '닫기', act: () => false },
