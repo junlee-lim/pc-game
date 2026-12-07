@@ -358,7 +358,7 @@ function updateIslands(dt) {
   if (bounceT > 0) bounceT = Math.max(0, bounceT - dt);
   if (state === 'rest') { restT += dt; if (Math.random() < dt * 0.4) beep(200 + Math.random() * 60, 0.6, 'sine', 0.015); }
 }
-const bounceLift = () => (bounceT > 0 ? Math.sin((1 - bounceT / 0.9) * Math.PI) * 26 : 0);
+const bounceLift = () => (bounceT > 0 ? Math.sin((1 - bounceT / 0.9) * Math.PI) * 26 : 0) + jumpLift();
 
 /* ---------- 🔭 별자리 · 🌠 소원 (밤하늘 화면) ---------- */
 const CONSTELLATIONS = [

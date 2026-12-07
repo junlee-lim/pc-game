@@ -177,3 +177,191 @@ function kiteGame() {
   g.info = () => `⏱ ${Math.ceil(g.time)}초 · 🌬️ ${Math.floor(g.score)}점 · <kbd>↑</kbd> 당기기 <kbd>↓</kbd> 풀기 · <kbd>Esc</kbd> 그만하기`;
   return g;
 }
+
+/* ---------- 🎠 축제 놀이터: 금붕어 뜨기 · 코르크 사격 (3D 버전 그대로) ---------- */
+function givePrize(itemId, fallbackCoins) {
+  const it = SHOP_ITEMS.find((i) => i.id === itemId);
+  if (it && !S.owned.includes(itemId)) { S.owned.push(itemId); S.equipped[it.slot] = itemId; persist(); sfx.fanfare(); toast(`🎁 특별 경품 ${it.emoji} ${it.name}! 바로 착용했어요`, 3.5); return; }
+  S.coins += fallbackCoins; persist(); sfx.coin(); toast(`🎁 경품으로 코인 ${fallbackCoins}개를 받았어요!`);
+}
+function candyPrize() { toast('🍬 참가상 사탕을 받았어요! 다음엔 더 잘할 수 있어요'); }
+function askMini(kind) {
+  const info = kind === 'goldfish'
+    ? { title: '🐠 금붕어 뜨기', desc: '방향키로 뜰채를 움직이고 <kbd>Space</kbd>로 떠요.<br>종이가 찢어지기 전에 많이 떠 보세요! (5마리 이상이면 특별 경품)' }
+    : { title: '🎯 코르크 사격', desc: '방향키로 조준하고 <kbd>Space</kbd>로 쏴요. 코르크는 8발!<br>🦆 1점 · 🧸 2점 · ⭐ 3점 (12점 이상이면 특별 경품)' };
+  sfx.ok();
+  openMenu({ title: info.title, desc: () => `${info.desc}<br>내 코인 🪙 ${S.coins}`, items: () => [
+    { label: '한 판 할게요!', right: '🪙 4', dim: S.coins < 4, act: () => { if (S.coins < 4) { sfx.no(); toast('코인이 모자라요 🪙'); return true; } S.coins -= 4; persist(); setTimeout(() => startMini(kind === 'goldfish' ? goldfishGame() : shootingGame()), 0); return false; } },
+    { label: '구경만 할래요', act: () => false },
+  ] });
+}
+function goldfishGame() {
+  const W = 640, H = 400, cx = 320, cy = 205, rx = 285, ry = 170;
+  const fish = Array.from({ length: 9 }, (_, i) => {
+    const a = rr(0, 6.3), d = rr(0, 0.7);
+    return { x: cx + Math.cos(a) * rx * d, y: cy + Math.sin(a) * ry * d, a: rr(0, 6.3), sp: rr(40, 70), big: i < 2, col: i < 2 ? '#3b2a3f' : pick(['#ff7a3d', '#ff5a4a', '#ff9f5a', '#ffffff']), turn: 0, alive: true, flee: 0 };
+  });
+  const g = { title: '🐠 금붕어 뜨기', x: cx, y: cy, paper: 100, caught: 0, points: 0, time: 30, scoop: 0, result: null, msg: '' };
+  g.finish = () => {
+    const n = g.points;
+    if (n >= 5) g.result = { title: `${g.caught}마리 성공! 🎉`, text: '특별 경품: 금붕어 봉지', give: () => givePrize('fishbag', 7) };
+    else if (n >= 3) g.result = { title: `${g.caught}마리 성공!`, text: '경품: 코인 4개', give: () => { S.coins += 4; persist(); sfx.coin(); toast('🎁 코인 4개를 받았어요!'); } };
+    else if (n >= 1) g.result = { title: `${g.caught}마리 성공!`, text: '경품: 코인 2개', give: () => { S.coins += 2; persist(); sfx.coin(); toast('🎁 코인 2개를 받았어요!'); } };
+    else g.result = { title: '아쉬워요… 🥲', text: '참가상: 달콤한 사탕', give: candyPrize };
+  };
+  g.key = (code) => {
+    if ((code === 'Space' || code === 'KeyE' || code === 'Enter') && g.scoop <= 0) {
+      g.scoop = 0.35;
+      sfx.splash();
+      let target = null;
+      for (const f of fish) if (f.alive && Math.hypot(f.x - g.x, f.y - g.y) < (f.big ? 30 : 36)) { target = f; break; }
+      g.paper -= target ? (target.big ? rr(30, 42) : rr(18, 28)) : rr(8, 14);
+      if (target) {
+        target.alive = false;
+        g.caught++;
+        g.points += target.big ? 2 : 1;
+        sfx.ding();
+        g.msg = target.big ? '까만 데메킨! (2점)' : '퐁! 금붕어를 떴어요';
+      } else g.msg = '첨벙… 놓쳤어요';
+      if (g.paper <= 0) { g.paper = 0; g.msg = '앗, 종이가 찢어졌어요!'; setTimeout(() => !g.result && g.finish(), 500); }
+      if (fish.every((f) => !f.alive)) setTimeout(() => !g.result && g.finish(), 500);
+    }
+  };
+  g.update = (dt) => {
+    g.time -= dt;
+    if (g.time <= 0) { g.time = 0; g.finish(); return; }
+    g.scoop -= dt;
+    const sp = 330;
+    if (down('ArrowLeft', 'KeyA')) g.x -= sp * dt;
+    if (down('ArrowRight', 'KeyD')) g.x += sp * dt;
+    if (down('ArrowUp', 'KeyW')) g.y -= sp * dt;
+    if (down('ArrowDown', 'KeyS')) g.y += sp * dt;
+    g.x = clamp(g.x, 50, W - 50); g.y = clamp(g.y, 50, H - 40);
+    for (const f of fish) {
+      if (!f.alive) continue;
+      const d = Math.hypot(f.x - g.x, f.y - g.y);
+      if (d < 85 && f.flee <= 0 && Math.random() < dt * 1.6) { f.flee = 0.6; f.a = Math.atan2(f.y - g.y, f.x - g.x) + rr(-0.5, 0.5); }
+      f.flee -= dt;
+      f.turn += rr(-3, 3) * dt;
+      f.turn *= 0.97;
+      f.a += f.turn * dt;
+      const v = f.flee > 0 ? f.sp * 3 : f.sp;
+      f.x += Math.cos(f.a) * v * dt;
+      f.y += Math.sin(f.a) * v * dt;
+      const ex = (f.x - cx) / (rx - 30), ey = (f.y - cy) / (ry - 25);
+      if (ex * ex + ey * ey > 1) { f.a = Math.atan2(cy - f.y, cx - f.x) + rr(-0.6, 0.6); f.x -= Math.cos(f.a) * -4; f.y -= Math.sin(f.a) * -4; }
+    }
+  };
+  g.draw = (c) => {
+    c.fillStyle = '#ffe7c2'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#4fa8e0'; c.beginPath(); c.ellipse(cx, cy, rx + 12, ry + 12, 0, 0, 7); c.fill();
+    const gr = c.createRadialGradient(cx, cy - 40, 20, cx, cy, rx);
+    gr.addColorStop(0, '#d7f4ff'); gr.addColorStop(1, '#8fd3ff');
+    c.fillStyle = gr; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.fill();
+    for (const f of fish) {
+      if (!f.alive) continue;
+      c.save(); c.translate(f.x, f.y); c.rotate(f.a);
+      const s = f.big ? 1.35 : 1;
+      c.fillStyle = f.col;
+      c.beginPath(); c.moveTo(-14 * s, 0); c.lineTo(-28 * s, -10 * s + Math.sin(elapsed * 14) * 3); c.lineTo(-28 * s, 10 * s + Math.sin(elapsed * 14) * 3); c.closePath(); c.fill();
+      c.beginPath(); c.ellipse(0, 0, 17 * s, 9 * s, 0, 0, 7); c.fill();
+      c.fillStyle = f.big ? '#fff' : '#3b2a25'; c.beginPath(); c.arc(9 * s, -3 * s, 2.4 * s, 0, 7); c.fill();
+      c.restore();
+    }
+    // 뜰채
+    const lift = g.scoop > 0 ? Math.sin((g.scoop / 0.35) * Math.PI) * 10 : 0;
+    c.save(); c.translate(g.x, g.y - lift);
+    c.strokeStyle = '#ff8fb1'; c.lineWidth = 7;
+    c.beginPath(); c.moveTo(30, 26); c.lineTo(80, 80); c.stroke();
+    c.fillStyle = `rgba(255,255,255,${0.25 + (g.paper / 100) * 0.45})`;
+    c.beginPath(); c.arc(0, 0, 36, 0, 7); c.fill();
+    c.strokeStyle = '#ff6f91'; c.lineWidth = 6; c.stroke();
+    if (g.paper < 50) { c.strokeStyle = 'rgba(106,76,63,0.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-20, -10); c.lineTo(5, 8); c.lineTo(18, -4); c.stroke(); }
+    c.restore();
+    c.fillStyle = '#6a4c3f'; c.font = '22px Galmuri11, monospace'; c.textAlign = 'center';
+    if (g.msg) c.fillText(g.msg, cx, 32);
+  };
+  g.info = () => `⏱ ${Math.ceil(g.time)}초 · 🐠 ${g.caught}마리 · 종이 ${'▮'.repeat(Math.ceil(g.paper / 20))}${'▯'.repeat(5 - Math.ceil(g.paper / 20))} · <kbd>Esc</kbd> 그만하기`;
+  return g;
+}
+
+function shootingGame() {
+  const W = 640, H = 400;
+  const rows = [
+    { y: 110, dir: 1, sp: 90, kind: '🦆', pts: 1, r: 30 },
+    { y: 210, dir: -1, sp: 130, kind: '🧸', pts: 2, r: 28 },
+    { y: 300, dir: 1, sp: 190, kind: '⭐', pts: 3, r: 22 },
+  ];
+  const targets = [];
+  rows.forEach((row, ri) => { for (let i = 0; i < 4; i++) targets.push({ row: ri, x: i * 170 + ri * 50, down: 0 }); });
+  const g = { title: '🎯 코르크 사격', x: W / 2, y: H / 2, corks: 8, score: 0, result: null, flash: 0, shots: [], msg: '', endT: -1 };
+  g.finish = () => {
+    const n = g.score;
+    if (n >= 12) g.result = { title: `${n}점! 명사수 🎉`, text: '특별 경품: 별 머리띠', give: () => givePrize('starband', 7) };
+    else if (n >= 8) g.result = { title: `${n}점! 잘했어요`, text: '경품: 고양이 가면', give: () => givePrize('catmask', 4) };
+    else if (n >= 4) g.result = { title: `${n}점!`, text: '경품: 코인 3개', give: () => { S.coins += 3; persist(); sfx.coin(); toast('🎁 코인 3개를 받았어요!'); } };
+    else g.result = { title: `${n}점… 🥲`, text: '참가상: 달콤한 사탕', give: candyPrize };
+  };
+  g.key = (code) => {
+    if ((code === 'Space' || code === 'KeyE' || code === 'Enter') && g.corks > 0 && g.flash <= 0) {
+      g.corks--;
+      g.flash = 0.18;
+      sfx.pop();
+      let hit = null;
+      for (const t of targets) {
+        const row = rows[t.row];
+        if (t.down <= 0 && Math.hypot(t.x - g.x, row.y - g.y) < row.r) { hit = t; break; }
+      }
+      g.shots.push({ x: g.x, y: g.y, t: 0.4 });
+      if (hit) {
+        hit.down = 2.5;
+        g.score += rows[hit.row].pts;
+        g.msg = `${rows[hit.row].kind} 명중! +${rows[hit.row].pts}`;
+        sfx.ding();
+      } else g.msg = '빗나갔어요~';
+      if (g.corks === 0) g.endT = 0.9;
+    }
+  };
+  g.update = (dt) => {
+    const sp = 420;
+    if (down('ArrowLeft', 'KeyA')) g.x -= sp * dt;
+    if (down('ArrowRight', 'KeyD')) g.x += sp * dt;
+    if (down('ArrowUp', 'KeyW')) g.y -= sp * dt;
+    if (down('ArrowDown', 'KeyS')) g.y += sp * dt;
+    g.x = clamp(g.x, 10, W - 10); g.y = clamp(g.y, 10, H - 10);
+    g.flash -= dt;
+    for (const t of targets) {
+      const row = rows[t.row];
+      t.x += row.dir * row.sp * dt;
+      if (t.x > W + 40) t.x -= W + 80;
+      if (t.x < -40) t.x += W + 80;
+      t.down -= dt;
+    }
+    for (const s of g.shots) s.t -= dt;
+    g.shots = g.shots.filter((s) => s.t > 0);
+    if (g.endT > 0) { g.endT -= dt; if (g.endT <= 0) g.finish(); }
+  };
+  g.draw = (c) => {
+    for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#ff8f8f' : '#ffd6d6'; c.fillRect(i * 40, 0, 40, H); }
+    rows.forEach((row) => { c.fillStyle = '#b07a56'; c.fillRect(0, row.y + row.r + 4, W, 12); });
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const t of targets) {
+      const row = rows[t.row];
+      c.save(); c.translate(t.x, row.y);
+      if (t.down > 0) { c.scale(1, 0.25); c.translate(0, row.r * 2); c.globalAlpha = 0.5; }
+      c.fillStyle = '#fff8ec'; c.beginPath(); c.arc(0, 0, row.r + 6, 0, 7); c.fill();
+      c.strokeStyle = '#6a4c3f'; c.lineWidth = 3; c.stroke();
+      c.font = `${row.r * 1.4}px sans-serif`; c.fillText(row.kind, 0, 3);
+      c.restore();
+    }
+    for (const s of g.shots) { c.fillStyle = `rgba(255,255,255,${s.t * 2})`; c.beginPath(); c.arc(s.x, s.y, 14 - s.t * 20, 0, 7); c.fill(); }
+    c.strokeStyle = g.flash > 0 ? '#ffd166' : '#3b2a25'; c.lineWidth = 3;
+    c.beginPath(); c.arc(g.x, g.y, 18, 0, 7); c.moveTo(g.x - 28, g.y); c.lineTo(g.x + 28, g.y); c.moveTo(g.x, g.y - 28); c.lineTo(g.x, g.y + 28); c.stroke();
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = '#6a4c3f'; c.font = '22px Galmuri11, monospace';
+    if (g.msg) c.fillText(g.msg, W / 2, 34);
+  };
+  g.info = () => `🎯 ${g.score}점 · 코르크 ${'●'.repeat(g.corks)}${'○'.repeat(8 - g.corks)} · <kbd>Esc</kbd> 그만하기`;
+  return g;
+}
+

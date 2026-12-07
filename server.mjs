@@ -1,5 +1,5 @@
 // 🌐 포근마을 온라인 서버
-// - 게임 화면(index.html, style.css)을 보여 주고
+// - 게임 화면을 보여 주고 (첫 화면 = 2D 도트 버전, /classic/ = 예전 3D 버전)
 // - /ws 웹소켓으로 같은 서버에 접속한 친구들의 위치·옷차림·채팅을 서로 전해 줘요.
 // 사용법: npm install && npm start  (기본 포트 8080, 환경변수 PORT 로 바꿀 수 있어요)
 import { createServer } from 'node:http';
@@ -9,19 +9,23 @@ import { WebSocketServer } from 'ws';
 const PORT = +process.env.PORT || 8080;
 const MAX_PLAYERS = 60;
 const FILES = {
-  '/': ['index.html', 'text/html; charset=utf-8'],
-  '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  // 🌼 첫 화면은 2D 도트 버전
+  '/': ['pixel/index.html', 'text/html; charset=utf-8'],
+  '/index.html': ['pixel/index.html', 'text/html; charset=utf-8'],
+  '/fonts/Galmuri11.woff2': ['pixel/fonts/Galmuri11.woff2', 'font/woff2'],
+  '/fonts/Galmuri11-Bold.woff2': ['pixel/fonts/Galmuri11-Bold.woff2', 'font/woff2'],
+  // 🧊 예전 3D 버전
+  '/classic/': ['index.html', 'text/html; charset=utf-8'],
+  '/classic/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/classic/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
-  // 🌼 2D 도트 버전
-  '/pixel/': ['pixel/index.html', 'text/html; charset=utf-8'],
-  '/pixel/index.html': ['pixel/index.html', 'text/html; charset=utf-8'],
-  '/pixel/fonts/Galmuri11.woff2': ['pixel/fonts/Galmuri11.woff2', 'font/woff2'],
-  '/pixel/fonts/Galmuri11-Bold.woff2': ['pixel/fonts/Galmuri11-Bold.woff2', 'font/woff2'],
 };
+// 예전 주소는 새 주소로 보내요 (/pixel/ → 첫 화면)
+const REDIRECTS = { '/pixel': '/', '/pixel/': '/', '/pixel/index.html': '/', '/classic': '/classic/' };
 
 const http = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
-  if (path === '/pixel') { res.writeHead(301, { location: '/pixel/' }); res.end(); return; } // 글꼴 주소가 맞도록 끝에 / 를 붙여요
+  if (REDIRECTS[path]) { res.writeHead(301, { location: REDIRECTS[path] }); res.end(); return; } // 글꼴 · css 주소가 맞도록 끝에 / 를 붙여요
   if (path === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); return; }
   const f = FILES[path];
   if (!f || req.method !== 'GET') { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('없는 페이지예요'); return; }

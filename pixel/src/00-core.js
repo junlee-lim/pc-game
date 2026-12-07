@@ -113,4 +113,5 @@ const sfx = {
   fanfare: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.12, 'square', 0.04, i * 0.09)),
   ding: () => beep(1568, 0.15, 'triangle', 0.05),
   pop: () => beep(880, 0.05, 'triangle', 0.06),
+  splash: () => { beep(300, 0.1, 'triangle', 0.05); beep(180, 0.15, 'sine', 0.04, 0.05); },
 };
