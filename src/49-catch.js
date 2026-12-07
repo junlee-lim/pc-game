@@ -68,6 +68,7 @@ function fishKey(code) {
       addXP(6 + (first ? 10 : 0), '낚시'); if (fish.id !== 'boot') daily('fish');
       F.caught = fish;
       if (typeof onFishCaught === 'function') onFishCaught(fish); // 🎣 낚시 대회 점수
+      if (fish.id !== 'boot' && typeof guideEv === 'function') guideEv('fish'); // 🌱 처음 온 날
     } else { sfx.no(); say(player, pick(['앗, 도망갔다! 🫧', '아깝다~ 다음엔 꼭!']), 2.4); F.caught = null; }
     F.phase = 'result'; F.t = 0;
   }

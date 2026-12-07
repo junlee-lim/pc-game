@@ -161,26 +161,39 @@ function openLookMenu(first = false) {
 }
 
 /* ---------- Esc 메뉴 ---------- */
+// 자주 쓰는 것만 앞에 두고, 소리 · 저장 코드 같은 건 ⚙️ 설정 안에 모아 둬요
 function openPauseMenu() {
   sfx.ok();
+  ensureDaily();
+  const left = S.daily.tasks.filter((t) => !t.claimed).length;
   openMenu({
     title: '🌼 포근마을 메뉴',
-    desc: () => '진행 상황은 이 브라우저에 자동으로 저장돼요. 다른 기기에서 이어 하려면 저장 코드를 옮겨 주세요.',
     items: () => [
+      { label: '📋 오늘의 할 일', right: left ? `${3 - left}/3` : '다 했어요!', act: () => { setTimeout(() => openDaily(true), 0); return false; } },
       { label: '🐻 내 모습 바꾸기', right: '색 · 귀 모양', act: () => { setTimeout(() => openLookMenu(), 0); return false; } },
       { label: '👗 옷장 (소품 입기)', right: `${S.owned.length}개`, act: () => { setTimeout(() => openCloset(), 0); return false; } },
+      { label: '📖 도감', right: 'G', act: () => { setTimeout(() => openDex(), 0); return false; } },
+      { label: '📒 친구 수첩', right: 'K', act: () => { setTimeout(openFriendBook, 0); return false; } },
+      { label: '📸 사진 찍기', right: 'P', act: () => { setTimeout(startPhoto, 0); return false; } },
+      { label: '⚙️ 설정', right: '소리 · 저장 코드 · 설치', act: () => { setTimeout(openSettings, 0); return false; } },
+      { label: '닫기', act: () => false },
+    ],
+  });
+}
+function openSettings() {
+  openMenu({
+    title: '⚙️ 설정',
+    desc: () => '진행 상황은 이 브라우저에 자동으로 저장돼요. 다른 기기에서 이어 하려면 저장 코드를 옮겨 주세요.',
+    items: () => [
+      { label: soundOn ? '🔊 소리 끄기' : '🔇 소리 켜기', right: 'M', act: () => { soundOn = !soundOn; save.set('sound', soundOn); return true; } },
+      { label: musicOn ? '🎵 배경음악 끄기' : '🎵 배경음악 켜기', right: soundOn ? '' : '(소리가 꺼져 있어요)', act: () => { setMusic(!musicOn); sfx.select(); return true; } },
+      { label: '❓ 조작 안내 보기/숨기기', right: 'H', act: () => { setHelp($('help').classList.contains('hidden')); return false; } },
       ...(typeof ON !== 'undefined' && ON.url ? [{ label: '🌐 온라인 이름 바꾸기', right: escHtml(ON.name), act: () => { setTimeout(() => openChat('/이름 '), 0); return false; } }] : []),
       ...(typeof ON !== 'undefined' && ON.url ? [{ label: '🚪 친구가 우리 집에 놀러 오기', right: save.get('doorOpen', true) ? '🟢 열어 두기' : '🔒 닫아 두기', act: () => { save.set('doorOpen', !save.get('doorOpen', true)); sfx.select(); return true; } }] : []),
-      { label: '📒 친구 수첩', right: 'K', act: () => { setTimeout(openFriendBook, 0); return false; } },
-      { label: '📖 도감', right: 'G', act: () => { setTimeout(() => openDex(), 0); return false; } },
-      { label: soundOn ? '🔊 소리 끄기' : '🔇 소리 켜기', act: () => { soundOn = !soundOn; save.set('sound', soundOn); return true; } },
-      { label: musicOn ? '🎵 배경음악 끄기' : '🎵 배경음악 켜기', right: soundOn ? '' : '(소리가 꺼져 있어요)', act: () => { setMusic(!musicOn); sfx.select(); return true; } },
-      { label: '❓ 도움말 보기/숨기기', right: 'H', act: () => { setHelp($('help').classList.contains('hidden')); return false; } },
-      { label: '📸 사진 찍기', right: 'P', act: () => { setTimeout(startPhoto, 0); return false; } },
       { label: '💾 저장 코드 만들기', right: '다른 기기로 옮기기', act: () => { setTimeout(() => showSaveBox('export'), 0); return false; } },
       { label: '📥 저장 코드 불러오기', right: '다른 기기에서 이어 하기', act: () => { setTimeout(() => showSaveBox('import'), 0); return false; } },
       ...(typeof appMenuItems === 'function' ? appMenuItems() : []),
-      { label: '닫기', act: () => false },
+      { label: '◀ 메뉴로', act: () => { setTimeout(openPauseMenu, 0); return false; } },
     ],
   });
 }
