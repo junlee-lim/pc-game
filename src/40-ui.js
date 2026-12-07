@@ -169,6 +169,7 @@ function openPauseMenu() {
       { label: '📒 친구 수첩', right: 'K', act: () => { setTimeout(openFriendBook, 0); return false; } },
       { label: '📖 도감', right: 'G', act: () => { setTimeout(() => openDex(), 0); return false; } },
       { label: soundOn ? '🔊 소리 끄기' : '🔇 소리 켜기', act: () => { soundOn = !soundOn; save.set('sound', soundOn); return true; } },
+      { label: musicOn ? '🎵 배경음악 끄기' : '🎵 배경음악 켜기', right: soundOn ? '' : '(소리가 꺼져 있어요)', act: () => { setMusic(!musicOn); sfx.select(); return true; } },
       { label: '❓ 도움말 보기/숨기기', right: 'H', act: () => { setHelp($('help').classList.contains('hidden')); return false; } },
       { label: '📸 사진 찍기', right: 'P', act: () => { setTimeout(startPhoto, 0); return false; } },
       { label: '💾 저장 코드 만들기', right: '다른 기기로 옮기기', act: () => { setTimeout(() => showSaveBox('export'), 0); return false; } },
