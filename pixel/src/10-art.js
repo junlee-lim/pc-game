@@ -202,7 +202,8 @@ function drawCritter(g, x, y, look, dir, step, t, eq = {}) {
   }
   // 모자
   const hat = eq.hat;
-  if (hat === 'straw') { px('#c98a2e', x - 10, hy - 6, 20, 2, g); px('#e9b54a', x - 6, hy - 11, 12, 6, g); px('#d9455f', x - 6, hy - 7, 12, 2, g); px('#f3cf6a', x - 9, hy - 6, 18, 1, g); }
+  if (hat === 'party') { for (let i = 0; i < 9; i++) px(i % 3 === 0 ? '#ffd166' : '#ff8fb1', x - 4 + i * 0.45, hy - 7 - i, 9 - i, 1, g); disc('#ffffff', x, hy - 17, 1, g); }
+  else if (hat === 'straw') { px('#c98a2e', x - 10, hy - 6, 20, 2, g); px('#e9b54a', x - 6, hy - 11, 12, 6, g); px('#d9455f', x - 6, hy - 7, 12, 2, g); px('#f3cf6a', x - 9, hy - 6, 18, 1, g); }
   else if (hat === 'crown' || hat === 'helmet') { px('#e9b54a', x - 5, hy - 10, 10, 4, g); for (let i = 0; i < 3; i++) px('#e9b54a', x - 5 + i * 4, hy - 13, 2, 3, g); px('#d9455f', x - 1, hy - 9, 2, 2, g); }
   else if (hat === 'ribbon' || hat === 'blossom' || hat === 'flower') { const c = hat === 'blossom' ? '#ffb4c8' : '#ff6b8a'; px(c, x + 2, hy - 9, 4, 4, g); px(c, x + 7, hy - 9, 4, 4, g); px(shade(0xff6b8a, 0.7), x + 5, hy - 8, 3, 2, g); }
   else if (hat === 'melonhat') { disc('#3f9a3a', x, hy - 7, 7, g, 0.5); disc('#e8423a', x, hy - 8, 6, g, 0.4); px('#2b1a12', x - 2, hy - 9, 1, 1, g); px('#2b1a12', x + 2, hy - 8, 1, 1, g); }

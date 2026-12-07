@@ -67,6 +67,17 @@
     #mini h2 { margin: 0 0 10px; font-size: 18px; color: var(--wood-dark); }
     #mini canvas { display: block; width: min(640px, 86vw); border: 4px solid var(--wood-dark); image-rendering: pixelated; }
     #miniInfo { margin-top: 10px; font-size: 13px; }
+    /* 낚시 막대 */
+    #reel { left: 50%; bottom: 150px; transform: translateX(-50%); width: min(420px, 90vw); padding: 14px 18px; text-align: center; font-size: 14px; }
+    .reel-track { position: relative; height: 22px; margin-top: 10px; background: #6b3a1c; border: 3px solid var(--wood-dark); }
+    .reel-zone { position: absolute; top: 0; bottom: 0; background: #5fbf4a; }
+    .reel-mark { position: absolute; top: -6px; width: 4px; height: 28px; margin-left: -2px; background: #ffffff; border: 1px solid var(--wood-dark); }
+    /* 지도 */
+    #minimap { position: fixed; right: 16px; top: 168px; border: 4px solid var(--wood-dark); box-shadow: 0 0 0 3px var(--wood), 0 6px 0 3px rgba(40,20,8,.45); image-rendering: pixelated; cursor: zoom-in; }
+    #bigmap { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 18px 20px 14px; text-align: center; }
+    #bigmap h2 { margin: 0 0 8px; font-size: 18px; color: var(--wood-dark); }
+    #bigmap canvas { display: block; border: 4px solid var(--wood-dark); image-rendering: pixelated; }
+    #bigmap .foot { margin-top: 8px; font-size: 12px; color: var(--ink-soft); }
     /* 머리 위 글자 (이름표 · 말풍선) */
     #labels { position: fixed; inset: 0; pointer-events: none; }
     .name-tag { position: absolute; transform: translate(-50%, -100%); padding: 1px 7px; font-size: 12px; color: #fff; background: var(--pink); border: 2px solid #7a1f30; white-space: nowrap; }

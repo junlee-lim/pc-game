@@ -11,8 +11,14 @@ function frame(now) {
   updateClock(dt);
   findNear();
   updateOnline(dt);
+  updateFade(dt);
   render();
+  fadeDraw();
   if (state === 'mini') updateMini(dt);
+  if (state === 'deco') updateDeco(dt);
+  if (state === 'fish') updateFishing(dt);
+  updateBugs(dt);
+  updateMinimap(dt);
   updateHUD();
   updateBubbles();
   requestAnimationFrame(frame);
