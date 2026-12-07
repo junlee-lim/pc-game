@@ -142,7 +142,7 @@ function spawnBug(s) {
 }
 function despawnBug(s, cool = rr(8, 18)) { s.bug = null; s.cool = cool; }
 function updateBugs(dt) {
-  if (!SC.outdoor) return;
+  if (SC !== OUTDOOR) return;
   const loud = player.running || riding;
   for (const s of bugSlots) {
     if (!s.bug) { if (state === 'play') { s.cool -= dt; if (s.cool <= 0) spawnBug(s); } continue; }
@@ -156,7 +156,7 @@ function updateBugs(dt) {
   }
 }
 nearHooks.push((fx, fy) => {
-  if (!SC.outdoor) return null;
+  if (SC !== OUTDOOR) return null;
   let best = null;
   for (const s of bugSlots) { if (!s.bug || s.flee > 0) continue; const d = Math.hypot(s.x - fx, s.y - fy + 4); if (d < 16 && (!best || d < best.d)) best = { d, label: `${s.bug.emoji} ${s.bug.name} 잡기`, action: () => catchBug(s) }; }
   return best;
@@ -171,7 +171,7 @@ function catchBug(s) {
   setTimeout(() => say(player, '잘 가~ 놓아줄게 👋', 1.6), 2500);
 }
 drawHooks.push((list) => {
-  if (!SC.outdoor) return;
+  if (SC !== OUTDOOR) return;
   for (const s of bugSlots) if (s.bug) list.push({ y: s.y + (s.bug.fly ? 12 : 0), draw: (g) => drawBug(g, s) });
 });
 function drawBug(g, s) {

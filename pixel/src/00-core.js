@@ -112,4 +112,5 @@ const sfx = {
   step: () => beep(110, 0.03, 'triangle', 0.025),
   fanfare: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.12, 'square', 0.04, i * 0.09)),
   ding: () => beep(1568, 0.15, 'triangle', 0.05),
+  pop: () => beep(880, 0.05, 'triangle', 0.06),
 };

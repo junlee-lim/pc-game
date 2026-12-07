@@ -11,13 +11,32 @@ const PAL = {
   wood: '#b5652b', woodDark: '#5b2e14', woodMid: '#8a4a20', woodLight: '#d58a48',
   plank: ['#c98a52', '#bf8149'], spring: '#7fd0d8',
 };
-const G = { GRASS: 0, DIRT: 1, STONE: 2, SEA: 3, FARM: 4, SAND: 5, LAKE: 6, DECK: 7, SPRING: 8 };
+const G = { GRASS: 0, DIRT: 1, STONE: 2, SEA: 3, FARM: 4, SAND: 5, LAKE: 6, DECK: 7, SPRING: 8, CLOUD: 9, VOID: 10, MEADOW: 11 };
+// 계절마다 바뀌는 풀 색 (setSeasonPalette 로 바꿔요)
+const GRASS_SEASON = [
+  { grass: ['#86cf62', '#7fc85b', '#8fd66a'], dark: '#5fa845', light: '#b0e488' },
+  { grass: ['#6fbf4a', '#69b746', '#76c650'], dark: '#4f9a3a', light: '#97d968' },
+  { grass: ['#b9c062', '#b0b85a', '#c2c86b'], dark: '#8a8f3c', light: '#d8d28a' },
+  { grass: ['#eef3fa', '#e6edf7', '#f4f7fc'], dark: '#c8d4e6', light: '#ffffff' },
+];
+let TREE_SEASON = 1; // 나무 색 계절 (0 봄 · 1 여름 · 2 가을 · 3 겨울)
+function setSeasonPalette(i) { const s = GRASS_SEASON[i] || GRASS_SEASON[1]; PAL.grass = s.grass; PAL.grassDark = s.dark; PAL.grassLight = s.light; TREE_SEASON = i; }
 
 /* ---------- 바닥 한 칸 ---------- */
 function drawTile(g, k, x, y, X, Y, at, wave) {
   if (k === G.GRASS) {
     px(PAL.grass[(x * 7 + y * 13) % 3], X, Y, T, T, g);
     for (let i = 0; i < 5; i++) { const a = 1 + rnd() * 14, b = 1 + rnd() * 13; px(PAL.grassDark, X + a, Y + b, 1, 2, g); px(PAL.grassLight, X + a + 1, Y + b, 1, 1, g); }
+  } else if (k === G.CLOUD) {
+    px((x + y) % 3 ? '#f7fbff' : '#eef6ff', X, Y, T, T, g);
+    for (let i = 0; i < 3; i++) disc('#ffffff', X + 3 + rnd() * 10, Y + 3 + rnd() * 10, 2, g);
+    if (rnd() < 0.3) px('#ffe9a8', X + rnd() * 14, Y + rnd() * 14, 1, 1, g);
+  } else if (k === G.VOID) {
+    return;
+  } else if (k === G.MEADOW) {
+    px(['#a8dc8a', '#a0d684', '#b0e292'][(x + y) % 3], X, Y, T, T, g);
+    for (let i = 0; i < 4; i++) { const a = 1 + rnd() * 14, b = 1 + rnd() * 13; px('#7fbf63', X + a, Y + b, 1, 2, g); }
+    if (rnd() < 0.15) px('#ffffff', X + rnd() * 14, Y + rnd() * 14, 1, 1, g);
   } else if (k === G.DIRT) {
     px(PAL.dirt[(x * 5 + y * 3) % 3], X, Y, T, T, g);
     for (let i = 0; i < 6; i++) px(rnd() < 0.5 ? PAL.dirtDark : PAL.dirtLight, X + rnd() * 15, Y + rnd() * 15, 2, 1, g);
@@ -46,6 +65,7 @@ function drawTile(g, k, x, y, X, Y, at, wave) {
   // 이웃이 다르면 테두리
   const nb = (dx, dy) => at(x + dx, y + dy);
   const isWater = (k2) => k2 === G.SEA || k2 === G.LAKE || k2 === G.SPRING;
+  if (k === G.CLOUD) { if (nb(0, 1) === G.VOID) { px('#d8e8f8', X, Y + T - 4, T, 4, g); px('#c4d8ee', X, Y + T - 1, T, 1, g); } return; }
   if (isWater(k)) {
     const shore = k === G.SEA ? PAL.sand[0] : '#c9b98a';
     if (!isWater(nb(0, -1))) { px(shore, X, Y, T, 2, g); px('#ffffff', X, Y + 2, T, 1, g); }
@@ -67,18 +87,22 @@ const shadow = (g, cx, cy, r) => disc('rgba(30,50,20,.32)', cx, cy, r, g, 0.4);
 
 const ART = {
   tree(kind = 'apple') {
-    const pal = { apple: ['#3f9a3a', '#58b947', '#2f7a2e'], cherry: ['#e98aa6', '#f5a9c0', '#c9637f'], pine: ['#2f7a4a', '#3f9a5a', '#225e3a'], orange: ['#e0a040', '#f0c060', '#b87a2a'] }[kind];
+    let pal = { apple: ['#3f9a3a', '#58b947', '#2f7a2e'], cherry: ['#e98aa6', '#f5a9c0', '#c9637f'], pine: ['#2f7a4a', '#3f9a5a', '#225e3a'], orange: ['#e0a040', '#f0c060', '#b87a2a'] }[kind];
+    // 계절: 봄엔 꽃이 피고, 가을엔 단풍, 겨울엔 눈이 쌓여요
+    if (TREE_SEASON === 2 && kind !== 'pine') pal = kind === 'cherry' ? ['#e8663d', '#ff9f43', '#c0502a'] : ['#e8a23a', '#ffc14d', '#c4782a'];
+    if (TREE_SEASON === 3 && kind !== 'pine') pal = ['#dfe8f4', '#ffffff', '#b8c8dc'];
     return art(32, 50, 16, 46, (g) => {
       shadow(g, 16, 46, 9);
       px('#6b3d1e', 13, 30, 6, 16, g); px('#8a5530', 14, 30, 2, 16, g); px('#5a3018', 12, 44, 8, 2, g);
       if (kind === 'pine') {
-        for (let i = 0; i < 4; i++) { const w = 6 + i * 3, yy = 6 + i * 7; for (let r = 0; r < 9; r++) px(r < 2 ? pal[1] : pal[r > 6 ? 2 : 0], 16 - w * (r / 9) - 1, yy + r, w * 2 * (r / 9) + 2, 1, g); }
+        for (let i = 0; i < 4; i++) { const w = 6 + i * 3, yy = 6 + i * 7; for (let r = 0; r < 9; r++) px(r < 2 ? (TREE_SEASON === 3 ? '#ffffff' : pal[1]) : pal[r > 6 ? 2 : 0], 16 - w * (r / 9) - 1, yy + r, w * 2 * (r / 9) + 2, 1, g); }
         return;
       }
       disc(pal[2], 16, 20, 14, g); disc(pal[0], 15, 18, 13, g); disc(pal[1], 11, 13, 6, g);
       for (let i = 0; i < 16; i++) px(pal[1], 4 + rnd() * 22, 6 + rnd() * 20, 2, 2, g);
       for (let i = 0; i < 12; i++) px(pal[2], 3 + rnd() * 24, 20 + rnd() * 10, 2, 1, g);
-      if (kind === 'apple') for (let i = 0; i < 4; i++) { const a = 6 + rnd() * 18, b = 10 + rnd() * 16; px('#e8423a', a, b, 3, 3, g); px('#ff9a8a', a, b, 1, 1, g); }
+      if (kind === 'apple' && TREE_SEASON !== 3) for (let i = 0; i < 4; i++) { const a = 6 + rnd() * 18, b = 10 + rnd() * 16; px(TREE_SEASON === 0 ? '#ffc4d8' : '#e8423a', a, b, 3, 3, g); px(TREE_SEASON === 0 ? '#ffffff' : '#ff9a8a', a, b, 1, 1, g); }
+      if (TREE_SEASON === 0 && kind === 'apple') for (let i = 0; i < 8; i++) px('#ffd6e4', 4 + rnd() * 22, 6 + rnd() * 20, 2, 2, g);
     });
   },
   bush(c = '#4fa83f') {
@@ -241,3 +265,44 @@ ART.bikeStand = () => art(64, 46, 32, 42, (g) => {
   for (let i = 0; i < 8; i++) disc(i % 2 ? '#ffffff' : '#9fe3c8', 5 + i * 8, 11, 4, g, 0.5);
   ['#ff8fb1', '#ffd166', '#9fe3c8'].forEach((c, i) => { const bx = 15 + i * 17; for (const wx of [bx - 6, bx + 6]) { disc('#3b2f2f', wx, 33, 4, g); disc('#d8d2c6', wx, 33, 2, g); } px(c, bx - 6, 31, 12, 2, g); px(c, bx - 1, 25, 2, 7, g); px('#5b2e14', bx - 3, 24, 5, 2, g); px('#d8d2c6', bx + 4, 23, 4, 1, g); });
 });
+
+/* ---------- 섬 물건 (4단계) ---------- */
+Object.assign(ART, {
+  palm() { return art(40, 58, 18, 54, (g) => { shadow(g, 18, 54, 8); for (let i = 0; i < 9; i++) { px(i % 2 ? '#a8744a' : '#8a5a3c', 15 + i * 0.6, 22 + i * 3.6, 5, 4, g); } for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.3; for (let j = 0; j < 12; j++) { const t = j / 12; px(j % 3 ? '#4fae4a' : '#3f8f3a', 20 + Math.cos(a) * 15 * t, 18 + Math.sin(a) * 7 * t + t * t * 9, 3, 2, g); } } disc('#7a4a20', 18, 22, 2, g); disc('#7a4a20', 22, 23, 2, g); }); },
+  towel(c) { return art(20, 30, 10, 28, (g) => { px(c, 2, 2, 16, 26, g); for (let i = 4; i < 28; i += 6) px('#ffffff', 2, i, 16, 2, g); }); },
+  castle(stage) { return art(34, 30, 17, 28, (g) => { shadow(g, 17, 28, 13); const s = '#e8c98a', d = '#c9a66a'; if (stage >= 1) { px(d, 3, 18, 28, 10, g); px(s, 4, 18, 26, 8, g); } if (stage >= 2) { px(d, 8, 10, 18, 9, g); px(s, 9, 10, 16, 7, g); } if (stage >= 3) { for (const x of [3, 25]) { px(d, x, 8, 6, 12, g); px(s, x + 1, 8, 4, 10, g); } px(d, 14, 3, 6, 8, g); px(s, 15, 3, 4, 7, g); } if (stage >= 4) { px('#6b3d1e', 17, 0, 1, 5, g); px('#e0435a', 18, 0, 5, 3, g); px('#ffd6e2', 8, 22, 2, 2, g); px('#ffffff', 22, 21, 2, 2, g); } if (!stage) { disc(d, 17, 24, 10, g, 0.4); } }); },
+  rockBig() { return art(30, 22, 15, 20, (g) => { shadow(g, 15, 20, 12); disc('#8f8a80', 15, 13, 12, g, 0.6); disc('#b5afa3', 13, 11, 10, g, 0.55); px('#d8d2c6', 8, 7, 6, 2, g); }); },
+  net() { return art(64, 30, 32, 28, (g) => { px('#6b3d1e', 2, 4, 3, 24, g); px('#6b3d1e', 59, 4, 3, 24, g); for (let y = 6; y < 16; y += 3) px('#ffffff', 4, y, 56, 1, g); for (let x = 6; x < 60; x += 4) px('#ffffff', x, 6, 1, 10, g); }); },
+  chair() { return art(20, 22, 10, 20, (g) => { px('#ffffff', 3, 6, 14, 3, g); px('#3fb8d8', 3, 9, 14, 8, g); for (let i = 3; i < 17; i += 4) px('#ffffff', i, 9, 2, 8, g); px('#8a5a3c', 3, 17, 2, 4, g); px('#8a5a3c', 15, 17, 2, 4, g); }); },
+  shroom(cap, h) { return art(46, 20 + h, 23, 18 + h, (g) => { shadow(g, 23, 18 + h, 12); px('#f3e9d2', 18, 14, 10, h + 4, g); px('#e2d4b4', 18, 14, 3, h + 4, g); disc(shade(cap, 0.75), 23, 14, 21, g, 0.55); disc(css(cap), 23, 12, 20, g, 0.5); for (let i = 0; i < 7; i++) disc('#ffffff', 8 + i * 5, 6 + (i % 3) * 4, 2, g); }); },
+  smallShrooms() { return art(18, 14, 9, 12, (g) => { for (const [x, c] of [[4, '#e8423a'], [9, '#b48cff'], [14, '#ff9f43']]) { px('#f3e9d2', x - 1, 6, 2, 6, g); disc(c, x, 5, 3, g, 0.6); px('#ffffff', x - 1, 3, 1, 1, g); } }); },
+  cauldron() { return art(26, 24, 13, 22, (g) => { shadow(g, 13, 22, 9); px('#3b3b48', 6, 20, 2, 3, g); px('#3b3b48', 18, 20, 2, 3, g); disc('#3b3b48', 13, 14, 10, g, 0.7); disc('#c98a52', 13, 9, 8, g, 0.3); px('#ff9f43', 8, 21, 10, 2, g); px('#ffd166', 10, 20, 6, 1, g); }); },
+  pad(c) { return art(30, 14, 15, 12, (g) => { shadow(g, 15, 12, 12); px('#f3e9d2', 12, 6, 6, 6, g); disc(c, 15, 6, 13, g, 0.35); for (let i = 0; i < 4; i++) disc('#ffffff', 6 + i * 6, 5, 1, g); }); },
+  observatory() { return art(64, 62, 32, 58, (g) => { shadow(g, 32, 58, 26); px('#e8e4f4', 6, 30, 52, 28, g); px('#d4cfe6', 6, 52, 52, 6, g); disc('#c3a6ff', 32, 30, 24, g, 0.85); disc('#d8c8ff', 30, 27, 21, g, 0.8); px('#4a3a7a', 30, 8, 6, 22, g); px('#3b3b48', 34, 4, 12, 6, g); px('#5b2e14', 26, 40, 12, 18, g); px('#9a5a2c', 28, 42, 8, 16, g); for (const x of [12, 46]) { px('#5b2e14', x, 38, 8, 8, g); px('#ffe9a0', x + 1, 39, 6, 6, g); } }); },
+  bench2() { return ART.bench(); },
+  rocket() { return art(36, 70, 18, 66, (g) => { shadow(g, 18, 66, 14); px('#9fa4b8', 4, 60, 28, 6, g); disc('#ffffff', 18, 34, 10, g, 2.6); px('#e8e8f4', 8, 20, 20, 36, g); px('#e0435a', 4, 46, 6, 14, g); px('#e0435a', 26, 46, 6, 14, g); disc('#e0435a', 18, 10, 6, g, 1.4); disc('#3fb8d8', 18, 30, 5, g); disc('#bfeeff', 17, 29, 3, g); px('#e0435a', 14, 56, 8, 4, g); }); },
+  barn() { return art(70, 66, 35, 62, (g) => { shadow(g, 35, 62, 30); px('#c2344a', 6, 26, 58, 36, g); px('#e0435a', 8, 28, 54, 32, g); for (let r = 0; r < 12; r++) px(r % 2 ? '#7a4a2a' : '#8a5a3c', 35 - (64 - r * 5) / 2, 26 - r * 2, 64 - r * 5, 3, g); px('#ffffff', 26, 38, 18, 24, g); px('#e0435a', 28, 40, 14, 20, g); px('#ffffff', 28, 40, 14, 2, g); px('#ffffff', 34, 40, 2, 20, g); px('#ffffff', 26, 49, 18, 2, g); }); },
+  cow() { return art(40, 28, 20, 26, (g) => { shadow(g, 20, 26, 14); px('#ffffff', 6, 8, 26, 14, g); disc('#2b1a12', 12, 12, 4, g); disc('#2b1a12', 24, 16, 3, g); for (const x of [8, 14, 24, 29]) px('#e8e0d8', x, 22, 3, 4, g); disc('#ffffff', 34, 10, 6, g); disc('#ffc4d8', 36, 13, 3, g, 0.7); px('#2b1a12', 33, 8, 1, 2, g); px('#e8d8b0', 31, 3, 2, 3, g); px('#e8d8b0', 37, 3, 2, 3, g); px('#ffc4d8', 18, 21, 4, 3, g); }); },
+  berryBush(ripe) { return art(22, 18, 11, 16, (g) => { shadow(g, 11, 16, 8); disc('#3f9a3a', 11, 10, 9, g, 0.6); disc('#58b947', 10, 9, 7, g, 0.55); for (let i = 0; i < 5; i++) { const x = 4 + i * 3.4, y = 7 + (i % 2) * 4; if (ripe) { px('#e8233a', x, y, 3, 3, g); px('#ffd84a', x + 1, y, 1, 1, g); } else { px('#ffffff', x, y, 2, 2, g); px('#ffd84a', x + 0.5, y + 0.5, 1, 1, g); } } }); },
+  sheep() { return art(30, 26, 15, 24, (g) => { shadow(g, 15, 24, 10); for (const x of [8, 20]) px('#5b4a4a', x, 18, 3, 6, g); for (let i = 0; i < 8; i++) disc('#ffffff', 8 + (i % 4) * 5, 10 + Math.floor(i / 4) * 5, 5, g); disc('#5b4a4a', 25, 10, 4, g, 1.1); px('#ffffff', 23, 9, 1, 1, g); px('#ffffff', 27, 9, 1, 1, g); }); },
+  candyMachine() { return art(24, 34, 12, 32, (g) => { shadow(g, 12, 32, 9); px('#ff8fb1', 4, 18, 16, 14, g); px('#ffd6e2', 5, 19, 14, 3, g); disc('#ffffff', 12, 12, 8, g, 0.7); disc('#ffc4d8', 12, 10, 5, g, 0.7); px('#9fd6ff', 8, 24, 8, 4, g); }); },
+  kitePost() { return art(24, 40, 8, 38, (g) => { shadow(g, 8, 38, 5); px('#8a5a3c', 7, 14, 2, 24, g); px('#ffffff', 9, 14, 8, 1, g); px('#ff8fb1', 14, 2, 8, 10, g); px('#ffffff', 17, 2, 1, 10, g); px('#ffffff', 14, 6, 8, 1, g); px('#ffd166', 17, 12, 2, 3, g); px('#9fd6ff', 18, 15, 2, 3, g); }); },
+  boothArt(stripe) { return ART.stall(stripe, ['#ffffff', '#ffd166', '#ffffff']); },
+  hut(roof) { return ART.house({ roof, wall: 0xf3e3c3, w: 64 }); },
+  souvenir(id) {
+    const P = { starStatue: (g) => { px('#c8c0b0', 6, 20, 12, 6, g); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 - Math.PI / 2; px('#ffd34d', 12 + Math.cos(a) * 6 - 1, 11 + Math.sin(a) * 6 - 1, 3, 3, g); } disc('#ffd34d', 12, 11, 4, g); },
+      moonLamp: (g) => { px('#8a8aa0', 11, 12, 2, 14, g); disc('#ffe9a0', 12, 8, 6, g); disc('#9fd6ff00', 15, 6, 5, g); px('#2b1a10', 0, 0, 0, 0, g); },
+      planet: (g) => { disc('#e8b46a', 12, 12, 7, g); px('#c3a6ff', 2, 11, 20, 2, g); px('#8a8aa0', 11, 19, 2, 7, g); },
+      cloudSofa: (g) => { for (let i = 0; i < 5; i++) disc('#ffffff', 4 + i * 4, 18, 5, g); disc('#ffffff', 12, 12, 6, g); px('#dfeaff', 2, 22, 20, 2, g); },
+      miniRocket: (g) => { px('#e8e8f4', 9, 4, 6, 18, g); disc('#e0435a', 12, 4, 3, g, 1.3); px('#e0435a', 7, 18, 2, 6, g); px('#e0435a', 15, 18, 2, 6, g); disc('#3fb8d8', 12, 11, 2, g); },
+      chime: (g) => { px('#8a5a3c', 4, 2, 16, 2, g); for (let i = 0; i < 4; i++) px(['#9fd6ff', '#ffd166', '#c3a6ff', '#ff8fb1'][i], 6 + i * 4, 4, 2, 8 + (i % 2) * 4, g); px('#8a8aa0', 11, 4, 2, 22, g); },
+      galaxyTree: (g) => { px('#4a3a7a', 11, 14, 3, 12, g); disc('#4a3a9a', 12, 9, 9, g); for (let i = 0; i < 8; i++) px(['#ffffff', '#ffd34d', '#9fd6ff'][i % 3], 5 + ((i * 7) % 14), 3 + ((i * 5) % 12), 1, 1, g); },
+      scope: (g) => { px('#8a8aa0', 8, 16, 2, 10, g); px('#8a8aa0', 15, 16, 2, 10, g); px('#c3a6ff', 6, 8, 14, 5, g); px('#ffffff', 18, 8, 2, 5, g); } };
+    return art(24, 28, 12, 26, (g) => { shadow(g, 12, 26, 7); (P[id] || P.starStatue)(g); });
+  },
+});
+function drawWindmill(g, x, y, t) {
+  px('#e8d8c0', x - 6, y - 40, 12, 40, g); px('#d4c0a0', x - 6, y - 40, 3, 40, g); px('#c2344a', x - 7, y - 44, 14, 5, g); px('#5b2e14', x - 3, y - 12, 6, 12, g);
+  for (let k = 0; k < 4; k++) { const a = t * 1.2 + (k * Math.PI) / 2; for (let j = 2; j < 20; j++) px(j > 6 ? '#ffffff' : '#8a5a3c', x + Math.cos(a) * j, y - 38 + Math.sin(a) * j, 2, 2, g); }
+  disc('#5b2e14', x, y - 38, 2, g);
+}

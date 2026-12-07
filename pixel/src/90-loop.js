@@ -17,6 +17,12 @@ function frame(now) {
   if (state === 'mini') updateMini(dt);
   if (state === 'deco') updateDeco(dt);
   if (state === 'fish') updateFishing(dt);
+  if (state === 'stars') updateStars(dt);
+  if (state === 'wish') updateWish(dt);
+  if (state === 'skydeco') updateSkyDeco(dt);
+  if (state === 'fireworks') updateFireworks(dt);
+  updateIslands(dt);
+  updateSeasons(dt);
   updateBugs(dt);
   updateMinimap(dt);
   updateHUD();

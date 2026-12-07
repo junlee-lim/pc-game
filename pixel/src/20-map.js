@@ -182,7 +182,8 @@ for (let i = 0; i < 900; i++) {
   const nearRoad = [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => at(x + dx, y + dy) === G.DIRT || at(x + dx, y + dy) === G.STONE);
   if (r < 0.16 && !nearRoad && !taken[y + 1]?.[x] && !taken[y - 1]?.[x]) {
     const edge = Math.hypot((x - CX) / 37, (y - CY) / 27) > 0.75;
-    put(ART.tree(edge && rnd() < 0.5 ? 'pine' : rnd() < 0.2 ? 'cherry' : rnd() < 0.15 ? 'orange' : 'apple'), x, y);
+    const kind = edge && rnd() < 0.5 ? 'pine' : rnd() < 0.2 ? 'cherry' : rnd() < 0.15 ? 'orange' : 'apple';
+    put(ART.tree(kind), x, y).treeKind = kind;
     solid[y][x] = true; reserve(x - 1, y - 1, x + 1, y);
   } else if (r < 0.24 && !nearRoad) { put(ART.bush(), x, y); solid[y][x] = true; taken[y][x] = true; }
   else if (r < 0.42) { put(ART.flower(pick(['#ff6b8a', '#ffd84a', '#ffffff', '#b48cff', '#ff9f43'])), x, y); taken[y][x] = true; objects[objects.length - 1].flat = true; }
