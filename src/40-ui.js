@@ -145,7 +145,7 @@ function openLookMenu(first = false) {
   openMenu({
     side: true,
     title: first ? '🐻 반가워요! 내 모습을 골라 볼까요?' : '🐻 내 모습 바꾸기',
-    desc: () => '<kbd>←</kbd><kbd>→</kbd> 로 바꿔 보세요. 3D 버전 · 온라인 친구들에게도 이 모습으로 보여요!',
+    desc: () => '<kbd>←</kbd><kbd>→</kbd> 로 바꿔 보세요. 온라인 친구들에게도 이 모습으로 보여요!',
     items: () => [
       row('🎨', '몸 색', LOOK_COLORS, 'color'), row('👂', '귀 모양', LOOK_EARS, 'ears'), row('🌸', '볼터치', LOOK_ACCENTS, 'accent'),
       { label: '🎲 아무거나!', act: () => { cur.color = pick(LOOK_COLORS)[0]; cur.ears = pick(LOOK_EARS)[0]; cur.accent = pick(LOOK_ACCENTS)[0]; look = { ...cur }; sfx.select(); return true; } },
@@ -156,13 +156,11 @@ function openLookMenu(first = false) {
 }
 
 /* ---------- Esc 메뉴 ---------- */
-// 예전 3D 버전 주소 (서버에선 /classic/, 파일로 열면 옆 폴더의 index.html)
-const CLASSIC_URL = location.protocol === 'file:' ? '../index.html' : '/classic/';
 function openPauseMenu() {
   sfx.ok();
   openMenu({
     title: '🌼 포근마을 메뉴',
-    desc: () => '진행 상황은 이 브라우저에 자동으로 저장되고, 3D 버전과도 이어져요. 다른 기기에서 이어 하려면 저장 코드를 옮겨 주세요.',
+    desc: () => '진행 상황은 이 브라우저에 자동으로 저장돼요. 다른 기기에서 이어 하려면 저장 코드를 옮겨 주세요.',
     items: () => [
       { label: '🐻 내 모습 바꾸기', right: '색 · 귀 모양', act: () => { setTimeout(() => openLookMenu(), 0); return false; } },
       { label: '👗 옷장 (소품 입기)', right: `${S.owned.length}개`, act: () => { setTimeout(() => openCloset(), 0); return false; } },
@@ -175,7 +173,6 @@ function openPauseMenu() {
       { label: '📸 사진 찍기', right: 'P', act: () => { setTimeout(startPhoto, 0); return false; } },
       { label: '💾 저장 코드 만들기', right: '다른 기기로 옮기기', act: () => { setTimeout(() => showSaveBox('export'), 0); return false; } },
       { label: '📥 저장 코드 불러오기', right: '다른 기기에서 이어 하기', act: () => { setTimeout(() => showSaveBox('import'), 0); return false; } },
-      { label: '🧊 예전 3D 버전으로 가기', act: () => { persist(); location.href = CLASSIC_URL; return false; } },
       { label: '닫기', act: () => false },
     ],
   });

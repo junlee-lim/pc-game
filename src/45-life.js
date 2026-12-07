@@ -48,7 +48,7 @@ function openDaily() {
       ...S.daily.tasks.map((t) => {
         const d = dailyDef(t.id) || { text: '?', n: 1 }, done = t.prog >= d.n;
         return {
-          label: `${t.claimed ? '✅' : done ? '🎁' : '⬜'} ${d.text}${d.px ? '' : ' <small>(3D 버전에서)</small>'}`,
+          label: `${t.claimed ? '✅' : done ? '🎁' : '⬜'} ${d.text}`,
           right: t.claimed ? '받았어요' : done ? '보상 받기!' : `${t.prog}/${d.n}`, dim: !done || t.claimed,
           act: () => { if (!done || t.claimed) return true; t.claimed = true; S.coins += DAILY_REWARD.coins; persist(); sfx.coin(); addXP(DAILY_REWARD.xp, '오늘의 할 일'); return true; },
         };
@@ -84,7 +84,7 @@ function openMailbox() {
   if (q) {
     openMenu({
       title: '📮 진행 중인 부탁',
-      desc: () => `<b>${q.npc}</b>의 편지: "${q.text}"<br>${questReady(q) ? `✅ 준비 완료! ${q.npc}에게 말을 걸어 전해 주세요.` : q.type === 'fish' || q.type === 'bug' ? '이 부탁은 3D 버전에서 들어줄 수 있어요 (낚시 · 곤충은 다음 단계에서 도트 마을에도 와요)' : '아직 준비가 덜 됐어요.'}`,
+      desc: () => `<b>${q.npc}</b>의 편지: "${q.text}"<br>${questReady(q) ? `✅ 준비 완료! ${q.npc}에게 말을 걸어 전해 주세요.` : q.type === 'fish' ? '🎣 낚시로 새로 잡아 오면 돼요.' : q.type === 'bug' ? '🐞 곤충을 새로 잡아 오면 돼요.' : '아직 준비가 덜 됐어요.'}`,
       items: () => [
         { label: '알겠어요!', act: () => false },
         { label: '이 부탁은 포기할래요', act: () => { S.quest = null; persist(); toast('부탁을 취소했어요. 우체통에 새 편지가 올 거예요'); return false; } },

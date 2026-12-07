@@ -151,7 +151,7 @@ function updatePhoto(dt) {
 }
 keyHooks.push((code) => { if (code === 'KeyP') { startPhoto(); return true; } return false; });
 
-/* ---------- 💾 저장 코드 (3D 버전과 같은 코드라 서로 옮겨 쓸 수 있어요) ---------- */
+/* ---------- 💾 저장 코드 (POGEUN1- 형식, 예전 코드도 그대로 읽어요) ---------- */
 const SAVE_KEY_PREFIX = 'pogeun:';
 const CODE_PREFIX_Z = 'POGEUN1-'; // 압축한 코드
 const CODE_PREFIX_RAW = 'POGEUN0-'; // 압축을 못 쓰는 브라우저용
@@ -199,7 +199,7 @@ function showSaveBox(mode) {
   const ta = SV.ta;
   if (mode === 'export') {
     SV.h.textContent = '💾 저장 코드';
-    SV.desc.innerHTML = '이 코드를 복사해서 다른 기기의 포근마을에서 <kbd>Esc</kbd> → <b>저장 코드 불러오기</b>에 붙여 넣으면 이어서 할 수 있어요. (3D 버전에서도 돼요)';
+    SV.desc.innerHTML = '이 코드를 복사해서 다른 기기의 포근마을에서 <kbd>Esc</kbd> → <b>저장 코드 불러오기</b>에 붙여 넣으면 이어서 할 수 있어요.';
     ta.readOnly = true; ta.value = '코드를 만드는 중…';
     SV.foot.innerHTML = '<kbd>Ctrl</kbd>+<kbd>C</kbd> 복사 · <kbd>Esc</kbd> 닫기';
     makeSaveCode().then((code) => {
