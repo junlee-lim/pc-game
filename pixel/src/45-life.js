@@ -1,0 +1,258 @@
+/* =========================================================
+   🌱 하루 생활 — 레벨 · 오늘의 할 일 · 우체통 · 잡화점 · 옷장 · 특산물 가게 · 텃밭 · 수박
+   (저장 형식은 3D 버전과 같아서 두 버전을 오가도 이어져요)
+   ========================================================= */
+
+/* ---------- ⭐ 레벨 ---------- */
+function addXP(n, why = '') {
+  if (!n) return;
+  S.xp += n;
+  while (S.xp >= xpNeed(S.level)) {
+    S.xp -= xpNeed(S.level); S.level++;
+    const lv = S.level, reward = lv * 10;
+    S.coins += reward;
+    setTimeout(() => { sfx.fanfare(); toast(`⭐ 레벨 ${lv}! 축하 보상 🪙${reward}${LEVEL_UNLOCKS[lv] ? ` · 새로 열림: ${LEVEL_UNLOCKS[lv]}` : ''}`, 4.5); say(player, `레벨 ${lv}! 야호~ ⭐`, 2.4); }, 500);
+  }
+  persist();
+  xpPop = { text: `+${n} XP${why ? ' · ' + why : ''}`, until: performance.now() + 1800 };
+}
+let xpPop = null;
+
+/* ---------- 📋 오늘의 할 일 ---------- */
+const dailyDef = (id) => DAILY_POOL.find((d) => d.id === id);
+function ensureDaily() {
+  if (S.daily && S.daily.day === S.dayCount) return;
+  // 도트 마을에서 할 수 있는 것들로만 골라요 (3D 버전에서 만든 할 일은 그대로 써요)
+  const pool = DAILY_POOL.filter((d) => d.px).sort(() => Math.random() - 0.5).slice(0, 3);
+  S.daily = { day: S.dayCount, tasks: pool.map((t) => ({ id: t.id, prog: 0, claimed: false })), bonus: false };
+  persist();
+}
+function daily(ev, n = 1) {
+  ensureDaily();
+  let changed = false;
+  for (const t of S.daily.tasks) {
+    const d = dailyDef(t.id);
+    if (!d || d.ev !== ev || t.prog >= d.n) continue;
+    t.prog = Math.min(d.n, t.prog + n); changed = true;
+    if (t.prog >= d.n) setTimeout(() => { sfx.ok(); toast(`📋 할 일 완료! ${d.text} — 광장 게시판에서 보상을 받아요`, 3.2); }, 400);
+  }
+  if (changed) persist();
+}
+NEW_DAY_HOOKS.push(() => { ensureDaily(); setTimeout(() => toast('📋 오늘의 할 일이 새로 올라왔어요 (광장 게시판)', 3), 3000); });
+function openDaily() {
+  ensureDaily(); sfx.ok();
+  openMenu({
+    title: `📋 오늘의 할 일 (${SEASONS[S.season][0]} ${S.seasonDay}일째)`,
+    desc: () => `하나 끝낼 때마다 🪙${DAILY_REWARD.coins} · ⭐${DAILY_REWARD.xp}XP, 셋 다 끝내면 보너스 🪙${DAILY_BONUS.coins} · ⭐${DAILY_BONUS.xp}XP!<br>내일 아침 6시에 새 할 일이 올라와요.`,
+    items: () => [
+      ...S.daily.tasks.map((t) => {
+        const d = dailyDef(t.id) || { text: '?', n: 1 }, done = t.prog >= d.n;
+        return {
+          label: `${t.claimed ? '✅' : done ? '🎁' : '⬜'} ${d.text}${d.px ? '' : ' <small>(3D 버전에서)</small>'}`,
+          right: t.claimed ? '받았어요' : done ? '보상 받기!' : `${t.prog}/${d.n}`, dim: !done || t.claimed,
+          act: () => { if (!done || t.claimed) return true; t.claimed = true; S.coins += DAILY_REWARD.coins; persist(); sfx.coin(); addXP(DAILY_REWARD.xp, '오늘의 할 일'); return true; },
+        };
+      }),
+      { label: S.daily.bonus ? '✅ 보너스 받았어요' : '🌟 모두 끝내기 보너스', right: S.daily.bonus ? '' : `${S.daily.tasks.filter((t) => t.claimed).length}/3`, dim: S.daily.bonus || !S.daily.tasks.every((t) => t.claimed),
+        act: () => { if (S.daily.bonus || !S.daily.tasks.every((t) => t.claimed)) return true; S.daily.bonus = true; S.coins += DAILY_BONUS.coins; persist(); sfx.fanfare(); addXP(DAILY_BONUS.xp, '모두 완료!'); toast(`🌟 오늘 할 일을 모두 끝냈어요! 🪙${DAILY_BONUS.coins}`, 3); return true; } },
+      { label: '닫기', act: () => false },
+    ],
+  });
+}
+
+/* ---------- 📮 우체통 부탁 ---------- */
+let pendingLetter = null;
+function makeLetter() {
+  const npc = pick(FRIENDS).name;
+  const kinds = [
+    () => { const k = pick(['tteok', 'fish', 'cotton', 'bingsu']); const f = FOODS[k]; return { type: 'food', key: k, text: `먹자골목 ${f.name}이(가) 너무 먹고 싶어… 하나만 사서 가져다줄래? ${f.emoji}`, short: `${f.emoji} ${f.name} 전해주기` }; },
+    () => ({ type: 'melon', key: 'melon', text: '해바라기 밭 어딘가에 수박이 숨어 있대! 하나 가져다줄 수 있어? 🍉', short: '🍉 수박 전해주기' }),
+    () => { const c = pick(CROPS.filter((c) => c.lv <= S.level)); return { type: 'food', key: c.id, text: `텃밭에서 키운 ${c.emoji} ${c.name}을(를) 먹어 보고 싶어! 하나 나눠 줄래?`, short: `${c.emoji} ${c.name} 전해주기` }; },
+  ];
+  return { npc, reward: Math.floor(rr(6, 10)), ...pick(kinds)() };
+}
+function questReady(q) {
+  if (!q) return false;
+  if (q.type === 'food' || q.type === 'melon') return (S.bag[q.key] || 0) > 0;
+  if (q.type === 'fish') return (S.fishDex[q.key] || 0) > q.base;
+  if (q.type === 'bug') return (S.bugDex[q.key] || 0) > q.base;
+  return false;
+}
+function openMailbox() {
+  sfx.ok();
+  const q = S.quest;
+  if (q) {
+    openMenu({
+      title: '📮 진행 중인 부탁',
+      desc: () => `<b>${q.npc}</b>의 편지: "${q.text}"<br>${questReady(q) ? `✅ 준비 완료! ${q.npc}에게 말을 걸어 전해 주세요.` : q.type === 'fish' || q.type === 'bug' ? '이 부탁은 3D 버전에서 들어줄 수 있어요 (낚시 · 곤충은 다음 단계에서 도트 마을에도 와요)' : '아직 준비가 덜 됐어요.'}`,
+      items: () => [
+        { label: '알겠어요!', act: () => false },
+        { label: '이 부탁은 포기할래요', act: () => { S.quest = null; persist(); toast('부탁을 취소했어요. 우체통에 새 편지가 올 거예요'); return false; } },
+      ],
+    });
+    return;
+  }
+  if (S.questDay === S.dayCount) { openMenu({ title: '📮 우체통', desc: () => '오늘 편지는 이미 받았어요.<br>내일 아침 6시에 새 편지가 와요 💌', items: () => [{ label: '알겠어요', act: () => false }] }); return; }
+  if (!pendingLetter) pendingLetter = makeLetter();
+  const L = pendingLetter;
+  openMenu({
+    title: '📮 편지가 왔어요!',
+    desc: () => `<b>${L.npc}</b>: "${L.text}"<br>보답: 🪙 ${L.reward}개`,
+    items: () => [
+      { label: '부탁 들어주기 💌', act: () => { S.quest = L; S.questDay = S.dayCount; pendingLetter = null; persist(); sfx.ok(); toast(`💌 ${L.npc}의 부탁을 받았어요!`); return false; } },
+      { label: '다른 편지 보기', act: () => { pendingLetter = makeLetter(); setTimeout(openMailbox, 0); return false; } },
+      { label: '다음에 할게요', act: () => false },
+    ],
+  });
+}
+// 동물 친구에게 말을 걸면 부탁부터 확인해요 (true 면 대화 대신 처리)
+function questTalk(n) {
+  const q = S.quest;
+  if (!q || q.npc !== n.name) return false;
+  if (!questReady(q)) { say(n, `${q.short.replace(/(전해주기|보여주기)$/, '')}… 기다리고 있을게! 😊`, 3, n.name); n.talk = 2; return true; }
+  if (q.type === 'food' || q.type === 'melon') bagAdd(q.key, -1);
+  S.coins += q.reward; S.questsDone++; S.quest = null;
+  S.friends[n.name] = (S.friends[n.name] || 0) + 12;
+  persist(); renderBar(); sfx.fanfare(); addXP(20, '부탁 완료');
+  say(n, pick(['우와, 진짜 고마워! 최고야 💖', '정말? 너무 기뻐! 고마워~ 🥰', '역시 넌 믿음직해! 💕']), 3.4, n.name); n.talk = 3;
+  toast(`💌 부탁 완료! 🪙${q.reward}개를 받았어요 (지금까지 ${S.questsDone}번 도와줬어요)`, 3.5);
+  return true;
+}
+
+/* ---------- 🛍️ 잡화점 · 👗 옷장 ---------- */
+function openShop() {
+  sfx.ok();
+  openMenu({
+    title: '🛍️ 포근 잡화점',
+    desc: () => `산 소품은 바로 입어 볼 수 있어요. <kbd>Esc</kbd> 메뉴의 👗 옷장에서도 갈아입어요.<br>내 코인 🪙 ${S.coins}`,
+    items: () => [
+      ...SHOP_ITEMS.filter((it) => it.price > 0).map((it) => {
+        const own = S.owned.includes(it.id), on = S.equipped[it.slot] === it.id;
+        return {
+          label: `${it.emoji} ${it.name}`, right: own ? (on ? '✅ 착용 중' : '입기') : `🪙${it.price}`, dim: !own && S.coins < it.price,
+          act: () => {
+            if (!own) {
+              if (S.coins < it.price) { sfx.no(); toast(`코인이 ${it.price - S.coins}개 더 필요해요 🪙`); return true; }
+              S.coins -= it.price; S.owned.push(it.id); S.equipped[it.slot] = it.id; persist(); sfx.coin(); addXP(3, '쇼핑');
+              say(player, `${it.emoji} 어때? 잘 어울리지?`, 2.4); return true;
+            }
+            S.equipped[it.slot] = on ? null : it.id; persist(); sfx.select(); return true;
+          },
+        };
+      }),
+      { label: '나가기', act: () => false },
+    ],
+  });
+}
+function openCloset() {
+  sfx.ok();
+  openMenu({
+    title: '👗 내 옷장',
+    desc: () => (S.owned.length ? '갖고 있는 소품을 골라 입어 보세요.' : '아직 소품이 없어요. 잡화점에서 골라 보세요!'),
+    items: () => [
+      ...SHOP_ITEMS.filter((it) => S.owned.includes(it.id)).map((it) => ({ label: `${it.emoji} ${it.name}`, right: S.equipped[it.slot] === it.id ? '✅ 착용 중' : '입기', act: () => { S.equipped[it.slot] = S.equipped[it.slot] === it.id ? null : it.id; persist(); sfx.select(); return true; } })),
+      { label: '🧺 모두 벗기', act: () => { S.equipped = {}; persist(); return true; } },
+      { label: '닫기', act: () => false },
+    ],
+  });
+}
+
+/* ---------- 🧺 섬 특산물 가게 (선착장 앞) ---------- */
+function openMarket() {
+  sfx.ok();
+  const sellable = () => Object.entries(S.bag).filter(([k, n]) => n > 0 && MARKET_PRICE[k]);
+  openMenu({
+    title: '🧺 섬 특산물 가게',
+    desc: () => `텃밭 수확물 · 수박 · 다른 섬 특산물을 사 줘요.<br>내 코인 🪙 ${S.coins}`,
+    items: () => [
+      ...sellable().map(([k, n]) => { const i = BAG_INFO()[k]; return { label: `${i.emoji} ${i.name} 팔기`, right: `🪙${MARKET_PRICE[k]} · ${n}개`, act: () => { bagAdd(k, -1); S.coins += MARKET_PRICE[k]; persist(); sfx.coin(); daily('sell'); addXP(1); renderBar(); return true; } }; }),
+      ...(sellable().length ? [{ label: '💰 모두 팔기', right: `🪙${sellable().reduce((s, [k, n]) => s + MARKET_PRICE[k] * n, 0)}`, act: () => {
+        let sum = 0, cnt = 0; for (const [k, n] of sellable()) { sum += MARKET_PRICE[k] * n; cnt += n; delete S.bag[k]; }
+        S.coins += sum; persist(); sfx.coin(); daily('sell', cnt); addXP(cnt, '판매'); renderBar(); toast(`💰 ${cnt}개를 팔아서 🪙${sum}을 받았어요!`); return true;
+      } }] : [{ label: '팔 물건이 없어요 (텃밭에서 키워 보세요!)', dim: true, act: () => true }]),
+      { label: '나가기', act: () => false },
+    ],
+  });
+}
+
+/* ---------- 🌱 내 텃밭 ---------- */
+const cropOf = (p) => p && CROPS.find((c) => c.id === p.crop);
+function plotLabel(i) {
+  const p = S.garden[i];
+  if (!p) return '🌱 빈 밭 — 씨앗 심기';
+  const c = cropOf(p);
+  if (!c) return '🌱 밭';
+  if (p.stage >= c.days) return `${c.emoji} ${c.name} 수확하기!`;
+  if (p.water === S.dayCount) return `${c.emoji} ${c.name} 자라는 중 (오늘 물 줬어요 · ${c.days - p.stage}일 남음)`;
+  return `💧 ${c.emoji} ${c.name}에 물 주기 (${c.days - p.stage}일 남음)`;
+}
+function plotAction(i) {
+  const p = S.garden[i];
+  if (!p) return openSeedMenu(i);
+  const c = cropOf(p);
+  if (p.stage >= c.days) {
+    const n = Math.random() < 0.3 ? 2 : 1;
+    bagAdd(c.id, n); S.garden[i] = null; persist(); sfx.fanfare(); renderBar();
+    say(player, `${c.emoji} ${c.name} ${n}개 수확! 직접 키우니까 뿌듯해~`, 2.6);
+    addXP(8 + c.days * 2, '수확'); daily('harvest');
+    return;
+  }
+  if (p.water === S.dayCount) { say(player, '오늘은 벌써 물을 줬어. 내일 또 주자 💧', 2); return; }
+  p.water = S.dayCount; persist(); sfx.ok(); plotSplash[i] = 1;
+  say(player, '쪼르르~ 쑥쑥 자라라! 💧', 1.8); addXP(2, '물 주기'); daily('water');
+}
+function openSeedMenu(i) {
+  sfx.ok();
+  openMenu({
+    title: '🌱 어떤 씨앗을 심을까요?',
+    desc: () => `매일 물을 주면 하루에 한 단계씩 자라요. 다 자라면 선착장 앞 🧺 특산물 가게에 팔 수 있어요.<br>내 코인 🪙 ${S.coins} · 레벨 ${S.level}`,
+    items: () => [
+      ...CROPS.map((c) => ({
+        label: `${c.emoji} ${c.name} 씨앗`, right: S.level < c.lv ? `🔒 Lv.${c.lv}` : `🪙${c.seed} · ${c.days}일 · 판매 🪙${c.sell}`, dim: S.level < c.lv || S.coins < c.seed,
+        act: () => {
+          if (S.level < c.lv) { sfx.no(); toast(`레벨 ${c.lv}이 되면 심을 수 있어요 ⭐`); return true; }
+          if (S.coins < c.seed) { sfx.no(); toast('코인이 모자라요 🪙'); return true; }
+          S.coins -= c.seed; S.garden[i] = { crop: c.id, stage: 0, water: S.dayCount }; persist(); sfx.ok(); plotSplash[i] = 1;
+          toast(`${c.emoji} ${c.name} 씨앗을 심고 물도 줬어요! 내일부터 매일 물을 주세요 💧`, 3.4); daily('water');
+          return false;
+        },
+      })),
+      { label: '그만두기', act: () => false },
+    ],
+  });
+}
+NEW_DAY_HOOKS.push(() => {
+  let grew = 0, thirsty = 0;
+  for (const p of S.garden) { if (!p) continue; const c = cropOf(p); if (!c || p.stage >= c.days) continue; if (p.water === S.dayCount - 1) { p.stage++; grew++; } else thirsty++; }
+  if (grew || thirsty) setTimeout(() => toast(grew ? `🌱 텃밭 작물이 쑥 자랐어요!${thirsty ? ' (물을 못 받은 작물은 그대로예요)' : ''}` : '🌱 텃밭 작물이 목말라해요. 물을 주세요 💧', 3.2), 5000);
+});
+const plotSplash = [0, 0, 0, 0, 0, 0];
+// 밭 한 칸 그리기 (x, y = 왼쪽 위, 28×26)
+function drawPlot(g, i, x, y, t) {
+  const p = S.garden[i], c = cropOf(p), wet = p && p.water === S.dayCount;
+  px('#5a3018', x, y, 28, 26, g);
+  px(wet ? '#6e4024' : '#8a5530', x + 1, y + 1, 26, 24, g);
+  for (let r = 4; r < 24; r += 6) { px(wet ? '#5a331d' : '#6e4024', x + 2, y + r, 24, 2, g); px(wet ? '#7e4c2c' : '#a56a3e', x + 2, y + r + 2, 24, 1, g); }
+  if (c) {
+    const k = Math.min(1, (p.stage + 1) / (c.days + 1)), ripe = p.stage >= c.days;
+    for (const [ox, oy] of [[7, 9], [20, 9], [7, 20], [20, 20]]) {
+      const h = 2 + Math.round(k * 7), bx = x + ox, by = y + oy;
+      px('#3f9a3a', bx, by - h, 1, h, g); px('#58b947', bx - 2, by - h + 1, 2, 1, g); px('#58b947', bx + 1, by - h + 2, 2, 1, g);
+      if (k > 0.5) { px('#4fa83f', bx - 3, by - h + 3, 3, 2, g); px('#4fa83f', bx + 1, by - h + 4, 3, 2, g); }
+      if (ripe) { const bob = Math.sin(t * 3 + i + ox) > 0 ? 0 : 1; disc(c.color, bx, by - h - 1 + bob, 2, g); px('#ffffff', bx - 1, by - h - 2 + bob, 1, 1, g); }
+    }
+  }
+  if (plotSplash[i] > 0) { for (let k = 0; k < 8; k++) px('#bfe8ff', x + 3 + ((k * 7 + t * 40) % 22), y + 4 + ((k * 5 + t * 30) % 18), 1, 2, g); plotSplash[i] -= 1 / 60; }
+}
+
+/* ---------- 🍉 해바라기 밭 수박 (하루 하나) ---------- */
+const melonSpot = () => (save.get('pxMelonDay', -1) === S.dayCount ? -1 : S.dayCount % MELON_SPOTS.length);
+function drawMelon(g, x, y, t) {
+  disc('rgba(30,50,20,.3)', x, y, 6, g, 0.4);
+  disc('#2f7a2e', x, y - 5, 6, g, 0.8); for (let k = -4; k <= 4; k += 3) px('#58b947', x + k, y - 9, 1, 8, g);
+  if (Math.sin(t * 4) > 0.6) px('#ffffff', x - 3, y - 8, 2, 1, g);
+}
+function pickMelon() {
+  save.set('pxMelonDay', S.dayCount); bagAdd('melon', 1); renderBar(); sfx.fanfare();
+  say(player, '🍉 우와, 수박이다! 시원하겠다~', 2.6); addXP(5, '수박 찾기');
+}

@@ -225,7 +225,7 @@ function onGiftRes(m) {
   if (g.kind === 'bag') bagAdd(g.key, -1);
   else { S.owned = S.owned.filter((id) => id !== g.key); for (const [s, id] of Object.entries(S.equipped)) if (id === g.key) S.equipped[s] = null; persist(); }
   sfx.coin(); renderBar();
-  toast(`🎁 ${g.peer}님에게 ${g.name}을(를) 선물했어요!`, 3); addLog('', `🎁 ${g.peer}님에게 ${g.name}을(를) 선물했어요`, true);
+  toast(`🎁 ${g.peer}님에게 ${g.name}을(를) 선물했어요!`, 3); daily('gift'); addXP(3, '선물'); addLog('', `🎁 ${g.peer}님에게 ${g.name}을(를) 선물했어요`, true);
 }
 function onGift(m) {
   const p = ON.peers.get(m.from);

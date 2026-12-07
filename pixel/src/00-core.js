@@ -29,7 +29,13 @@ const S = {
   season: save.get('season', 1), seasonDay: save.get('seasonDay', 1),
   friends: save.get('friends', {}), friendDay: save.get('friendDay', {}),
   dayCount: save.get('dayCount', 1),
+  quest: save.get('quest', null), questDay: save.get('questDay', -1), questsDone: save.get('questsDone', 0),
+  daily: save.get('daily', null),
+  garden: save.get('garden', [null, null, null, null, null, null]),
+  jobDay: save.get('jobDay', -1), jobN: save.get('jobN', 0),
+  fishDex: save.get('fishDex', {}), bugDex: save.get('bugDex', {}),
 };
+S.clock = ((S.clock % 1440) + 1440) % 1440; // 예전 2D 버전이 1440 을 넘겨 저장했을 수 있어요
 function persist() { for (const k of Object.keys(S)) save.set(k, k === 'clock' ? Math.round(S.clock) : S[k]); }
 const bagAdd = (k, n = 1) => { S.bag[k] = Math.max(0, (S.bag[k] || 0) + n); if (!S.bag[k]) delete S.bag[k]; persist(); };
 
@@ -98,4 +104,6 @@ const sfx = {
   coin: () => { beep(988, 0.06, 'square', 0.04); beep(1319, 0.12, 'square', 0.04, 0.06); },
   talk: () => beep(520 + Math.random() * 120, 0.03, 'triangle', 0.05),
   step: () => beep(110, 0.03, 'triangle', 0.025),
+  fanfare: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.12, 'square', 0.04, i * 0.09)),
+  ding: () => beep(1568, 0.15, 'triangle', 0.05),
 };

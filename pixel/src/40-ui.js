@@ -4,10 +4,11 @@
 let hudKey = '';
 function updateHUD() {
   const se = SEASONS[S.season] || SEASONS[1];
-  const key = `${S.season}|${S.seasonDay}|${clockText()}|${S.coins}|${S.level}`;
+  const pop = xpPop && performance.now() < xpPop.until ? xpPop.text : '';
+  const key = `${S.season}|${S.seasonDay}|${clockText()}|${S.coins}|${S.level}|${S.xp}|${pop}`;
   if (key !== hudKey) {
     hudKey = key;
-    $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}<br>🪙 <span class="coin">${S.coins}</span> 코인 · <span class="lv">Lv.${S.level}</span>`;
+    $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}</span> <span class="xpbar"><i style="width:${Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><span class="xppop">${pop}</span>`;
   }
   // 상호작용 안내
   const pr = $('prompt');
@@ -32,6 +33,7 @@ keyHooks.push((code) => {
     const it = barItems()[barSel];
     if (!it) { toast('가방 칸이 비어 있어요'); return true; }
     bagAdd(it.k, -1); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
+    if (FOODS[it.k]) daily('eat');
     return true;
   }
   return false;
@@ -59,9 +61,10 @@ function updateBubbles() {
 /* ---------- 대화창 ---------- */
 let talk = null;
 function talkTo(n) {
+  if (questTalk(n)) return; // 우체통 부탁을 들고 왔으면 그것부터
   const today = S.dayCount + '';
   let first = false;
-  if (S.friendDay[n.name] !== today) { S.friendDay[n.name] = today; S.friends[n.name] = (S.friends[n.name] || 0) + 3; first = true; persist(); }
+  if (S.friendDay[n.name] !== today) { S.friendDay[n.name] = today; S.friends[n.name] = (S.friends[n.name] || 0) + 3; first = true; persist(); daily('talk'); addXP(2, '대화'); }
   const lines = [...n.lines];
   if (first) lines.push(`(${n.name}와(과) 조금 더 친해졌어요 💗)`);
   talk = { n, lines, i: 0 };
@@ -128,10 +131,17 @@ function buyFood(k) {
 }
 
 /* ---------- 낮잠 ---------- */
+// 낮 → 노을 → 밤 → 아침 순서로 다음 때까지 자요 (3D 버전과 같아요)
 function napHammock() {
   state = 'busy'; sfx.ok(); say(player, '하암… 쿨쿨 💤', 2.2);
-  let t = 0;
-  const id = setInterval(() => { t += 0.05; S.clock += 12; if (t >= 1.6) { clearInterval(id); state = 'play'; toast(`😴 푹 자고 일어났어요 (${clockText()})`, 3); persist(); } }, 50);
+  const h = S.clock / 60;
+  const target = h >= 6.5 && h < 16.5 ? 17 * 60 + 15 : h >= 16.5 && h < 19.5 ? 20 * 60 : 7 * 60;
+  const total = (((target - S.clock) % 1440) + 1440) % 1440;
+  let done = 0;
+  const id = setInterval(() => {
+    const stepMin = Math.min(total / 30, total - done); done += stepMin; advanceClock(stepMin);
+    if (done >= total - 0.01) { clearInterval(id); state = 'play'; toast(target === 7 * 60 ? '🌅 상쾌한 아침이 밝았어요' : target === 20 * 60 ? '🌙 별이 반짝이는 밤이 되었어요' : '🌇 어느새 노을이 지고 있어요', 3); persist(); }
+  }, 50);
 }
 
 /* ---------- 내 모습 바꾸기 ---------- */
@@ -162,6 +172,7 @@ function openPauseMenu() {
     desc: () => '도트로 새로 단장하는 중인 포근마을이에요. 진행 상황(코인 · 가방 · 내 모습)은 3D 버전과 이어져요.',
     items: () => [
       { label: '🐻 내 모습 바꾸기', right: '색 · 귀 모양', act: () => { setTimeout(() => openLookMenu(), 0); return false; } },
+      { label: '👗 옷장 (소품 입기)', right: `${S.owned.length}개`, act: () => { setTimeout(() => openCloset(), 0); return false; } },
       ...(typeof ON !== 'undefined' && ON.url ? [{ label: '🌐 온라인 이름 바꾸기', right: escHtml(ON.name), act: () => { setTimeout(() => openChat('/이름 '), 0); return false; } }] : []),
       { label: soundOn ? '🔊 소리 끄기' : '🔇 소리 켜기', act: () => { soundOn = !soundOn; save.set('sound', soundOn); return true; } },
       { label: '❓ 도움말 보기/숨기기', act: () => { $('help').classList.toggle('hidden'); return false; } },
@@ -183,6 +194,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat && !['ArrowUp', 'ArrowDown'].includes(code)) return;
   if (state === 'title') { if (code === 'Enter' || code === 'Space') startGame(); return; }
   if (state === 'menu') { menuKey(code); return; }
+  if (state === 'mini') { miniKey(code); return; }
   if (state === 'talk') { if (['KeyE', 'Enter', 'Space', 'Escape'].includes(code)) nextTalk(); return; }
   if (state !== 'play') return;
   for (const h of keyHooks) if (h(code, e)) return;

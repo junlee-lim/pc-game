@@ -12,6 +12,7 @@ function frame(now) {
   findNear();
   updateOnline(dt);
   render();
+  if (state === 'mini') updateMini(dt);
   updateHUD();
   updateBubbles();
   requestAnimationFrame(frame);

@@ -78,11 +78,27 @@ const clockText = () => { const m = Math.floor(S.clock) % 1440, h = Math.floor(m
 const SEASONS = [['봄', '🌸'], ['여름', '🌻'], ['가을', '🍁'], ['겨울', '⛄']];
 function nightAmount() { const h = (S.clock % 1440) / 60; if (h >= 20 || h < 5) return 1; if (h >= 18) return (h - 18) / 2; if (h < 7) return 1 - (h - 5) / 2; return 0; }
 function sunsetAmount() { const h = (S.clock % 1440) / 60; return h >= 16.5 && h < 19.5 ? Math.sin(((h - 16.5) / 3) * Math.PI) : 0; }
+// 3D 버전과 같은 규칙: 시계는 0~1440분을 돌고, 아침 6시가 되면 새로운 하루
+const NEW_DAY_HOOKS = [];
+function newDay() {
+  S.dayCount++; S.seasonDay++;
+  if (S.seasonDay > 3) { S.seasonDay = 1; S.season = (S.season + 1) % 4; const se = SEASONS[S.season]; toast(`${se[1]} ${se[0]}이 왔어요!`, 3.5); }
+  else toast(`🌅 ${SEASONS[S.season][0]} ${S.seasonDay}일째 아침이에요`, 2.6);
+  for (const h of NEW_DAY_HOOKS) h();
+  persist();
+}
+function advanceClock(min) {
+  const t = S.clock, end = t + min;
+  let b = Math.floor((t - 360) / 1440) * 1440 + 360 + 1440;
+  if (b - 1440 > t) b -= 1440;
+  while (b <= end) { newDay(); b += 1440; }
+  S.clock = ((end % 1440) + 1440) % 1440;
+}
+const advanceClockTo = (min) => advanceClock((((min - S.clock) % 1440) + 1440) % 1440 || 1440);
+const CLOCK_PAUSED = new Set(['title', 'menu', 'mini', 'busy']);
 function updateClock(dt) {
-  if (state === 'title') return;
-  const before = Math.floor(S.clock / 1440);
-  S.clock += dt * 1.5;
-  if (Math.floor(S.clock / 1440) !== before) { S.dayCount++; S.seasonDay++; if (S.seasonDay > 3) { S.seasonDay = 1; S.season = (S.season + 1) % 4; } toast('🌅 새로운 하루가 밝았어요!', 3); }
+  if (CLOCK_PAUSED.has(state)) return;
+  advanceClock(dt * 1.5);
   if ((saveT -= dt) <= 0) { saveT = 5; persist(); } // 5초마다 저장
 }
 let saveT = 5;
