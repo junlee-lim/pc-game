@@ -161,7 +161,8 @@ function applyPeer(p, d) {
   if (d.look) p.look = validLook(d.look);
   if (d.eq) p.eq = validEq(d.eq);
 }
-const peerVisible = (p) => !p.hid && !p.room && p.isl === ISLAND_ID;
+// 같은 도트 마을에서, 같은 장면(바깥 '' · 같은 집)에 있을 때 보여요
+const peerVisible = (p) => !p.hid && p.isl === ISLAND_ID && p.room === SC.roomId;
 drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p)) list.push({ y: p.y, c: p }); });
 nearHooks.push((fx, fy) => {
   let best = null;
@@ -190,6 +191,7 @@ function openPeerMenu(p) {
     title: `💬 ${escHtml(p.name)}`, desc: () => '무엇을 할까요?',
     items: () => [
       { label: '🎁 선물하기', right: '음식 · 소품', act: () => { setTimeout(() => openGiftMenu(p), 0); return false; } },
+      ...(SC.outdoor ? [{ label: `🏡 ${escHtml(p.name)}님 집에 놀러 가기`, act: () => { requestVisit(p); return false; } }] : []),
       { label: '🤫 귓속말 보내기', act: () => { setTimeout(() => openChat('', p.id), 0); return false; } },
       { label: '👋 인사하기', act: () => { say(player, '안녕~ 👋', 2.5); netSend({ t: 'emo', e: '👋' }); return false; } },
       { label: '닫기', act: () => false },
@@ -225,7 +227,7 @@ function onGiftRes(m) {
   if (g.kind === 'bag') bagAdd(g.key, -1);
   else { S.owned = S.owned.filter((id) => id !== g.key); for (const [s, id] of Object.entries(S.equipped)) if (id === g.key) S.equipped[s] = null; persist(); }
   sfx.coin(); renderBar();
-  toast(`🎁 ${g.peer}님에게 ${g.name}을(를) 선물했어요!`, 3); addLog('', `🎁 ${g.peer}님에게 ${g.name}을(를) 선물했어요`, true);
+  toast(`🎁 ${g.peer}님에게 ${g.name}을(를) 선물했어요!`, 3); daily('gift'); addXP(3, '선물'); addLog('', `🎁 ${g.peer}님에게 ${g.name}을(를) 선물했어요`, true);
 }
 function onGift(m) {
   const p = ON.peers.get(m.from);
@@ -239,11 +241,42 @@ function onGift(m) {
   toast(`🎁 ${p.name}님에게 ${name}을(를) 받았어요!`, 3.5); addLog('', `🎁 ${p.name}님에게 ${name}을(를) 받았어요`, true);
 }
 
+/* ---------- 🏡 온라인 친구 집에 놀러 가기 (3D 버전 친구와도 돼요) ---------- */
+let visitPending = null;
+function requestVisit(p) {
+  if (!ON.connected) { sfx.no(); toast('🌐 친구와 연결되어 있지 않아요'); return; }
+  if (visitPending) return;
+  visitPending = { id: p.id, name: p.name, timer: setTimeout(() => { visitPending = null; toast(`🏠 ${p.name}님이 대답이 없어요`, 2.5); }, 8000) };
+  netSend({ t: 'visit', to: p.id });
+  say(player, '똑똑~ 놀러 가도 돼? 🏠', 2.5);
+}
+function onVisit(m) {
+  const p = ON.peers.get(m.from); if (!p) return;
+  if (!save.get('doorOpen', true)) { netSend({ t: 'visitres', to: m.from, ok: false, why: 'closed' }); return; }
+  netSend({ t: 'visitres', to: m.from, ok: true, house: { houseLv: S.houseLv, furniture: S.furniture, layout: S.layout } });
+  sfx.ding(); toast(`🏠 ${p.name}님이 우리 집에 놀러 와요! (집에 가면 만날 수 있어요)`, 3.5);
+  addLog('', `🏠 ${p.name}님이 우리 집에 놀러 왔어요`, true);
+}
+function onVisitRes(m) {
+  const v = visitPending; if (!v || v.id !== m.from) return;
+  clearTimeout(v.timer); visitPending = null;
+  if (!m.ok) { sfx.no(); toast(m.why === 'closed' ? `🏠 ${v.name}님 집 문이 닫혀 있어요` : `🏠 ${v.name}님 집에 갈 수 없어요`, 3); return; }
+  if (state !== 'play' || !SC.outdoor) return;
+  // 받은 집 정보는 믿지 말고 아는 가구만 골라 써요
+  const h = m.house || {}, ids = new Set(FURNITURE.map((f) => f.id)), layout = {};
+  for (const [k, L] of Object.entries(h.layout || {})) if (ids.has(k) && Array.isArray(L)) layout[k] = [clamp(+L[0] || 0, -10, 10), clamp(+L[1] || 0, -6.5, 6.5), +L[2] || 0, !!L[3]];
+  const data = { houseLv: clamp(Math.round(+h.houseLv) || 1, 1, 3), furniture: (h.furniture || []).filter((id) => ids.has(id)), layout };
+  roomOwner = { ...data, name: v.name, hostId: v.id };
+  if (riding) riding = false;
+  const sc = buildHouseRoom(data, roomOwner);
+  goScene(sc, sc.door.x, sc.door.y - 14, 1, () => { say(player, `${v.name}님 집 구경 왔어요~ 🏠`, 3); addXP(3, '친구 집 놀러 가기'); });
+}
+
 /* ---------- 서버 연결 ---------- */
 function myState() {
   const mv = Math.hypot(player.x - ON.lastX, player.y - ON.lastY) > 0.3;
   ON.lastX = player.x; ON.lastY = player.y;
-  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: ISLAND_ID, hid: state === 'title', room: '', eq: S.equipped, look };
+  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: ISLAND_ID, hid: state === 'title', room: SC.roomId, eq: S.equipped, look };
 }
 function netSend(m) { if (ON.connected && ON.ws.readyState === 1) ON.ws.send(JSON.stringify(m)); }
 function connectOnline() {
@@ -266,7 +299,8 @@ function connectOnline() {
     else if (m.t === 'whisperfail') toast('🤫 친구가 떠나서 귓속말을 못 보냈어요');
     else if (m.t === 'gift') onGift(m);
     else if (m.t === 'giftres') onGiftRes(m);
-    else if (m.t === 'visit') netSend({ t: 'visitres', to: m.from, ok: false, why: 'pixel' }); // 도트 마을엔 아직 집 안이 없어요
+    else if (m.t === 'visit') onVisit(m);
+    else if (m.t === 'visitres') onVisitRes(m);
     else if (m.t === 'full') toast('🌐 서버가 꽉 찼어요. 잠시 뒤에 다시 들어올게요', 3);
     refreshBadge();
   };

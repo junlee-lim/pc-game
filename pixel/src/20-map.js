@@ -42,7 +42,7 @@ reserve(27, 2, 53, 13);
 rect(CX - 1, 53, CX + 1, MH - 2, (x, y) => setT(x, y, G.DECK));
 reserve(CX - 3, 50, CX + 6, MH - 1);
 /* ---------- 텃밭 · 온천 ---------- */
-rect(28, 40, 34, 43, (x, y) => setT(x, y, G.FARM)); reserve(27, 39, 35, 44);
+rect(28, 40, 34, 43, (x, y) => setT(x, y, G.GRASS)); reserve(27, 39, 35, 44);
 rect(13, 43, 17, 46, (x, y) => { if (Math.hypot((x - 15) / 2.6, (y - 44.5) / 2) < 1) setT(x, y, G.SPRING); }); reserve(11, 41, 19, 48);
 for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
   const k = at(x, y);
@@ -69,6 +69,12 @@ put(ART.lamp(), CX + 5, CY - 4); block(CX + 5, CY - 4, CX + 5, CY - 4);
 put(ART.lamp(), CX - 5, CY + 5); put(ART.lamp(), CX + 5, CY + 5);
 put(ART.mailbox(), CX - 3, CY - 5); block(CX - 3, CY - 5, CX - 3, CY - 5);
 put(ART.board(), CX + 3, CY - 5); block(CX + 2, CY - 5, CX + 3, CY - 5);
+interact({ x: (CX - 3) * T + 8, y: (CY - 3.6) * T, r: 18, label: '📮 우체통 열어 보기', action: () => openMailbox() });
+interact({ x: (CX + 3) * T, y: (CY - 3.6) * T, r: 20, label: '📋 오늘의 할 일 게시판', action: () => openDaily() });
+// 자전거 대여소 (광장 북서쪽, 3D 버전과 같은 자리)
+put(ART.bikeStand(), 32, 25, 8, 14); block(30, 24, 33, 25); reserve(29, 22, 34, 27);
+interact({ x: 32 * T + 8, y: 26.4 * T, r: 22, get label() { return S.bikeRented ? (bikeOverdue() >= 2 ? '🚲 자전거 반납하기 (⚠️ 연체 중)' : '🚲 자전거 반납하기') : '🚲 자전거 빌리기 (하루 무료)'; }, action: () => bikeStand() });
+zones.push({ name: '🚲 자전거 대여소', x0: 29, y0: 22, x1: 34, y1: 26 });
 zones.push({ name: '⛲ 마을 광장', x0: CX - 7, y0: CY - 7, x1: CX + 7, y1: CY + 7 });
 
 // 먹자골목
@@ -86,13 +92,13 @@ stalls.forEach(([tx, ty], i) => {
   interact({ x: tx * T + 8, y: (ty + (ty < CY ? 1.6 : -0.6)) * T, r: 22, get label() { return `${FOODS[food].emoji} ${FOODS[food].name} 사기 (🪙${FOODS[food].price})`; }, action: () => buyFood(food) });
 });
 put(ART.sign(), 47, 28); block(47, 28, 47, 28);
-interact({ x: 47 * T + 8, y: 29.4 * T, r: 18, label: '🧑‍🍳 아르바이트 구함 (2단계에서 열려요)', action: () => toast('🧑‍🍳 포장마차 아르바이트는 다음 단계에서 열려요!') });
+interact({ x: 47 * T + 8, y: 29.4 * T, r: 18, get label() { return `🧑‍🍳 포장마차 아르바이트 (오늘 ${Math.max(0, jobsLeft())}번 남음)`; }, action: () => askJob() });
 reserve(46, 24, 66, 36);
 zones.push({ name: '🍢 먹자골목', x0: 47, y0: 24, x1: 66, y1: 36 });
 
 // 잡화점
 put(ART.shop(), 57, 17, 8, 14); block(54, 14, 61, 17);
-interact({ x: 57.5 * T, y: 18.3 * T, r: 20, label: '🛍️ 포근 잡화점 (2단계에서 열려요)', action: () => toast('🛍️ 잡화점은 다음 단계에서 문을 열어요!') });
+interact({ x: 57.5 * T, y: 18.3 * T, r: 20, label: '🛍️ 포근 잡화점 들어가기', action: () => openShop() });
 reserve(52, 11, 63, 19);
 zones.push({ name: '🛍️ 포근 잡화점', x0: 52, y0: 11, x1: 63, y1: 21 });
 
@@ -104,6 +110,13 @@ zones.push({ name: '🎆 불꽃 호숫가', x0: 27, y0: 2, x1: 53, y1: 14 });
 // 해바라기 밭 (북서)
 for (let y = 12; y <= 21; y += 2) for (let x = 13; x <= 25; x += 1) if ((x + y) % 2 === 0 && at(x, y) === G.GRASS) { put(ART.sunflower(), x, y); solid[y][x] = true; }
 reserve(12, 11, 26, 22);
+// 해바라기 밭 어딘가에 하루 하나 수박이 숨어 있어요
+const MELON_SPOTS = [[14, 13], [22, 15], [17, 19], [24, 21], [13, 17]];
+for (const [mx, my] of MELON_SPOTS) {
+  const o = putAnim(mx * T + 8, my * T + 14, (g, sx, sy, t) => { if (melonSpot() === o.spot) drawMelon(g, sx, sy, t); });
+  o.spot = MELON_SPOTS.indexOf(MELON_SPOTS.find((s) => s[0] === mx && s[1] === my));
+  interact({ x: mx * T + 8, y: my * T + 12, get r() { return melonSpot() === o.spot ? 14 : 0; }, label: '🍉 숨어 있는 수박 줍기', action: () => pickMelon() });
+}
 zones.push({ name: '🌻 해바라기 밭', x0: 12, y0: 11, x1: 26, y1: 22 });
 
 // 낮잠 언덕 (서)
@@ -115,7 +128,14 @@ zones.push({ name: '😴 낮잠 언덕', x0: 8, y0: 23, x1: 20, y1: 33 });
 // 내 집 · 텃밭 (남서)
 put(ART.house({ roof: 0xe0607e, sign: true }), 24, 38, 8, 14); block(21, 35, 26, 38);
 interact({ x: 24.5 * T, y: 39.3 * T, r: 18, label: '🏠 내 집 (실내는 2단계에서 열려요)', action: () => toast('🏠 집 안 꾸미기는 다음 단계에서 열려요!') });
-for (let y = 40; y <= 43; y++) for (let x = 28; x <= 34; x++) if ((x + y) % 2 === 0) put(ART.crop(pick(['#ff6b4a', '#ffb02e', '#e8423a'])), x, y);
+// 텃밭 6칸 (3D 버전과 같은 순서: 윗줄 0~2, 아랫줄 3~5) — 2×2 타일마다 한 칸
+const PLOTS = [];
+for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+  const i = r * 3 + c, px0 = (28 + c * 2.3) * T + 4, py0 = (40 + r * 2) * T + 2;
+  PLOTS.push({ i, x: px0 + 14, y: py0 + 26 });
+  putAnim(px0 + 14, py0 + 28, (g, sx, sy, t) => drawPlot(g, i, sx - 14, sy - 28, t));
+  interact({ x: px0 + 14, y: py0 + 30, r: 15, get label() { return plotLabel(i); }, action: () => plotAction(i) });
+}
 put(ART.fence(false), 27, 39); for (let x = 28; x <= 35; x++) put(ART.fence(false), x, 39);
 reserve(20, 33, 36, 45);
 zones.push({ name: '🏠 내 집 · 텃밭', x0: 20, y0: 33, x1: 36, y1: 45 });
@@ -135,10 +155,12 @@ reserve(51, 38, 66, 48);
 zones.push({ name: '🎠 축제 놀이터', x0: 51, y0: 38, x1: 66, y1: 48 });
 
 // 선착장
-const boat = putAnim((CX + 4) * T, 56 * T, (g, sx, sy, t) => { const a = BOAT_ART; g.drawImage(a.img, Math.round(sx - a.ax), Math.round(sy - a.ay + Math.sin(t * 2) * 1.2)); });
+const boat = putAnim((CX + 4) * T, 56 * T, (g, sx, sy, t) => { const a = BOAT_ART; g.drawImage(a.img, Math.round(sx - a.ax), q(sy - a.ay + Math.sin(t * 2) * 1.2)); });
 const BOAT_ART = ART.boat();
 put(ART.crate(), CX + 2, 52); put(ART.crate(), CX - 2, 51); block(CX + 2, 52, CX + 2, 52); block(CX - 2, 51, CX - 2, 51);
 interact({ x: (CX + 2) * T, y: 55 * T, r: 24, label: '🚤 통통배 (다른 섬은 다음 단계에서!)', action: () => toast('🚤 야자수섬 · 버섯숲섬 · 별빛섬 · 딸기섬은 다음 단계에서 갈 수 있어요!') });
+put(ART.stall('#3fbfaa', ['#8a5530', '#ff6b8a', '#ffd84a']), 36, 48, 8, 16); block(35, 48, 37, 48);
+interact({ x: 36 * T + 8, y: 49.4 * T, r: 20, label: '🧺 섬 특산물 가게 (수확물 팔기)', action: () => openMarket() });
 zones.push({ name: '🚤 바닷가 선착장', x0: CX - 4, y0: 50, x1: CX + 6, y1: MH - 1 });
 
 // 동물 친구들 집

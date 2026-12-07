@@ -29,7 +29,14 @@ const S = {
   season: save.get('season', 1), seasonDay: save.get('seasonDay', 1),
   friends: save.get('friends', {}), friendDay: save.get('friendDay', {}),
   dayCount: save.get('dayCount', 1),
+  quest: save.get('quest', null), questDay: save.get('questDay', -1), questsDone: save.get('questsDone', 0),
+  daily: save.get('daily', null),
+  garden: save.get('garden', [null, null, null, null, null, null]),
+  jobDay: save.get('jobDay', -1), jobN: save.get('jobN', 0),
+  fishDex: save.get('fishDex', {}), bugDex: save.get('bugDex', {}),
+  bikeRented: save.get('bikeRented', false), bikeRentDay: save.get('bikeRentDay', null), bikeFee: save.get('bikeFee', 0),
 };
+S.clock = ((S.clock % 1440) + 1440) % 1440; // 예전 2D 버전이 1440 을 넘겨 저장했을 수 있어요
 function persist() { for (const k of Object.keys(S)) save.set(k, k === 'clock' ? Math.round(S.clock) : S[k]); }
 const bagAdd = (k, n = 1) => { S.bag[k] = Math.max(0, (S.bag[k] || 0) + n); if (!S.bag[k]) delete S.bag[k]; persist(); };
 
@@ -44,24 +51,29 @@ function shade(n, k) {
 /* ---------- 캔버스 ---------- */
 const cv = $('game');
 const ctx = cv.getContext('2d');
-let SCALE = 3, VW = 400, VH = 260; // 게임 화면 크기 (도트 단위)
+let SCALE = 3, VW = 400, VH = 260; // 도트 한 칸 = 화면 SCALE 픽셀, VW·VH = 화면에 보이는 도트 수
+// 화면은 실제 픽셀 크기로 그리고, 도트를 SCALE 배로 키워 그려요.
+// 그래서 카메라가 도트 1칸보다 잘게(1/SCALE 칸씩) 움직일 수 있어 화면이 부드럽게 흘러요.
 function resize() {
   SCALE = clamp(Math.round(Math.min(innerWidth / 420, innerHeight / 270)), 2, 5);
-  VW = Math.ceil(innerWidth / SCALE); VH = Math.ceil(innerHeight / SCALE);
-  cv.width = VW; cv.height = VH;
-  cv.style.width = VW * SCALE + 'px'; cv.style.height = VH * SCALE + 'px';
+  VW = innerWidth / SCALE; VH = innerHeight / SCALE;
+  cv.width = innerWidth; cv.height = innerHeight;
+  cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
   ctx.imageSmoothingEnabled = false;
 }
 addEventListener('resize', resize);
 resize();
 
 // 점 · 원 그리기 (도트용)
-const px = (c, x, y, w = 1, h = 1, g = ctx) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+// 화면에 바로 그릴 땐 화면 픽셀(1/SCALE 칸)에, 미리 그리는 그림에선 도트 1칸에 맞춰요
+const snap = (v, g) => (g === ctx ? Math.round(v * SCALE) / SCALE : Math.round(v));
+const q = (v) => Math.round(v * SCALE) / SCALE;
+const px = (c, x, y, w = 1, h = 1, g = ctx) => { g.fillStyle = c; g.fillRect(snap(x, g), snap(y, g), w, h); };
 function disc(c, cx, cy, r, g = ctx, sy = 1) {
   g.fillStyle = c;
   for (let y = -Math.ceil(r * sy); y <= Math.ceil(r * sy); y++) {
     const w = Math.floor(Math.sqrt(Math.max(0, r * r + r * 0.6 - (y / sy) * (y / sy))));
-    if (w > 0 || y === 0) g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1);
+    if (w > 0 || y === 0) g.fillRect(snap(cx - w, g), snap(cy + y, g), w * 2 + 1, 1);
   }
 }
 const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
@@ -98,4 +110,6 @@ const sfx = {
   coin: () => { beep(988, 0.06, 'square', 0.04); beep(1319, 0.12, 'square', 0.04, 0.06); },
   talk: () => beep(520 + Math.random() * 120, 0.03, 'triangle', 0.05),
   step: () => beep(110, 0.03, 'triangle', 0.025),
+  fanfare: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.12, 'square', 0.04, i * 0.09)),
+  ding: () => beep(1568, 0.15, 'triangle', 0.05),
 };

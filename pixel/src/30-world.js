@@ -7,7 +7,7 @@ let camX = 0, camY = 0, elapsed = 0;
 let state = 'title'; // title · play · menu · talk · chat · busy
 
 /* ---------- 충돌 ---------- */
-const free = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return !(solid[ty] ? solid[ty][tx] !== false : true); };
+const free = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T), s = SC.solid; return !(s[ty] ? s[ty][tx] !== false : true); };
 function move(c, dx, dy, sp, dt) {
   const nx = c.x + dx * sp * dt, ny = c.y + dy * sp * dt;
   const ok = (x, y) => free(x - 5, y - 3) && free(x + 5, y - 3) && free(x - 5, y) && free(x + 5, y);
@@ -20,9 +20,12 @@ function move(c, dx, dy, sp, dt) {
 const dirOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : dy < 0 ? 1 : 0);
 
 /* ---------- 동물 친구 ---------- */
-const npcs = FRIENDS.map((f) => ({ ...f, x: f.home[0] * T + 8, y: f.home[1] * T + 8, dir: 0, step: 0, st: 0, wait: rr(0.5, 3), tx: null, talk: 0 }));
+const npcs = FRIENDS.map((f) => ({ ...f, x: f.home[0] * T + 8, y: f.home[1] * T + 8, dir: 0, step: 0, st: 0, wait: rr(0.5, 3), tx: null, talk: 0, sc: OUTDOOR }));
 function updateNPCs(dt) {
   for (const n of npcs) {
+    if (n.sc !== OUTDOOR) { if (n.sc === SC) { n.dir = dirOf(player.x - n.x, player.y - n.y); n.step = 0; } continue; } // 집에 있는 친구는 나를 바라봐요
+    if (!SC.outdoor) continue; // 내가 집 안에 있는 동안 바깥 친구들은 쉬어요
+    if (n.follow) { updateFollower(n, dt); continue; }
     if (n.talk > 0) { n.talk -= dt; n.dir = dirOf(player.x - n.x, player.y - n.y); n.step = 0; continue; }
     if (n.tx) {
       const dx = n.tx[0] - n.x, dy = n.tx[1] - n.y, d = Math.hypot(dx, dy);
@@ -49,12 +52,12 @@ function updatePlayer(dt) {
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);
-    move(player, dx / l, dy / l, player.running ? 92 : 58, dt);
-    if ((stepT -= dt * (player.running ? 1.6 : 1)) <= 0) { stepT = 0.3; sfx.step(); }
+    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 92 : 58, dt);
+    if (!riding && (stepT -= dt * (player.running ? 1.6 : 1)) <= 0) { stepT = 0.3; sfx.step(); }
   } else { player.step = 0; player.st = 0; }
   // 구역 이름
   const tx = player.x / T, ty = player.y / T;
-  const z = zones.find((z) => tx >= z.x0 && tx <= z.x1 + 1 && ty >= z.y0 && ty <= z.y1 + 1) || null;
+  const z = SC.zones.find((z) => tx >= z.x0 && tx <= z.x1 + 1 && ty >= z.y0 && ty <= z.y1 + 1) || null;
   if (z !== curZone) { curZone = z; if (z && state !== 'title') { $('place').textContent = z.name; $('place').classList.remove('hidden'); $('place').style.opacity = 1; zoneT = 2.2; } }
   if (zoneT > 0 && (zoneT -= dt) <= 0) $('place').style.opacity = 0;
 }
@@ -66,8 +69,8 @@ function findNear() {
   if (state !== 'play') return;
   let best = Infinity;
   const fx = player.x + [0, 0, -8, 8][player.dir], fy = player.y - 4 + [8, -10, 0, 0][player.dir];
-  for (const n of npcs) { const d = Math.hypot(n.x - fx, n.y - fy); if (d < 20 && d < best) { best = d; near = { label: `💬 ${n.name}에게 말 걸기`, action: () => talkTo(n) }; } }
-  for (const it of interactables) { const d = Math.hypot(it.x - player.x, it.y - player.y); if (d < it.r && d < best) { best = d; near = it; } }
+  for (const n of npcs) { if (n.sc !== SC) continue; const d = Math.hypot(n.x - fx, n.y - fy); if (d < 20 && d < best) { best = d; near = { npc: n, label: `💬 ${n.name}에게 말 걸기`, action: () => talkTo(n) }; } }
+  for (const it of SC.inter) { const d = Math.hypot(it.x - player.x, it.y - player.y); if (d < it.r && d < best) { best = d; near = it; } }
   for (const h of nearHooks) { const r = h(fx, fy); if (r && r.d < best) { best = r.d; near = r; } }
 }
 const nearHooks = []; // (fx, fy) → { d, label, action } (온라인 친구 등)
@@ -78,57 +81,88 @@ const clockText = () => { const m = Math.floor(S.clock) % 1440, h = Math.floor(m
 const SEASONS = [['봄', '🌸'], ['여름', '🌻'], ['가을', '🍁'], ['겨울', '⛄']];
 function nightAmount() { const h = (S.clock % 1440) / 60; if (h >= 20 || h < 5) return 1; if (h >= 18) return (h - 18) / 2; if (h < 7) return 1 - (h - 5) / 2; return 0; }
 function sunsetAmount() { const h = (S.clock % 1440) / 60; return h >= 16.5 && h < 19.5 ? Math.sin(((h - 16.5) / 3) * Math.PI) : 0; }
+// 3D 버전과 같은 규칙: 시계는 0~1440분을 돌고, 아침 6시가 되면 새로운 하루
+const NEW_DAY_HOOKS = [];
+function newDay() {
+  S.dayCount++; S.seasonDay++;
+  if (S.seasonDay > 3) { S.seasonDay = 1; S.season = (S.season + 1) % 4; const se = SEASONS[S.season]; toast(`${se[1]} ${se[0]}이 왔어요!`, 3.5); }
+  else toast(`🌅 ${SEASONS[S.season][0]} ${S.seasonDay}일째 아침이에요`, 2.6);
+  for (const h of NEW_DAY_HOOKS) h();
+  persist();
+}
+function advanceClock(min) {
+  const t = S.clock, end = t + min;
+  let b = Math.floor((t - 360) / 1440) * 1440 + 360 + 1440;
+  if (b - 1440 > t) b -= 1440;
+  while (b <= end) { newDay(); b += 1440; }
+  S.clock = ((end % 1440) + 1440) % 1440;
+}
+const advanceClockTo = (min) => advanceClock((((min - S.clock) % 1440) + 1440) % 1440 || 1440);
+const CLOCK_PAUSED = new Set(['title', 'menu', 'mini', 'busy', 'bigmap']);
 function updateClock(dt) {
-  if (state === 'title') return;
-  const before = Math.floor(S.clock / 1440);
-  S.clock += dt * 1.5;
-  if (Math.floor(S.clock / 1440) !== before) { S.dayCount++; S.seasonDay++; if (S.seasonDay > 3) { S.seasonDay = 1; S.season = (S.season + 1) % 4; } toast('🌅 새로운 하루가 밝았어요!', 3); }
+  if (CLOCK_PAUSED.has(state)) return;
+  advanceClock(dt * 1.5);
   if ((saveT -= dt) <= 0) { saveT = 5; persist(); } // 5초마다 저장
 }
 let saveT = 5;
 
 /* ---------- 그리기 ---------- */
 const LAMPS = objects.filter((o) => o.img && o.img.height === 34).map((o) => [o.x, o.y - 30]);
+OUTDOOR.lamps = LAMPS;
 function render() {
-  // 카메라: 플레이어를 따라가되 지도 밖은 안 보이게
-  camX = Math.round(clamp(player.x - VW / 2, 0, MW * T - VW));
-  camY = Math.round(clamp(player.y - 16 - VH / 2, 0, MH * T - VH));
-  ctx.fillStyle = PAL.sea; ctx.fillRect(0, 0, VW, VH);
-  ctx.drawImage(GROUND[Math.floor(elapsed * 1.6) % 2], camX, camY, VW, VH, 0, 0, VW, VH);
+  // 카메라: 플레이어를 그대로 따라가요 (화면 픽셀 단위라 부드러워요). 지도 밖은 안 보이게
+  const WW = SC.MW * T, WH = SC.MH * T;
+  // 방이 화면보다 작으면 가운데에 둬요
+  const cxw = WW <= VW ? (WW - VW) / 2 : clamp(player.x - VW / 2, 0, WW - VW), cyw = WH <= VH ? (WH - VH) / 2 : clamp(player.y - 16 - VH / 2, 0, WH - VH);
+  const ox = Math.round(cxw * SCALE), oy = Math.round(cyw * SCALE);
+  camX = ox / SCALE; camY = oy / SCALE;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = SC.bg; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(SCALE, 0, 0, SCALE, -ox, -oy); // 여기서부터는 지도 좌표 그대로 그려요
+  const gx = Math.max(0, Math.floor(camX) - 1), gy = Math.max(0, Math.floor(camY) - 1);
+  const gw = Math.min(WW - gx, Math.ceil(VW) + 3), gh = Math.min(WH - gy, Math.ceil(VH) + 3);
+  if (gw > 0 && gh > 0) ctx.drawImage(SC.ground[Math.floor(elapsed * 1.6) % 2], gx, gy, gw, gh, gx, gy, gw, gh);
   // 키 큰 물건 + 캐릭터를 발 위치 순서로
   const list = [];
-  for (const o of tallObjects) if (o.x > camX - 80 && o.x < camX + VW + 80 && o.y > camY - 10 && o.y < camY + VH + 90) list.push(o);
-  for (const n of npcs) list.push({ y: n.y, c: n });
+  for (const o of SC.tall) if (o.under) ctx.drawImage(o.img, Math.round(o.x - o.ax), Math.round(o.y - o.ay)); // 바닥에 깔린 것 먼저
+  for (const o of SC.tall) if (!o.under && o.x > camX - 80 && o.x < camX + VW + 80 && o.y > camY - 10 && o.y < camY + VH + 90) list.push(o);
+  for (const n of npcs) if (n.sc === SC) list.push({ y: n.y, c: n });
   if (state !== 'title') list.push({ y: player.y, me: true });
   for (const fn of drawHooks) fn(list);
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
-    if (it.me) drawCritter(ctx, Math.round(player.x - camX), Math.round(player.y - camY), look, player.dir, player.step, elapsed, S.equipped);
-    else if (it.c) drawCritter(ctx, Math.round(it.c.x - camX), Math.round(it.c.y - camY), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || {});
-    else if (it.draw) it.draw(ctx, camX, camY);
-    else if (it.anim) it.anim(ctx, it.x - camX, it.y - camY, elapsed);
-    else ctx.drawImage(it.img, Math.round(it.x - it.ax - camX), Math.round(it.y - it.ay - camY));
+    if (it.me) drawRider(ctx, q(player.x), q(player.y), look, player.dir, player.step, elapsed, S.equipped, riding);
+    else if (it.c) drawRider(ctx, q(it.c.x), q(it.c.y), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || (FRIEND_INFO[it.c.name] ? npcEq(it.c) : {}), false);
+    else if (it.draw) it.draw(ctx);
+    else if (it.anim) it.anim(ctx, it.x, it.y, elapsed);
+    else ctx.drawImage(it.img, Math.round(it.x - it.ax), Math.round(it.y - it.ay));
   }
   // 말 걸 수 있는 동물 친구 위에 말풍선 표시
   if (near && state === 'play') {
-    const n = npcs.find((n) => near.label.includes(n.name));
-    if (n) { const bx = Math.round(n.x - camX), by = Math.round(n.y - camY) - 44 + (Math.sin(elapsed * 5) > 0 ? 0 : -1); px(PAL.woodDark, bx - 5, by - 5, 11, 9); px('#fff6e6', bx - 4, by - 4, 9, 7); for (let i = -2; i <= 2; i += 2) px(PAL.woodDark, bx + i, by - 1, 1, 1); px(PAL.woodDark, bx - 1, by + 4, 3, 2); }
+    const n = near.npc;
+    if (n) { const bx = q(n.x), by = q(n.y) - 44 + (Math.sin(elapsed * 5) > 0 ? 0 : -1); px(PAL.woodDark, bx - 5, by - 5, 11, 9); px('#fff6e6', bx - 4, by - 4, 9, 7); for (let i = -2; i <= 2; i += 2) px(PAL.woodDark, bx + i, by - 1, 1, 1); px(PAL.woodDark, bx - 1, by + 4, 3, 2); }
   }
-  // 노을 · 밤
-  const night = nightAmount(), sunset = sunsetAmount();
-  if (sunset > 0) { ctx.fillStyle = `rgba(255,120,60,${0.18 * sunset})`; ctx.fillRect(0, 0, VW, VH); }
+  for (const fn of overlayHooks) fn(ctx); // 지도 좌표로 위에 그릴 것 (낚시찌 · 가구 고르기 테두리 등)
+  // 노을 · 밤 (화면 전체에, 집 안은 은은하게)
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const night = nightAmount() * (SC.outdoor ? 1 : 0.35), sunset = sunsetAmount() * (SC.outdoor ? 1 : 0.4);
+  if (sunset > 0) { ctx.fillStyle = `rgba(255,120,60,${0.18 * sunset})`; ctx.fillRect(0, 0, cv.width, cv.height); }
   if (night > 0) {
-    ctx.fillStyle = `rgba(20,24,70,${0.5 * night})`; ctx.fillRect(0, 0, VW, VH);
+    ctx.fillStyle = `rgba(20,24,70,${0.5 * night})`; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.globalCompositeOperation = 'lighter';
-    for (const [lx, ly] of LAMPS) {
-      const sx = lx - camX, sy = ly - camY; if (sx < -40 || sx > VW + 40 || sy < -40 || sy > VH + 40) continue;
-      const gr = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34); gr.addColorStop(0, `rgba(255,210,120,${0.55 * night})`); gr.addColorStop(1, 'rgba(255,210,120,0)');
-      ctx.fillStyle = gr; ctx.fillRect(sx - 34, sy - 34, 68, 68);
+    const R = 34 * SCALE;
+    for (const [lx, ly] of SC.lamps) {
+      const sx = (lx - camX) * SCALE, sy = (ly - camY) * SCALE; if (sx < -R || sx > cv.width + R || sy < -R || sy > cv.height + R) continue;
+      const gr = ctx.createRadialGradient(sx, sy, 2 * SCALE, sx, sy, R); gr.addColorStop(0, `rgba(255,210,120,${0.55 * night})`); gr.addColorStop(1, 'rgba(255,210,120,0)');
+      ctx.fillStyle = gr; ctx.fillRect(sx - R, sy - R, R * 2, R * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
   }
 }
 const drawHooks = []; // (list) → 그릴 것 추가 (온라인 친구 등)
+const overlayHooks = [];
+// 장면이 바뀔 때 화면이 잠깐 어두워져요
+const fadeDraw = () => { if (fadeA > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(30,18,10,${fadeA})`; ctx.fillRect(0, 0, cv.width, cv.height); } };
 
 /* ---------- 화면 위 글자 위치 (월드 → 화면 픽셀) ---------- */
 const toScreen = (x, y) => ({ x: (x - camX) * SCALE, y: (y - camY) * SCALE });
