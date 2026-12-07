@@ -4433,8 +4433,7 @@ addEventListener('keydown', wakeAudio); addEventListener('pointerdown', wakeAudi
 /* =========================================================
    🌐 온라인 친구와 같이 놀기
    - 친구가 지금 뭐 하는지 보여요 (자전거 · 낚시 · 회전목마 · 온천 …): 이름표 옆 그림 · 친구 목록
-   - 🙌 하이파이브: 친구마다 하루 한 번 둘 다 🪙2
-   - ✊✌️🖐️ 가위바위보: 이기면 🪙1 (하루 5번까지)
+   - ✊✌️🖐️ 가위바위보: 진 사람의 🪙1 이 이긴 사람에게 가요 (둘 다 코인이 있어야 해요)
    - 🚶 따라가기: 친구 뒤를 졸졸 따라 걸어요 (움직이면 멈춰요)
    ========================================================= */
 const ACT_ICON = { bike: '🚲', jump: '🚲', fish: '🎣', ride: '🎠', bath: '♨️', rest: '💤', mini: '🎮', photo: '📸', star: '🔭', fire: '🎆', follow: '🚶' };
@@ -4459,44 +4458,12 @@ const peerName = (id) => (ON.peers.get(id) || {}).name || '친구';
 /* ---------- 친구 메뉴에 들어가는 놀이 ---------- */
 function peerPlayItems(p) {
   return [
-    { label: '🙌 하이파이브', right: hi5Done(p.name) ? '오늘 했어요' : '둘 다 🪙2', act: () => { sendHi5(p); return false; } },
-    { label: '✊ 가위바위보', right: '이기면 🪙1', act: () => { setTimeout(() => openRpsPick(p), 0); return false; } },
+    { label: '✊ 가위바위보', right: '진 사람 🪙1 → 이긴 사람', act: () => { setTimeout(() => openRpsPick(p), 0); return false; } },
     { label: FOLLOW.id === p.id ? '🛑 그만 따라가기' : '🚶 따라가기', right: '움직이면 멈춰요', act: () => { if (FOLLOW.id === p.id) stopFollow(); else startFollow(p); return false; } },
   ];
 }
 
-/* ---------- 🙌 하이파이브 ---------- */
-const hi5Done = (name) => (save.get('hi5', {})[name] === playDay());
-let hi5Wait = null;
-function sendHi5(p) {
-  if (!ON.connected) { sfx.no(); toast('🌐 친구와 연결되어 있지 않아요'); return; }
-  if (hi5Wait) return;
-  hi5Wait = { id: p.id, timer: setTimeout(() => { hi5Wait = null; toast(`🙌 ${p.name}님이 대답이 없어요`, 2.5); }, 6000) };
-  netSend({ t: 'hi5', to: p.id });
-  say(player, '하이파이브! 🙌', 1.6);
-}
-function hi5Reward(name, peer) {
-  sfx.fanfare(); sparkle(player.x, player.y - 26);
-  if (peer && !peer.hidden) { say(peer, '짝! 🙌', 1.8); sparkle(peer.x, peer.y - 26); }
-  if (!hi5Done(name)) {
-    const h = save.get('hi5', {}); h[name] = playDay(); save.set('hi5', h);
-    S.coins += 2; persist(); addXP(2, '하이파이브');
-    toast(`🙌 ${name}님과 하이파이브! 🪙2 (오늘은 이 친구와 한 번만 받아요)`, 3);
-  } else toast(`🙌 ${name}님과 하이파이브!`, 2);
-  addLog('', `🙌 ${name}님과 하이파이브했어요`, true);
-}
-ONPLAY.hi5 = (m) => {
-  const p = ON.peers.get(m.from); if (!p) return;
-  netSend({ t: 'hi5res', to: m.from, ok: true });
-  setTimeout(() => { say(player, '짝! 🙌', 1.8); hi5Reward(p.name, p); }, 150);
-};
-ONPLAY.hi5res = (m) => {
-  if (!hi5Wait || hi5Wait.id !== m.from) return;
-  clearTimeout(hi5Wait.timer); hi5Wait = null;
-  const p = ON.peers.get(m.from); if (!p) return;
-  say(player, '짝! 🙌', 1.8); hi5Reward(p.name, p);
-};
-ONPLAY.gone = (m) => { if (hi5Wait && hi5Wait.id === m.from) { clearTimeout(hi5Wait.timer); hi5Wait = null; } if (rpsOut && rpsOut.to === m.from) endRpsOut(); toast('친구가 떠났어요', 2); };
+ONPLAY.gone = (m) => { if (rpsOut && rpsOut.to === m.from) endRpsOut(); toast('친구가 떠났어요', 2); };
 
 /* ---------- ✊✌️🖐️ 가위바위보 ---------- */
 const RPS = { r: ['✊', '바위'], s: ['✌️', '가위'], p: ['🖐️', '보'] };
@@ -4506,7 +4473,8 @@ const rpsChoices = (fn) => Object.entries(RPS).map(([c, [e, n]]) => ({ label: `$
 function openRpsPick(p) {
   if (!ON.connected) { sfx.no(); toast('🌐 친구와 연결되어 있지 않아요'); return; }
   if (rpsOut) { toast('✊ 친구 대답을 기다리는 중이에요'); return; }
-  openMenu({ title: `✊ ${escHtml(p.name)}님과 가위바위보`, desc: () => '먼저 낼 걸 골라요. 친구는 내 걸 모르고 골라요!', items: () => [...rpsChoices((c) => sendRps(p, c)), { label: '닫기', act: () => false }] });
+  if (S.coins < 1) { sfx.no(); toast('✊ 가위바위보는 🪙1 이 있어야 할 수 있어요'); return; }
+  openMenu({ title: `✊ ${escHtml(p.name)}님과 가위바위보`, desc: () => '지면 내 🪙1 이 친구에게, 이기면 친구의 🪙1 이 나에게 와요.<br>먼저 낼 걸 골라요. 친구는 내 걸 모르고 골라요!', items: () => [...rpsChoices((c) => sendRps(p, c)), { label: '닫기', act: () => false }] });
 }
 function sendRps(p, c) {
   const gid = rpsSeq++;
@@ -4520,10 +4488,8 @@ function rpsResult(mine, theirs, name, peer) {
   const w = rpsWin(mine, theirs);
   setTimeout(() => {
     if (w === 0) { sfx.select(); toast(`${RPS[mine][0]} vs ${RPS[theirs][0]} 비겼어요! 한 번 더?`, 2.6); return; }
-    if (w < 0) { sfx.no(); toast(`${RPS[mine][0]} vs ${RPS[theirs][0]} ${name}님이 이겼어요! 😆`, 2.6); return; }
-    const rw = save.get('rpsWins', { d: -1, n: 0 }); if (rw.d !== playDay()) { rw.d = playDay(); rw.n = 0; }
-    if (rw.n < 5) { rw.n++; save.set('rpsWins', rw); S.coins += 1; persist(); sfx.coin(); toast(`${RPS[mine][0]} vs ${RPS[theirs][0]} 내가 이겼어요! 🪙1 (오늘 ${rw.n}/5)`, 2.8); }
-    else { sfx.ok(); toast(`${RPS[mine][0]} vs ${RPS[theirs][0]} 내가 이겼어요! 🎉`, 2.6); }
+    if (w < 0) { S.coins = Math.max(0, S.coins - 1); persist(); sfx.no(); toast(`${RPS[mine][0]} vs ${RPS[theirs][0]} ${name}님이 이겼어요! 😆 🪙1 을 줬어요`, 2.8); return; }
+    S.coins += 1; persist(); sfx.coin(); toast(`${RPS[mine][0]} vs ${RPS[theirs][0]} 내가 이겼어요! ${name}님의 🪙1 을 받았어요`, 2.8);
     sparkle(player.x, player.y - 26);
   }, 700);
   addLog('', `✊ ${name}님과 가위바위보: ${RPS[mine][0]} vs ${RPS[theirs][0]}`, true);
@@ -4533,25 +4499,28 @@ ONPLAY.rps = (m) => {
   if (m.step === 'ask') {
     if (!p) return;
     if (state !== 'play' || rpsIn) { netSend({ t: 'rps', to: m.from, gid: m.gid, step: 'no' }); return; }
+    if (S.coins < 1) { netSend({ t: 'rps', to: m.from, gid: m.gid, step: 'poor' }); toast(`✊ ${p.name}님이 가위바위보를 신청했는데 코인이 없어서 못 했어요`, 3); return; }
     rpsIn = { gid: m.gid, from: m.from };
     sfx.ding();
     openMenu({
-      title: `✊ ${escHtml(p.name)}님이 가위바위보 하재요!`, desc: () => '낼 걸 골라 주세요.',
-      items: () => [...rpsChoices((c) => { rpsIn.c = c; netSend({ t: 'rps', to: m.from, gid: m.gid, step: 'pick', c }); say(player, '골랐어! 🤫', 1.5); }), { label: '다음에 할래요', act: () => { netSend({ t: 'rps', to: m.from, gid: m.gid, step: 'no' }); return false; } }],
+      title: `✊ ${escHtml(p.name)}님이 가위바위보 하재요!`, desc: () => '진 사람의 🪙1 이 이긴 사람에게 가요. 낼 걸 골라 주세요.',
+      items: () => [...rpsChoices((c) => { if (S.coins < 1) { netSend({ t: 'rps', to: m.from, gid: m.gid, step: 'poor' }); rpsIn = null; toast('✊ 코인이 없어서 가위바위보를 못 해요'); return; } rpsIn.c = c; netSend({ t: 'rps', to: m.from, gid: m.gid, step: 'pick', c }); say(player, '골랐어! 🤫', 1.5); }), { label: '다음에 할래요', act: () => { netSend({ t: 'rps', to: m.from, gid: m.gid, step: 'no' }); return false; } }],
       onClose: () => { if (rpsIn && !rpsIn.c) { netSend({ t: 'rps', to: m.from, gid: m.gid, step: 'no' }); rpsIn = null; } },
     });
     setTimeout(() => { if (rpsIn && rpsIn.gid === m.gid) rpsIn = null; }, 25000);
   } else if (m.step === 'pick') { // 내가 신청한 판: 친구가 골랐어요 → 내 것을 알려 주고 결과
     if (!rpsOut || rpsOut.gid !== m.gid || rpsOut.to !== m.from || !RPS[m.c]) return;
     const mine = rpsOut.c; endRpsOut();
+    if (S.coins < 1) { netSend({ t: 'rps', to: m.from, gid: m.gid, step: 'no' }); toast('✊ 코인이 없어서 가위바위보를 그만뒀어요'); return; }
     netSend({ t: 'rps', to: m.from, gid: m.gid, step: 'res', c: mine });
     rpsResult(mine, m.c, peerName(m.from), p);
   } else if (m.step === 'res') { // 친구가 신청한 판의 결과
     if (!rpsIn || rpsIn.gid !== m.gid || rpsIn.from !== m.from || !rpsIn.c || !RPS[m.c]) return;
     const mine = rpsIn.c; rpsIn = null;
     rpsResult(mine, m.c, peerName(m.from), p);
-  } else if (m.step === 'no') {
-    if (rpsOut && rpsOut.gid === m.gid && rpsOut.to === m.from) { endRpsOut(); sfx.no(); toast(`✊ ${peerName(m.from)}님은 지금 바빠요. 다음에 해요!`, 2.5); }
+  } else if (m.step === 'no' || m.step === 'poor') {
+    if (rpsOut && rpsOut.gid === m.gid && rpsOut.to === m.from) { endRpsOut(); sfx.no(); toast(m.step === 'poor' ? `✊ ${peerName(m.from)}님은 코인이 없어서 못 한대요` : `✊ ${peerName(m.from)}님은 지금 바빠요. 다음에 해요!`, 2.5); }
+    else if (rpsIn && rpsIn.gid === m.gid && rpsIn.from === m.from) { rpsIn = null; toast(`✊ ${peerName(m.from)}님이 가위바위보를 그만뒀어요`, 2.5); }
   }
 };
 
