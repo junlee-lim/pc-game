@@ -27,6 +27,7 @@ const peerName = (id) => (ON.peers.get(id) || {}).name || '친구';
 function peerPlayItems(p) {
   return [
     { label: '✊ 가위바위보', right: '진 사람 🪙1 → 이긴 사람', act: () => { setTimeout(() => openRpsPick(p), 0); return false; } },
+    ...(typeof coopItems === 'function' ? coopItems(p) : []),
     { label: FOLLOW.id === p.id ? '🛑 그만 따라가기' : '🚶 따라가기', right: '움직이면 멈춰요', act: () => { if (FOLLOW.id === p.id) stopFollow(); else startFollow(p); return false; } },
   ];
 }
@@ -121,5 +122,6 @@ overlayHooks.push((g) => {
 });
 function updateOnPlay(dt) {
   updateFollow(dt);
+  if (typeof updateCoop === 'function') updateCoop(dt);
   for (let i = SPARKS.length - 1; i >= 0; i--) { const s = SPARKS[i]; s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 60 * dt; if (s.t <= 0) SPARKS.splice(i, 1); }
 }

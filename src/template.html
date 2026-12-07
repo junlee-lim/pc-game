@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#2b1a10" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="포근마을" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <title>포근마을</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <style>
@@ -34,6 +39,11 @@
     #clock .xpbar i { display: block; height: 100%; background: #f0c040; }
     #clock .xppop { display: block; font-size: 12px; color: var(--green); min-height: 0; }
     #bar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 13px; }
+    #bar .bartog { width: 34px; height: 56px; padding: 0; border: 3px solid #a0612e; background: var(--paper-2); font: 18px 'Galmuri11', monospace; color: var(--wood-dark); cursor: pointer; display: grid; place-items: center; line-height: 1; }
+    #bar .bartog b { font-size: 11px; }
+    #bar .bartog:hover { background: #ffe9a8; }
+    #bar.folded { padding: 6px; }
+    #bar.folded .bartog { width: 52px; height: 44px; display: flex; gap: 4px; justify-content: center; align-items: center; }
     .slot { width: 50px; height: 50px; background: var(--paper-2); border: 3px solid #a0612e; display: grid; place-items: center; font-size: 24px; position: relative; }
     .slot.sel { outline: 4px solid var(--pink); outline-offset: -2px; background: #ffe9a8; }
     .slot small { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-weight: bold; }
@@ -147,6 +157,14 @@
     body.touch.photo-mode #touchPad { visibility: visible !important; }
     body.touch.photo-mode #touchPad .trow { display: none; }
     body.touch.photo-mode #touchPad, body.touch.photo-mode #joy, body.touch.photo-mode #tbtns { visibility: visible !important; }
+    body.touch #bar, body.touch #menu, body.touch #talk, body.touch #prompt { touch-action: manipulation; }
+    #coopHud { left: 50%; top: 64px; transform: translateX(-50%); padding: 8px 18px; font-size: 15px; white-space: nowrap; z-index: 5; }
+    #coopHud b { color: var(--pink); }
+    body.touch #coopHud { top: 52px; font-size: 12px; padding: 6px 12px; }
+    body.fc #toast { top: 112px; }
+    body.touch.fc #toast { top: 92px; }
+    #tclose { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; height: 48px; padding: 0 26px; border-radius: 12px; font-size: 17px; }
+    #tclose.hidden { display: none; }
     body.touch #help { top: 60px; left: 8px; font-size: 12px; line-height: 1.7; padding: 10px 14px; max-width: min(520px, 70vw); z-index: 30; }
     body.touch #onlineBadge { pointer-events: auto; cursor: pointer; }
     body.touch #clock { right: calc(8px + env(safe-area-inset-right)); top: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.55; min-width: 0; }
@@ -154,6 +172,8 @@
     body.touch #clock .xpbar { width: 56px; height: 8px; }
     body.touch #minimap { right: calc(8px + env(safe-area-inset-right)); width: 120px; border-width: 3px; }
     body.touch #bar { bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px; gap: 3px; }
+    body.touch #bar .bartog { width: 28px; height: 40px; font-size: 15px; }
+    body.touch #bar.folded .bartog { width: 46px; height: 36px; }
     body.touch .slot { width: 36px; height: 36px; font-size: 18px; border-width: 2px; }
     body.touch .slot i { font-size: 8px; }
     body.touch .slot small { font-size: 9px; }
@@ -197,6 +217,8 @@
     #title { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(43, 26, 16, .35); }
     #title .box { padding: 34px 48px 30px; text-align: center; }
     #title h1 { margin: 0 0 6px; font-size: 54px; color: #d9455f; text-shadow: 3px 3px 0 #fff3d6, 6px 6px 0 var(--wood-dark); letter-spacing: 4px; }
+    #title .net { margin-top: 14px; padding-top: 10px; border-top: 2px dashed var(--wood-light); font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+    #title .net b { color: var(--green); }
     #title .sub { font-size: 16px; color: var(--ink-soft); margin-bottom: 22px; }
     #title .start { font-size: 18px; animation: blink 1.2s steps(2) infinite; }
     #title .small { margin-top: 18px; font-size: 12px; color: var(--ink-soft); }
@@ -223,6 +245,7 @@
       <div class="sub">작은 도트 마을에서 보내는 느긋한 하루 🌼</div>
       <div class="start"><kbd>Enter</kbd> 를 눌러 시작하기</div>
       <div class="small">키보드로 즐기는 게임이에요</div>
+      <div class="net hidden" id="titleNet"></div>
     </div>
   </div>
   <script>

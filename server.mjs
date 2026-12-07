@@ -1,5 +1,5 @@
 // 🌐 포근마을 온라인 서버
-// - 게임 화면(index.html, 글꼴)을 보여 주고
+// - 게임 화면(index.html, 글꼴, 앱 아이콘)을 보여 주고
 // - /ws 웹소켓으로 같은 서버에 접속한 친구들의 위치·옷차림·채팅을 서로 전해 줘요.
 // 사용법: npm install && npm start  (기본 포트 8080, 환경변수 PORT 로 바꿀 수 있어요)
 import { createServer } from 'node:http';
@@ -13,6 +13,12 @@ const FILES = {
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/fonts/Galmuri11.woff2': ['fonts/Galmuri11.woff2', 'font/woff2'],
   '/fonts/Galmuri11-Bold.woff2': ['fonts/Galmuri11-Bold.woff2', 'font/woff2'],
+  // 📲 홈 화면에 추가 (앱처럼 쓰기)
+  '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
+  '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
+  '/icon-192.png': ['icon-192.png', 'image/png'],
+  '/icon-512.png': ['icon-512.png', 'image/png'],
+  '/apple-touch-icon.png': ['icon-180.png', 'image/png'],
 };
 // 예전 주소(옛 3D 버전 · 도트 버전 미리보기)는 첫 화면으로 보내요
 const REDIRECTS = { '/pixel': '/', '/pixel/': '/', '/pixel/index.html': '/', '/classic': '/', '/classic/': '/', '/classic/index.html': '/' };
@@ -57,6 +63,18 @@ const cleanState = (m) => ({
   mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look),
   act: ACTS.includes(m.act) ? m.act : '', // 지금 하는 놀이 (자전거 · 낚시 · 온천 …)
 });
+// 함께 아르바이트 화면 (신청한 사람 → 받은 사람)
+const COOP_STEPS = ['ask', 'ok', 'no', 'nojob', 'start', 'key', 'snap', 'end', 'quit', 'pt', 'fin'];
+const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(num(v, 1e6))));
+const cleanSnap = (s) => {
+  if (!s || typeof s !== 'object') return null;
+  const line = (l) => (Array.isArray(l) ? l.slice(0, 3).map((c) => ({
+    i: int(c && c.i, 0, 1e6), w: Array.isArray(c && c.w) ? c.w.slice(0, 3).map((k) => int(k, 0, 3)) : [0],
+    g: int(c && c.g, 0, 3), p: Math.max(0, Math.min(1, num(c && c.p, 1))), v: !!(c && c.v), f: int(c && c.f, 0, 5),
+  })) : []);
+  return { t: Math.max(0, Math.min(120, num(s.t, 200))), sv: int(s.sv, 0, 999), wg: int(s.wg, 0, 9999), tp: int(s.tp, 0, 999), an: int(s.an, 0, 9),
+    m: Array.isArray(s.m) ? [str(s.m[0], 50), str(s.m[1], 50)] : ['', ''], q: Array.isArray(s.q) ? [line(s.q[0]), line(s.q[1])] : [[], []] };
+};
 // 선물 · 집 방문: 한 사람에게만 전하는 메시지 (값은 받는 쪽 게임이 한 번 더 검사해요)
 const id20 = (v) => { const s = str(v, 20); return /^[a-z0-9_]+$/i.test(s) ? s : ''; };
 const cleanHouse = (h) => {
@@ -78,6 +96,8 @@ const DIRECT = {
   whisper: (m) => ({ text: str(m.text, 60) }),
   visitres: (m) => ({ ok: !!m.ok, why: str(m.why, 40), house: m.ok ? cleanHouse(m.house) : null }),
   // ✊ 가위바위보
+  // 🤝 함께 하는 미니게임 (함께 아르바이트 · 낚시 대회)
+  coop: (m) => ({ gid: Math.round(num(m.gid, 1e9)), g: m.g === 'fish' ? 'fish' : 'job', step: COOP_STEPS.includes(m.step) ? m.step : 'no', d: Math.round(num(m.d, 9999)), s: m.step === 'snap' || m.step === 'end' ? cleanSnap(m.s) : undefined }),
   rps: (m) => ({ gid: Math.round(num(m.gid, 1e9)), step: ['ask', 'pick', 'res', 'no', 'poor'].includes(m.step) ? m.step : 'no', c: ['r', 'p', 's'].includes(m.c) ? m.c : '' }),
 };
 const pub = (p) => ({ id: p.id, name: p.name, ...p.st });
@@ -123,17 +143,18 @@ wss.on('connection', (ws) => {
       me.lastChat = now;
       broadcast({ t: 'emo', id: me.id, e }, ws);
     } else if (DIRECT[m.t]) {
-      // 1초에 6번까지
-      me.direct = (me.direct || []).filter((t) => now - t < 1000);
-      if (me.direct.length >= 6) return;
-      me.direct.push(now);
+      // 1초에 6번까지 (함께 아르바이트 화면은 초당 8번 보내서 따로 16번까지)
+      const bucket = m.t === 'coop' ? 'coopT' : 'direct', lim = m.t === 'coop' ? 16 : 6;
+      me[bucket] = (me[bucket] || []).filter((t) => now - t < 1000);
+      if (me[bucket].length >= lim) return;
+      me[bucket].push(now);
       const target = [...players.entries()].find(([, p]) => p.id === m.to);
       if (!target) {
         // 받을 사람이 없으면 바로 실패로 알려 줘요
         if (m.t === 'gift') send(ws, { t: 'giftres', from: m.to, gid: DIRECT.gift(m).gid, ok: false, why: 'gone' });
         if (m.t === 'visit') send(ws, { t: 'visitres', from: m.to, ok: false, why: 'gone' });
         if (m.t === 'whisper') send(ws, { t: 'whisperfail', from: m.to });
-        if (m.t === 'rps') send(ws, { t: 'gone', from: m.to });
+        if (m.t === 'rps' || m.t === 'coop') send(ws, { t: 'gone', from: m.to });
         return;
       }
       const out = DIRECT[m.t](m);

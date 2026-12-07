@@ -1,0 +1,16 @@
+{
+  "name": "포근마을",
+  "short_name": "포근마을",
+  "description": "친구와 함께 노는 작고 포근한 도트 마을",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2b1a10",
+  "theme_color": "#2b1a10",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
