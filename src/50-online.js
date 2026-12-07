@@ -40,7 +40,7 @@ function setChatHidden(h) { chatHidden = h; save.set('chatHidden', h); if (!h) u
 function peerPlace(p) {
   if (p.hid) return '처음 화면';
   if (String(p.isl).startsWith('px:')) { const id = p.isl.slice(3), d = ISL_DEFS[id]; const where = d ? `${d.emoji} ${d.name}` : '🌼 포근섬'; return p.room ? `🏠 집 안 (${where})` : where; }
-  return '🧊 3D 마을';
+  return '🌼 포근마을';
 }
 const lookDot = (l) => `<i class="dot" style="background:${css((l && l.color) ?? 0xfff1df)}"></i>`;
 let lastFriendsHtml = '';

@@ -5,118 +5,157 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>포근마을</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <style>
+    @font-face { font-family: 'Galmuri11'; src: url('fonts/Galmuri11.woff2') format('woff2'); }
+    @font-face { font-family: 'Galmuri11'; font-weight: bold; src: url('fonts/Galmuri11-Bold.woff2') format('woff2'); }
+    :root {
+      --wood-dark: #5b2e14; --wood: #b5652b; --wood-light: #e09a4f;
+      --paper: #f8dfae; --paper-2: #f3cf8e; --ink: #4a2a14; --ink-soft: #8a5a33; --pink: #d9455f; --green: #3f8a35;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a10; font-family: 'Galmuri11', monospace; color: var(--ink); -webkit-font-smoothing: none; user-select: none; }
+    #game { position: fixed; left: 0; top: 0; image-rendering: pixelated; }
+    .hidden { display: none !important; }
+    .panel {
+      position: fixed; background: var(--paper); border: 4px solid var(--wood-dark);
+      box-shadow: inset 0 0 0 4px var(--wood), inset 0 0 0 7px var(--wood-light), inset 0 0 0 9px var(--paper-2), 0 6px 0 rgba(40, 20, 8, 0.45);
+    }
+    kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; text-align: center; background: #fff4d8; border: 2px solid var(--wood-dark); border-bottom-width: 4px; font-family: inherit; font-size: .92em; color: var(--ink); }
+    b { font-weight: bold; }
+
+    /* HUD */
+    #clock { right: 16px; top: 16px; padding: 16px 22px; font-size: 15px; line-height: 1.75; min-width: 220px; }
+    #clock .day { font-size: 17px; font-weight: bold; }
+    #clock .coin { color: var(--wood); font-weight: bold; }
+    #clock .lv { color: var(--green); font-weight: bold; }
+    #clock .xpbar { display: inline-block; width: 110px; height: 10px; margin-left: 6px; vertical-align: -1px; background: #6b3a1c; border: 2px solid var(--wood-dark); }
+    #clock .xpbar i { display: block; height: 100%; background: #f0c040; }
+    #clock .xppop { display: block; font-size: 12px; color: var(--green); min-height: 0; }
+    #bar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 13px; }
+    .slot { width: 50px; height: 50px; background: var(--paper-2); border: 3px solid #a0612e; display: grid; place-items: center; font-size: 24px; position: relative; }
+    .slot.sel { outline: 4px solid var(--pink); outline-offset: -2px; background: #ffe9a8; }
+    .slot small { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-weight: bold; }
+    .slot i { position: absolute; left: 3px; top: 1px; font-size: 10px; font-style: normal; color: var(--ink-soft); }
+    #place { left: 50%; top: 18px; transform: translateX(-50%); padding: 10px 26px; font-size: 18px; font-weight: bold; transition: opacity .6s; }
+    #prompt { left: 50%; bottom: 100px; transform: translateX(-50%); padding: 10px 20px; font-size: 15px; white-space: nowrap; }
+    #toast { left: 50%; top: 80px; transform: translateX(-50%); padding: 12px 22px; font-size: 15px; white-space: nowrap; opacity: 0; transition: opacity .3s; pointer-events: none; }
+    #toast.show { opacity: 1; }
+    #help { left: 16px; top: 16px; padding: 12px 18px; font-size: 13px; line-height: 1.85; }
+    #help .x { color: var(--ink-soft); }
+    #helpDot { position: fixed; left: 16px; top: 16px; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 4px solid var(--wood-dark); background: var(--paper); box-shadow: inset 0 0 0 3px var(--wood-light), 0 4px 0 rgba(40, 20, 8, 0.45); color: var(--wood-dark); font: bold 18px 'Galmuri11', monospace; cursor: pointer; }
+    #helpDot:hover { background: #ffe9a8; }
+    /* 📸 사진 모드: 그림만 남기고 다 숨겨요 */
+    body.photo-mode > *:not(#game):not(#photoHint):not(#photoFlash) { visibility: hidden !important; }
+    #photoHint { left: 50%; top: 14px; transform: translateX(-50%); padding: 8px 16px; font-size: 13px; white-space: nowrap; opacity: .9; }
+    #photoFlash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 50; }
+    #photoFlash.go { animation: flash .45s ease-out; }
+    @keyframes flash { from { opacity: .85; } to { opacity: 0; } }
+    /* 💾 저장 코드 */
+    #savebox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 94vw); padding: 22px 24px 16px; }
+    #savebox h2 { margin: 0 0 6px; font-size: 19px; color: var(--wood-dark); }
+    #savebox .desc { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+    #savebox textarea { width: 100%; height: 110px; box-sizing: border-box; padding: 8px; resize: none; font: 12px/1.4 monospace; color: var(--ink); background: #fff8e8; border: 3px solid var(--wood-dark); outline: none; word-break: break-all; }
+    #savebox .foot { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+    #savebox .ok { color: #2f7a2e; } #savebox .err { color: #c0392b; }
+
+    /* 대화창 */
+    #talk { left: 50%; bottom: 100px; transform: translateX(-50%); width: min(780px, 94vw); padding: 22px 28px 22px; font-size: 17px; line-height: 1.65; }
+    #talk .who { display: inline-block; margin-bottom: 8px; padding: 2px 12px; background: var(--wood); color: #fff3d6; font-weight: bold; border: 3px solid var(--wood-dark); }
+    #talk .hearts { margin-left: 8px; font-size: 13px; }
+    #talk .next { position: absolute; right: 22px; bottom: 12px; font-size: 13px; animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* 메뉴 */
+    #menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, 94vw); max-height: 86vh; overflow: auto; padding: 24px 26px 18px; }
+    #menu.side { left: auto; right: 24px; transform: translateY(-50%); }
+    #menu h2 { margin: 0 0 6px; font-size: 19px; color: var(--wood-dark); }
+    #menu .desc { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+    #menu ul { list-style: none; margin: 0; padding: 0; }
+    #menu li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; font-size: 15px; }
+    #menu li.sel { background: #ffe9a8; outline: 3px solid var(--wood); outline-offset: -3px; }
+    #menu li.dim { opacity: .5; }
+    #menu li .right { color: var(--ink-soft); white-space: nowrap; }
+    #menu .foot { margin-top: 10px; font-size: 12px; color: var(--ink-soft); text-align: right; }
+
+    /* 미니게임 */
+    #mini { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 22px 16px; text-align: center; }
+    #mini h2 { margin: 0 0 10px; font-size: 18px; color: var(--wood-dark); }
+    #mini canvas { display: block; width: min(640px, 86vw); border: 4px solid var(--wood-dark); image-rendering: pixelated; }
+    #miniInfo { margin-top: 10px; font-size: 13px; }
+    /* 낚시 막대 */
+    #reel { left: 50%; bottom: 150px; transform: translateX(-50%); width: min(420px, 90vw); padding: 14px 18px; text-align: center; font-size: 14px; }
+    .reel-track { position: relative; height: 22px; margin-top: 10px; background: #6b3a1c; border: 3px solid var(--wood-dark); }
+    .reel-zone { position: absolute; top: 0; bottom: 0; background: #5fbf4a; }
+    .reel-mark { position: absolute; top: -6px; width: 4px; height: 28px; margin-left: -2px; background: #ffffff; border: 1px solid var(--wood-dark); }
+    /* 지도 */
+    #minimap { position: fixed; right: 16px; top: 168px; border: 4px solid var(--wood-dark); box-shadow: 0 0 0 3px var(--wood), 0 6px 0 3px rgba(40,20,8,.45); image-rendering: pixelated; cursor: zoom-in; }
+    #bigmap { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 18px 20px 14px; text-align: center; }
+    #bigmap h2 { margin: 0 0 8px; font-size: 18px; color: var(--wood-dark); }
+    #bigmap canvas { display: block; border: 4px solid var(--wood-dark); image-rendering: pixelated; }
+    #bigmap .foot { margin-top: 8px; font-size: 12px; color: var(--ink-soft); }
+    /* 머리 위 글자 (이름표 · 말풍선) */
+    #labels { position: fixed; inset: 0; pointer-events: none; }
+    .name-tag { position: absolute; transform: translate(-50%, -100%); padding: 1px 7px; font-size: 12px; color: #fff; background: var(--pink); border: 2px solid #7a1f30; white-space: nowrap; }
+    .bubble { position: absolute; transform: translate(-50%, -100%); padding: 6px 12px; font-size: 14px; background: #fff; border: 3px solid var(--wood-dark); white-space: nowrap; }
+    .bubble .who { color: var(--pink); margin-right: 6px; }
+
+    /* 온라인 */
+    #onlineBadge { right: 16px; bottom: 16px; padding: 8px 14px; font-size: 13px; white-space: nowrap; pointer-events: none; }
+    #onlineBadge.clickable { pointer-events: auto; cursor: pointer; }
+    #onlineBadge b, #onlineBadge .new { color: var(--pink); }
+    #chatInput { left: 50%; bottom: 100px; transform: translateX(-50%); width: min(560px, 92vw); padding: 12px 18px; font: inherit; font-size: 15px; color: var(--ink); outline: none; }
+    #chatInput.whisper { border-color: #6a3db8; }
+    #whisperTag { position: fixed; left: 50%; bottom: 160px; transform: translateX(-50%); padding: 3px 12px; font-size: 13px; color: #fff; background: #8a5cd6; border: 2px solid #4a2a8a; white-space: nowrap; pointer-events: none; }
+    #chatLog { right: 16px; bottom: 58px; width: min(380px, 92vw); display: flex; flex-direction: column; padding: 12px 16px 12px; font-size: 13px; line-height: 1.6; }
+    #chatLog .cl-head { display: flex; align-items: center; justify-content: space-between; color: var(--ink-soft); }
+    #chatLog .cl-x { width: 24px; height: 24px; padding: 0; border: 2px solid var(--wood-dark); background: var(--wood); color: #fff3d6; font: inherit; cursor: pointer; }
+    #chatLog .cl-friends { display: flex; flex-wrap: wrap; gap: 4px 6px; max-height: 56px; overflow-y: auto; padding: 4px 0 6px; margin-bottom: 4px; border-bottom: 2px dashed #d9b27a; }
+    #chatLog .fr { padding: 0 6px; font-size: 12px; background: #fff4d8; border: 2px solid var(--wood); white-space: nowrap; }
+    #chatLog .fr small { color: var(--ink-soft); font-size: 11px; }
+    #chatLog .fr.none { background: none; border: none; color: var(--ink-soft); padding: 0; }
+    #chatLog .dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border: 2px solid var(--wood-dark); }
+    #chatLog .cl-msgs { max-height: 150px; overflow: hidden; }
+    #chatLog .cl-msgs > div { overflow-wrap: anywhere; }
+    #chatLog.open { bottom: 160px; }
+    #chatLog.open .cl-msgs { max-height: 40vh; overflow-y: auto; }
+    #chatLog .t { color: var(--ink-soft); font-size: 11px; margin-right: 6px; }
+    #chatLog b { color: var(--pink); }
+    #chatLog b.me { color: var(--green); }
+    #chatLog .sys { color: var(--ink-soft); }
+    #chatLog .wh, #chatLog .wh b { color: #6a3db8; }
+    #chatLog [data-pid] { cursor: pointer; }
+    #chatLog .fr[data-pid]:hover { background: #efe4ff; }
+
+    /* 시작 화면 */
+    #title { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(43, 26, 16, .35); }
+    #title .box { padding: 34px 48px 30px; text-align: center; }
+    #title h1 { margin: 0 0 6px; font-size: 54px; color: #d9455f; text-shadow: 3px 3px 0 #fff3d6, 6px 6px 0 var(--wood-dark); letter-spacing: 4px; }
+    #title .sub { font-size: 16px; color: var(--ink-soft); margin-bottom: 22px; }
+    #title .start { font-size: 18px; animation: blink 1.2s steps(2) infinite; }
+    #title .small { margin-top: 18px; font-size: 12px; color: var(--ink-soft); }
+    #title a { color: var(--wood); }
+  </style>
 </head>
 <body>
   <canvas id="game"></canvas>
-
   <div id="labels"></div>
-  <div id="bubbles"></div>
-  <div id="nap"><div class="msg">쿨쿨… 아무 키나 누르면 일어나요</div></div>
-
-  <div id="hud" class="hidden">
-    <div class="card stats">
-      <div class="row lv-row"><span class="ico">⭐</span><b id="lvText">Lv.1</b><div class="bar xp"><i id="xpBar"></i></div><span id="xpGain"></span></div>
-      <div class="row"><span class="ico">🪙</span><b id="coins">0</b><span class="tok-name">코인</span>
-        <span class="ico tok-gap" id="tokenIco">🐚</span><b id="tokenCount">0</b><span class="tok-name" id="tokenName">조개껍데기</span></div>
-      <div class="row"><span class="ico">🍙</span><div class="bar"><i id="fullBar"></i></div></div>
-      <div class="row"><span class="ico">⚡</span><div class="bar"><i id="energyBar"></i></div></div>
-      <div class="row"><span class="ico" id="todIco">☀️</span><span id="todText">맑은 낮</span></div>
-      <div class="row small" id="dailyLine"></div>
-      <div class="row small hidden" id="rentLine"></div>
-      <div class="row small hidden" id="bikeLine"></div>
-      <div class="row small hidden" id="questLine"></div>
-      <div class="row small hidden" id="bagLine"></div>
-    </div>
-    <canvas id="minimap" width="340" height="340"></canvas>
-    <div id="keys" class="card">
-      <button id="keysToggle" type="button" title="조작법 접기">–</button>
-      <div class="keys-body">
-      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 방향키 이동 &nbsp; <kbd>Shift</kbd> 달리기<br />
-      <kbd>Q</kbd><kbd>R</kbd> 카메라 회전 &nbsp; <kbd>C</kbd> 시점 초기화<br />
-      <kbd>E</kbd> 상호작용 &nbsp; <kbd>Space</kbd> 점프 &nbsp; <kbd>B</kbd> 자전거 &nbsp; <kbd>G</kbd> 도감 &nbsp; <kbd>K</kbd> 친구 &nbsp; <kbd>N</kbd> 지도 &nbsp; <kbd>P</kbd> 사진<br />
-      <kbd>Esc</kbd> 메뉴·저장 &nbsp; <kbd>H</kbd> 도움말 &nbsp; <kbd>M</kbd> 소리 &nbsp; <kbd>T</kbd> 채팅
-      </div>
-    </div>
-  </div>
-
-  <div id="prompt" class="card hidden"><kbd>E</kbd> <span></span></div>
-  <div id="toast" class="card"></div>
-  <div id="menu" class="card hidden"></div>
-  <div id="scene-msg" class="hidden"></div>
-  <div id="reel" class="card hidden">
-    <div class="reel-title">🎣 영차영차! 초록 칸에서 <kbd>Space</kbd></div>
-    <div class="reel-track"><div class="reel-zone"></div><div class="reel-mark"></div></div>
-  </div>
-  <div id="mini" class="card hidden">
-    <h2 id="miniTitle"></h2>
-    <canvas id="miniCanvas" width="640" height="400"></canvas>
-    <div id="miniInfo"></div>
-  </div>
-  <div id="savebox" class="card hidden">
-    <h2 id="saveTitle"></h2>
-    <p class="desc" id="saveDesc"></p>
-    <textarea id="saveText" spellcheck="false" autocomplete="off"></textarea>
-    <div class="foot" id="saveFoot"></div>
-  </div>
-  <div id="bigmap" class="card hidden">
-    <h2 id="bigmapTitle"></h2>
-    <div class="bm-wrap">
-      <button class="bm-arrow" data-dir="L" aria-label="이전 섬">◀</button>
-      <canvas id="bigmapCanvas" width="760" height="760"></canvas>
-      <button class="bm-arrow" data-dir="R" aria-label="다음 섬">▶</button>
-    </div>
-    <div class="foot"><kbd>←</kbd><kbd>→</kbd> 다른 섬 지도 · <kbd>N</kbd> / <kbd>Esc</kbd> / 클릭 닫기</div>
-  </div>
-  <div id="photoHint" class="hidden">📸 사진 모드 · <kbd>←</kbd><kbd>→</kbd> 돌리기 · <kbd>↑</kbd><kbd>↓</kbd> 높이 · <kbd>Q</kbd>/<kbd>R</kbd> 멀리·가까이 · <kbd>Space</kbd> 찰칵! · <kbd>Esc</kbd> 나가기</div>
-  <div id="photoFlash"></div>
-  <div id="fade"></div>
-
-  <div id="help" class="card hidden">
-    <h2>🌼 포근마을 안내</h2>
-    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 방향키 — 걷기</div>
-    <div><kbd>Shift</kbd> — 달리기</div>
-    <div><kbd>Q</kbd> / <kbd>R</kbd> — 카메라 왼쪽·오른쪽으로 돌리기 &nbsp; <kbd>C</kbd> — 시점 초기화</div>
-    <div><kbd>E</kbd> / <kbd>Enter</kbd> — 말 걸기 · 이용하기</div>
-    <div><kbd>Space</kbd> — 폴짝 점프 (낚시·미니게임·메뉴 안에서는 선택/당기기)</div>
-    <div><kbd>Esc</kbd> — 닫기 · 그만두기 · (걷는 중엔) 메뉴 열기</div>
-    <div><kbd>B</kbd> — 자전거 타기/내리기 (대여소에서 빌린 뒤) &nbsp; <kbd>G</kbd> — 곤충·물고기 도감</div>
-    <div><kbd>F</kbd> — 내 집 안에서 가구 배치하기 &nbsp; <kbd>K</kbd> — 친구 수첩</div>
-    <div><kbd>N</kbd> 또는 오른쪽 위 지도 클릭 — 큰 지도 보기 &nbsp; <kbd>P</kbd> — 사진 모드</div>
-    <div><kbd>M</kbd> — 소리 켜기/끄기 &nbsp; <kbd>H</kbd> — 이 창 열기/닫기</div>
-    <div><kbd>T</kbd> — 🌐 온라인 채팅 (채팅창에서 친구 이름을 누르면 🤫 귓속말 · ✕ 로 숨기기 · T 로 다시 보기) · 채팅창에 <code>/이름 새이름</code> 으로 이름 바꾸기</div>
-    <div>🌐 온라인 친구 가까이에서 <kbd>E</kbd> — 🎁 선물하기 · 🏠 친구 집에 놀러 가기 (지도에도 친구가 보여요)</div>
-    <div class="tip">
-      🎆 북쪽 호숫가에서 밤하늘 불꽃축제를, 🍢 동쪽 먹자골목에서 길거리 음식을,<br />
-      😴 서쪽 언덕 해먹에서 낮잠을, 🛍️ 북동쪽 잡화점에서 쇼핑을 즐겨 보세요.<br />
-      🎣 남쪽 선착장 낚시, 🌻 해바라기 미로, ♨️ 온천, 🎠 축제 놀이터, 🏠 내 집, 🚲 자전거, 📮 우체통도 있어요.<br />
-      🐞 곤충은 살금살금 다가가야 잡혀요 — 달리면 도망가요!<br />
-      🚤 남쪽 선착장에서 배를 타면 🌴 야자수섬 · 🍄 버섯숲섬 · 🔭 별빛섬 · 🍓 딸기섬에 갈 수 있어요.<br />
-      🧺 섬에서 모은 것은 포근섬 선착장 앞 특산물 가게에서 팔 수 있어요.<br />
-      🚀 별빛섬 우주선을 타면 구름 위 ☁️ 하늘섬에 갈 수 있어요. 별빛섬에서 산 기념품으로 꾸며 보세요 (F).<br />
-      🏡 친구와 하트 1개 이상 친해지면 친구 집에 놀러 갈 수 있어요.<br />
-      💗 친구들과 이야기하고 좋아하는 걸 선물하면 하트가 쌓여요. 하트 3개면 같이 산책할 수 있어요!<br />
-      💾 다른 기기에서 이어 하려면 <kbd>Esc</kbd> 메뉴의 "저장 코드 만들기"로 코드를 복사해 옮기세요.<br />
-      🗓️ 하루가 3번 지나면 계절이 바뀌어요. 광장 옆 계절 축제 부스에서 한정 상품을 받아 보세요!<br />
-      🪙 코인은 아르바이트, 낚시, 미니게임, 우체통 부탁(하루 1통), 오늘의 할 일, 텃밭 수확, 섬 특산물 판매로 벌어요. 5일마다 월세가 나가요!<br />
-      ⭐ 활동할 때마다 경험치가 쌓여 레벨이 오르고, 레벨이 오르면 집 넓히기·새 씨앗이 열려요.
-    </div>
-  </div>
-
+  <div id="help" class="panel hidden"></div>
+  <div id="clock" class="panel hidden"></div>
+  <div id="place" class="panel hidden"></div>
+  <div id="bar" class="panel hidden"></div>
+  <div id="prompt" class="panel hidden"></div>
+  <div id="toast" class="panel"></div>
+  <div id="talk" class="panel hidden"><span class="who" id="talkWho"></span><span class="hearts" id="talkHearts"></span><div id="talkLine"></div><span class="next">▼ E</span></div>
+  <div id="menu" class="panel hidden"></div>
   <div id="title">
-    <h1>포근마을</h1>
-    <div class="sub">작은 마을에서 보내는 느긋한 하루</div>
-    <div class="start card"><kbd>Enter</kbd> 를 눌러 시작하기</div>
-    <div class="hint">키보드만으로 즐기는 게임이에요 · 소리가 함께 나와요 (<kbd>M</kbd> 으로 끄기)</div>
+    <div class="box panel" style="position:relative">
+      <h1>포근마을</h1>
+      <div class="sub">작은 도트 마을에서 보내는 느긋한 하루 🌼</div>
+      <div class="start"><kbd>Enter</kbd> 를 눌러 시작하기</div>
+      <div class="small">키보드로 즐기는 게임이에요</div>
+    </div>
   </div>
-
-  <div id="loading">마을을 짓는 중… 🏡</div>
-
-  <script type="module">
-    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+  <script>
 /*__GAME_SRC__*/
   </script>
 </body>
