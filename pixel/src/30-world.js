@@ -49,8 +49,8 @@ function updatePlayer(dt) {
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);
-    move(player, dx / l, dy / l, player.running ? 92 : 58, dt);
-    if ((stepT -= dt * (player.running ? 1.6 : 1)) <= 0) { stepT = 0.3; sfx.step(); }
+    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 92 : 58, dt);
+    if (!riding && (stepT -= dt * (player.running ? 1.6 : 1)) <= 0) { stepT = 0.3; sfx.step(); }
   } else { player.step = 0; player.st = 0; }
   // 구역 이름
   const tx = player.x / T, ty = player.y / T;
@@ -106,11 +106,15 @@ let saveT = 5;
 /* ---------- 그리기 ---------- */
 const LAMPS = objects.filter((o) => o.img && o.img.height === 34).map((o) => [o.x, o.y - 30]);
 function render() {
-  // 카메라: 플레이어를 따라가되 지도 밖은 안 보이게
-  camX = Math.round(clamp(player.x - VW / 2, 0, MW * T - VW));
-  camY = Math.round(clamp(player.y - 16 - VH / 2, 0, MH * T - VH));
-  ctx.fillStyle = PAL.sea; ctx.fillRect(0, 0, VW, VH);
-  ctx.drawImage(GROUND[Math.floor(elapsed * 1.6) % 2], camX, camY, VW, VH, 0, 0, VW, VH);
+  // 카메라: 플레이어를 그대로 따라가요 (화면 픽셀 단위라 부드러워요). 지도 밖은 안 보이게
+  const ox = Math.round(clamp(player.x - VW / 2, 0, MW * T - VW) * SCALE), oy = Math.round(clamp(player.y - 16 - VH / 2, 0, MH * T - VH) * SCALE);
+  camX = ox / SCALE; camY = oy / SCALE;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = PAL.sea; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(SCALE, 0, 0, SCALE, -ox, -oy); // 여기서부터는 지도 좌표 그대로 그려요
+  const gx = Math.max(0, Math.floor(camX) - 1), gy = Math.max(0, Math.floor(camY) - 1);
+  const gw = Math.min(MW * T - gx, Math.ceil(VW) + 3), gh = Math.min(MH * T - gy, Math.ceil(VH) + 3);
+  ctx.drawImage(GROUND[Math.floor(elapsed * 1.6) % 2], gx, gy, gw, gh, gx, gy, gw, gh);
   // 키 큰 물건 + 캐릭터를 발 위치 순서로
   const list = [];
   for (const o of tallObjects) if (o.x > camX - 80 && o.x < camX + VW + 80 && o.y > camY - 10 && o.y < camY + VH + 90) list.push(o);
@@ -119,27 +123,29 @@ function render() {
   for (const fn of drawHooks) fn(list);
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
-    if (it.me) drawCritter(ctx, Math.round(player.x - camX), Math.round(player.y - camY), look, player.dir, player.step, elapsed, S.equipped);
-    else if (it.c) drawCritter(ctx, Math.round(it.c.x - camX), Math.round(it.c.y - camY), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || {});
-    else if (it.draw) it.draw(ctx, camX, camY);
-    else if (it.anim) it.anim(ctx, it.x - camX, it.y - camY, elapsed);
-    else ctx.drawImage(it.img, Math.round(it.x - it.ax - camX), Math.round(it.y - it.ay - camY));
+    if (it.me) drawRider(ctx, q(player.x), q(player.y), look, player.dir, player.step, elapsed, S.equipped, riding);
+    else if (it.c) drawRider(ctx, q(it.c.x), q(it.c.y), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || {}, false);
+    else if (it.draw) it.draw(ctx);
+    else if (it.anim) it.anim(ctx, it.x, it.y, elapsed);
+    else ctx.drawImage(it.img, Math.round(it.x - it.ax), Math.round(it.y - it.ay));
   }
   // 말 걸 수 있는 동물 친구 위에 말풍선 표시
   if (near && state === 'play') {
     const n = npcs.find((n) => near.label.includes(n.name));
-    if (n) { const bx = Math.round(n.x - camX), by = Math.round(n.y - camY) - 44 + (Math.sin(elapsed * 5) > 0 ? 0 : -1); px(PAL.woodDark, bx - 5, by - 5, 11, 9); px('#fff6e6', bx - 4, by - 4, 9, 7); for (let i = -2; i <= 2; i += 2) px(PAL.woodDark, bx + i, by - 1, 1, 1); px(PAL.woodDark, bx - 1, by + 4, 3, 2); }
+    if (n) { const bx = q(n.x), by = q(n.y) - 44 + (Math.sin(elapsed * 5) > 0 ? 0 : -1); px(PAL.woodDark, bx - 5, by - 5, 11, 9); px('#fff6e6', bx - 4, by - 4, 9, 7); for (let i = -2; i <= 2; i += 2) px(PAL.woodDark, bx + i, by - 1, 1, 1); px(PAL.woodDark, bx - 1, by + 4, 3, 2); }
   }
-  // 노을 · 밤
+  // 노을 · 밤 (화면 전체에)
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   const night = nightAmount(), sunset = sunsetAmount();
-  if (sunset > 0) { ctx.fillStyle = `rgba(255,120,60,${0.18 * sunset})`; ctx.fillRect(0, 0, VW, VH); }
+  if (sunset > 0) { ctx.fillStyle = `rgba(255,120,60,${0.18 * sunset})`; ctx.fillRect(0, 0, cv.width, cv.height); }
   if (night > 0) {
-    ctx.fillStyle = `rgba(20,24,70,${0.5 * night})`; ctx.fillRect(0, 0, VW, VH);
+    ctx.fillStyle = `rgba(20,24,70,${0.5 * night})`; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.globalCompositeOperation = 'lighter';
+    const R = 34 * SCALE;
     for (const [lx, ly] of LAMPS) {
-      const sx = lx - camX, sy = ly - camY; if (sx < -40 || sx > VW + 40 || sy < -40 || sy > VH + 40) continue;
-      const gr = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34); gr.addColorStop(0, `rgba(255,210,120,${0.55 * night})`); gr.addColorStop(1, 'rgba(255,210,120,0)');
-      ctx.fillStyle = gr; ctx.fillRect(sx - 34, sy - 34, 68, 68);
+      const sx = (lx - camX) * SCALE, sy = (ly - camY) * SCALE; if (sx < -R || sx > cv.width + R || sy < -R || sy > cv.height + R) continue;
+      const gr = ctx.createRadialGradient(sx, sy, 2 * SCALE, sx, sy, R); gr.addColorStop(0, `rgba(255,210,120,${0.55 * night})`); gr.addColorStop(1, 'rgba(255,210,120,0)');
+      ctx.fillStyle = gr; ctx.fillRect(sx - R, sy - R, R * 2, R * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
   }

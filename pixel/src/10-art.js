@@ -211,3 +211,32 @@ function drawCritter(g, x, y, look, dir, step, t, eq = {}) {
   else if (hat === 'starband') { px('#7a5ad6', x - 7, hy - 7, 14, 2, g); px('#ffd84a', x - 1, hy - 11, 3, 3, g); px('#ffd84a', x - 2, hy - 10, 5, 1, g); }
   else if (hat) { px('#5d8fd6', x - 6, hy - 10, 12, 5, g); px('#3f6db0', x - 7, hy - 6, 14, 2, g); px('#ffffff', x - 1, hy - 12, 2, 2, g); }
 }
+
+/* ---------- 🚲 자전거 ---------- */
+function drawBikeSide(g, x, y, s, t, moving) { // s: -1 왼쪽 · 1 오른쪽
+  const spin = moving ? Math.floor(t * 12) % 2 : 0;
+  for (const wx of [x - 8, x + 8]) { disc('#3b2f2f', wx, y - 5, 5, g); disc('#d8d2c6', wx, y - 5, 3, g); px('#3b2f2f', wx - (spin ? 0 : 2), y - 5 - (spin ? 2 : 0), spin ? 1 : 5, spin ? 5 : 1, g); }
+  px('#7cc4ec', x - 8, y - 6, 16, 2, g); px('#7cc4ec', x - 2, y - 12, 2, 7, g); px('#7cc4ec', x + 5 * s, y - 13, 2, 8, g);
+  px('#5b2e14', x - 4, y - 13, 6, 2, g); px('#d8d2c6', x + 4 * s, y - 15, 5, 1, g);
+  px('#e8c49a', x + 9 * s - 3, y - 13, 6, 4, g); px('#ff8fb1', x + 9 * s - 2, y - 15, 2, 2, g); px('#ffd166', x + 9 * s, y - 15, 2, 2, g);
+}
+function drawBikeFront(g, x, y, t, moving) {
+  const k = moving && Math.floor(t * 12) % 2 ? 1 : 0;
+  px('#3b2f2f', x - 1, y - 10, 3, 10 - k, g); px('#7cc4ec', x - 1, y - 14, 3, 4, g); px('#d8d2c6', x - 7, y - 15, 15, 2, g);
+}
+function drawRider(g, x, y, look, dir, step, t, eq, onBike) {
+  if (!onBike) return drawCritter(g, x, y, look, dir, step, t, eq);
+  const moving = step !== 0;
+  disc('rgba(30,50,20,.32)', x, y, 10, g, 0.35);
+  if (dir >= 2) { drawBikeSide(g, x, y, dir === 2 ? -1 : 1, t, moving); drawCritter(g, x, y - 8, look, dir, 0, t, eq); }
+  else if (dir === 1) { drawCritter(g, x, y - 8, look, dir, 0, t, eq); drawBikeFront(g, x, y, t, moving); }
+  else { drawBikeFront(g, x, y, t, moving); drawCritter(g, x, y - 8, look, dir, 0, t, eq); }
+}
+ART.bikeStand = () => art(64, 46, 32, 42, (g) => {
+  px('rgba(30,50,20,.3)', 2, 40, 60, 4, g);
+  px('#e9e2f2', 2, 34, 60, 6, g);
+  px(PAL.woodMid, 4, 6, 3, 34, g); px(PAL.woodMid, 57, 6, 3, 34, g);
+  for (let i = 0; i < 8; i++) px(i % 2 ? '#ffffff' : '#9fe3c8', 1 + i * 8, 2, 8, 9, g);
+  for (let i = 0; i < 8; i++) disc(i % 2 ? '#ffffff' : '#9fe3c8', 5 + i * 8, 11, 4, g, 0.5);
+  ['#ff8fb1', '#ffd166', '#9fe3c8'].forEach((c, i) => { const bx = 15 + i * 17; for (const wx of [bx - 6, bx + 6]) { disc('#3b2f2f', wx, 33, 4, g); disc('#d8d2c6', wx, 33, 2, g); } px(c, bx - 6, 31, 12, 2, g); px(c, bx - 1, 25, 2, 7, g); px('#5b2e14', bx - 3, 24, 5, 2, g); px('#d8d2c6', bx + 4, 23, 4, 1, g); });
+});

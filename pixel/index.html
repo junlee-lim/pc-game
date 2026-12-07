@@ -167,6 +167,7 @@ const S = {
   garden: save.get('garden', [null, null, null, null, null, null]),
   jobDay: save.get('jobDay', -1), jobN: save.get('jobN', 0),
   fishDex: save.get('fishDex', {}), bugDex: save.get('bugDex', {}),
+  bikeRented: save.get('bikeRented', false), bikeRentDay: save.get('bikeRentDay', null), bikeFee: save.get('bikeFee', 0),
 };
 S.clock = ((S.clock % 1440) + 1440) % 1440; // 예전 2D 버전이 1440 을 넘겨 저장했을 수 있어요
 function persist() { for (const k of Object.keys(S)) save.set(k, k === 'clock' ? Math.round(S.clock) : S[k]); }
@@ -183,24 +184,29 @@ function shade(n, k) {
 /* ---------- 캔버스 ---------- */
 const cv = $('game');
 const ctx = cv.getContext('2d');
-let SCALE = 3, VW = 400, VH = 260; // 게임 화면 크기 (도트 단위)
+let SCALE = 3, VW = 400, VH = 260; // 도트 한 칸 = 화면 SCALE 픽셀, VW·VH = 화면에 보이는 도트 수
+// 화면은 실제 픽셀 크기로 그리고, 도트를 SCALE 배로 키워 그려요.
+// 그래서 카메라가 도트 1칸보다 잘게(1/SCALE 칸씩) 움직일 수 있어 화면이 부드럽게 흘러요.
 function resize() {
   SCALE = clamp(Math.round(Math.min(innerWidth / 420, innerHeight / 270)), 2, 5);
-  VW = Math.ceil(innerWidth / SCALE); VH = Math.ceil(innerHeight / SCALE);
-  cv.width = VW; cv.height = VH;
-  cv.style.width = VW * SCALE + 'px'; cv.style.height = VH * SCALE + 'px';
+  VW = innerWidth / SCALE; VH = innerHeight / SCALE;
+  cv.width = innerWidth; cv.height = innerHeight;
+  cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
   ctx.imageSmoothingEnabled = false;
 }
 addEventListener('resize', resize);
 resize();
 
 // 점 · 원 그리기 (도트용)
-const px = (c, x, y, w = 1, h = 1, g = ctx) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+// 화면에 바로 그릴 땐 화면 픽셀(1/SCALE 칸)에, 미리 그리는 그림에선 도트 1칸에 맞춰요
+const snap = (v, g) => (g === ctx ? Math.round(v * SCALE) / SCALE : Math.round(v));
+const q = (v) => Math.round(v * SCALE) / SCALE;
+const px = (c, x, y, w = 1, h = 1, g = ctx) => { g.fillStyle = c; g.fillRect(snap(x, g), snap(y, g), w, h); };
 function disc(c, cx, cy, r, g = ctx, sy = 1) {
   g.fillStyle = c;
   for (let y = -Math.ceil(r * sy); y <= Math.ceil(r * sy); y++) {
     const w = Math.floor(Math.sqrt(Math.max(0, r * r + r * 0.6 - (y / sy) * (y / sy))));
-    if (w > 0 || y === 0) g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1);
+    if (w > 0 || y === 0) g.fillRect(snap(cx - w, g), snap(cy + y, g), w * 2 + 1, 1);
   }
 }
 const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
@@ -549,6 +555,35 @@ function drawCritter(g, x, y, look, dir, step, t, eq = {}) {
   else if (hat) { px('#5d8fd6', x - 6, hy - 10, 12, 5, g); px('#3f6db0', x - 7, hy - 6, 14, 2, g); px('#ffffff', x - 1, hy - 12, 2, 2, g); }
 }
 
+/* ---------- 🚲 자전거 ---------- */
+function drawBikeSide(g, x, y, s, t, moving) { // s: -1 왼쪽 · 1 오른쪽
+  const spin = moving ? Math.floor(t * 12) % 2 : 0;
+  for (const wx of [x - 8, x + 8]) { disc('#3b2f2f', wx, y - 5, 5, g); disc('#d8d2c6', wx, y - 5, 3, g); px('#3b2f2f', wx - (spin ? 0 : 2), y - 5 - (spin ? 2 : 0), spin ? 1 : 5, spin ? 5 : 1, g); }
+  px('#7cc4ec', x - 8, y - 6, 16, 2, g); px('#7cc4ec', x - 2, y - 12, 2, 7, g); px('#7cc4ec', x + 5 * s, y - 13, 2, 8, g);
+  px('#5b2e14', x - 4, y - 13, 6, 2, g); px('#d8d2c6', x + 4 * s, y - 15, 5, 1, g);
+  px('#e8c49a', x + 9 * s - 3, y - 13, 6, 4, g); px('#ff8fb1', x + 9 * s - 2, y - 15, 2, 2, g); px('#ffd166', x + 9 * s, y - 15, 2, 2, g);
+}
+function drawBikeFront(g, x, y, t, moving) {
+  const k = moving && Math.floor(t * 12) % 2 ? 1 : 0;
+  px('#3b2f2f', x - 1, y - 10, 3, 10 - k, g); px('#7cc4ec', x - 1, y - 14, 3, 4, g); px('#d8d2c6', x - 7, y - 15, 15, 2, g);
+}
+function drawRider(g, x, y, look, dir, step, t, eq, onBike) {
+  if (!onBike) return drawCritter(g, x, y, look, dir, step, t, eq);
+  const moving = step !== 0;
+  disc('rgba(30,50,20,.32)', x, y, 10, g, 0.35);
+  if (dir >= 2) { drawBikeSide(g, x, y, dir === 2 ? -1 : 1, t, moving); drawCritter(g, x, y - 8, look, dir, 0, t, eq); }
+  else if (dir === 1) { drawCritter(g, x, y - 8, look, dir, 0, t, eq); drawBikeFront(g, x, y, t, moving); }
+  else { drawBikeFront(g, x, y, t, moving); drawCritter(g, x, y - 8, look, dir, 0, t, eq); }
+}
+ART.bikeStand = () => art(64, 46, 32, 42, (g) => {
+  px('rgba(30,50,20,.3)', 2, 40, 60, 4, g);
+  px('#e9e2f2', 2, 34, 60, 6, g);
+  px(PAL.woodMid, 4, 6, 3, 34, g); px(PAL.woodMid, 57, 6, 3, 34, g);
+  for (let i = 0; i < 8; i++) px(i % 2 ? '#ffffff' : '#9fe3c8', 1 + i * 8, 2, 8, 9, g);
+  for (let i = 0; i < 8; i++) disc(i % 2 ? '#ffffff' : '#9fe3c8', 5 + i * 8, 11, 4, g, 0.5);
+  ['#ff8fb1', '#ffd166', '#9fe3c8'].forEach((c, i) => { const bx = 15 + i * 17; for (const wx of [bx - 6, bx + 6]) { disc('#3b2f2f', wx, 33, 4, g); disc('#d8d2c6', wx, 33, 2, g); } px(c, bx - 6, 31, 12, 2, g); px(c, bx - 1, 25, 2, 7, g); px('#5b2e14', bx - 3, 24, 5, 2, g); px('#d8d2c6', bx + 4, 23, 4, 1, g); });
+});
+
 // ---------- 20-map.js ----------
 /* =========================================================
    🗺️ 포근섬 지도
@@ -623,6 +658,10 @@ put(ART.mailbox(), CX - 3, CY - 5); block(CX - 3, CY - 5, CX - 3, CY - 5);
 put(ART.board(), CX + 3, CY - 5); block(CX + 2, CY - 5, CX + 3, CY - 5);
 interact({ x: (CX - 3) * T + 8, y: (CY - 3.6) * T, r: 18, label: '📮 우체통 열어 보기', action: () => openMailbox() });
 interact({ x: (CX + 3) * T, y: (CY - 3.6) * T, r: 20, label: '📋 오늘의 할 일 게시판', action: () => openDaily() });
+// 자전거 대여소 (광장 북서쪽, 3D 버전과 같은 자리)
+put(ART.bikeStand(), 32, 25, 8, 14); block(30, 24, 33, 25); reserve(29, 22, 34, 27);
+interact({ x: 32 * T + 8, y: 26.4 * T, r: 22, get label() { return S.bikeRented ? (bikeOverdue() >= 2 ? '🚲 자전거 반납하기 (⚠️ 연체 중)' : '🚲 자전거 반납하기') : '🚲 자전거 빌리기 (하루 무료)'; }, action: () => bikeStand() });
+zones.push({ name: '🚲 자전거 대여소', x0: 29, y0: 22, x1: 34, y1: 26 });
 zones.push({ name: '⛲ 마을 광장', x0: CX - 7, y0: CY - 7, x1: CX + 7, y1: CY + 7 });
 
 // 먹자골목
@@ -703,7 +742,7 @@ reserve(51, 38, 66, 48);
 zones.push({ name: '🎠 축제 놀이터', x0: 51, y0: 38, x1: 66, y1: 48 });
 
 // 선착장
-const boat = putAnim((CX + 4) * T, 56 * T, (g, sx, sy, t) => { const a = BOAT_ART; g.drawImage(a.img, Math.round(sx - a.ax), Math.round(sy - a.ay + Math.sin(t * 2) * 1.2)); });
+const boat = putAnim((CX + 4) * T, 56 * T, (g, sx, sy, t) => { const a = BOAT_ART; g.drawImage(a.img, Math.round(sx - a.ax), q(sy - a.ay + Math.sin(t * 2) * 1.2)); });
 const BOAT_ART = ART.boat();
 put(ART.crate(), CX + 2, 52); put(ART.crate(), CX - 2, 51); block(CX + 2, 52, CX + 2, 52); block(CX - 2, 51, CX - 2, 51);
 interact({ x: (CX + 2) * T, y: 55 * T, r: 24, label: '🚤 통통배 (다른 섬은 다음 단계에서!)', action: () => toast('🚤 야자수섬 · 버섯숲섬 · 별빛섬 · 딸기섬은 다음 단계에서 갈 수 있어요!') });
@@ -803,8 +842,8 @@ function updatePlayer(dt) {
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);
-    move(player, dx / l, dy / l, player.running ? 92 : 58, dt);
-    if ((stepT -= dt * (player.running ? 1.6 : 1)) <= 0) { stepT = 0.3; sfx.step(); }
+    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 92 : 58, dt);
+    if (!riding && (stepT -= dt * (player.running ? 1.6 : 1)) <= 0) { stepT = 0.3; sfx.step(); }
   } else { player.step = 0; player.st = 0; }
   // 구역 이름
   const tx = player.x / T, ty = player.y / T;
@@ -860,11 +899,15 @@ let saveT = 5;
 /* ---------- 그리기 ---------- */
 const LAMPS = objects.filter((o) => o.img && o.img.height === 34).map((o) => [o.x, o.y - 30]);
 function render() {
-  // 카메라: 플레이어를 따라가되 지도 밖은 안 보이게
-  camX = Math.round(clamp(player.x - VW / 2, 0, MW * T - VW));
-  camY = Math.round(clamp(player.y - 16 - VH / 2, 0, MH * T - VH));
-  ctx.fillStyle = PAL.sea; ctx.fillRect(0, 0, VW, VH);
-  ctx.drawImage(GROUND[Math.floor(elapsed * 1.6) % 2], camX, camY, VW, VH, 0, 0, VW, VH);
+  // 카메라: 플레이어를 그대로 따라가요 (화면 픽셀 단위라 부드러워요). 지도 밖은 안 보이게
+  const ox = Math.round(clamp(player.x - VW / 2, 0, MW * T - VW) * SCALE), oy = Math.round(clamp(player.y - 16 - VH / 2, 0, MH * T - VH) * SCALE);
+  camX = ox / SCALE; camY = oy / SCALE;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = PAL.sea; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(SCALE, 0, 0, SCALE, -ox, -oy); // 여기서부터는 지도 좌표 그대로 그려요
+  const gx = Math.max(0, Math.floor(camX) - 1), gy = Math.max(0, Math.floor(camY) - 1);
+  const gw = Math.min(MW * T - gx, Math.ceil(VW) + 3), gh = Math.min(MH * T - gy, Math.ceil(VH) + 3);
+  ctx.drawImage(GROUND[Math.floor(elapsed * 1.6) % 2], gx, gy, gw, gh, gx, gy, gw, gh);
   // 키 큰 물건 + 캐릭터를 발 위치 순서로
   const list = [];
   for (const o of tallObjects) if (o.x > camX - 80 && o.x < camX + VW + 80 && o.y > camY - 10 && o.y < camY + VH + 90) list.push(o);
@@ -873,27 +916,29 @@ function render() {
   for (const fn of drawHooks) fn(list);
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
-    if (it.me) drawCritter(ctx, Math.round(player.x - camX), Math.round(player.y - camY), look, player.dir, player.step, elapsed, S.equipped);
-    else if (it.c) drawCritter(ctx, Math.round(it.c.x - camX), Math.round(it.c.y - camY), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || {});
-    else if (it.draw) it.draw(ctx, camX, camY);
-    else if (it.anim) it.anim(ctx, it.x - camX, it.y - camY, elapsed);
-    else ctx.drawImage(it.img, Math.round(it.x - it.ax - camX), Math.round(it.y - it.ay - camY));
+    if (it.me) drawRider(ctx, q(player.x), q(player.y), look, player.dir, player.step, elapsed, S.equipped, riding);
+    else if (it.c) drawRider(ctx, q(it.c.x), q(it.c.y), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || {}, false);
+    else if (it.draw) it.draw(ctx);
+    else if (it.anim) it.anim(ctx, it.x, it.y, elapsed);
+    else ctx.drawImage(it.img, Math.round(it.x - it.ax), Math.round(it.y - it.ay));
   }
   // 말 걸 수 있는 동물 친구 위에 말풍선 표시
   if (near && state === 'play') {
     const n = npcs.find((n) => near.label.includes(n.name));
-    if (n) { const bx = Math.round(n.x - camX), by = Math.round(n.y - camY) - 44 + (Math.sin(elapsed * 5) > 0 ? 0 : -1); px(PAL.woodDark, bx - 5, by - 5, 11, 9); px('#fff6e6', bx - 4, by - 4, 9, 7); for (let i = -2; i <= 2; i += 2) px(PAL.woodDark, bx + i, by - 1, 1, 1); px(PAL.woodDark, bx - 1, by + 4, 3, 2); }
+    if (n) { const bx = q(n.x), by = q(n.y) - 44 + (Math.sin(elapsed * 5) > 0 ? 0 : -1); px(PAL.woodDark, bx - 5, by - 5, 11, 9); px('#fff6e6', bx - 4, by - 4, 9, 7); for (let i = -2; i <= 2; i += 2) px(PAL.woodDark, bx + i, by - 1, 1, 1); px(PAL.woodDark, bx - 1, by + 4, 3, 2); }
   }
-  // 노을 · 밤
+  // 노을 · 밤 (화면 전체에)
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   const night = nightAmount(), sunset = sunsetAmount();
-  if (sunset > 0) { ctx.fillStyle = `rgba(255,120,60,${0.18 * sunset})`; ctx.fillRect(0, 0, VW, VH); }
+  if (sunset > 0) { ctx.fillStyle = `rgba(255,120,60,${0.18 * sunset})`; ctx.fillRect(0, 0, cv.width, cv.height); }
   if (night > 0) {
-    ctx.fillStyle = `rgba(20,24,70,${0.5 * night})`; ctx.fillRect(0, 0, VW, VH);
+    ctx.fillStyle = `rgba(20,24,70,${0.5 * night})`; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.globalCompositeOperation = 'lighter';
+    const R = 34 * SCALE;
     for (const [lx, ly] of LAMPS) {
-      const sx = lx - camX, sy = ly - camY; if (sx < -40 || sx > VW + 40 || sy < -40 || sy > VH + 40) continue;
-      const gr = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34); gr.addColorStop(0, `rgba(255,210,120,${0.55 * night})`); gr.addColorStop(1, 'rgba(255,210,120,0)');
-      ctx.fillStyle = gr; ctx.fillRect(sx - 34, sy - 34, 68, 68);
+      const sx = (lx - camX) * SCALE, sy = (ly - camY) * SCALE; if (sx < -R || sx > cv.width + R || sy < -R || sy > cv.height + R) continue;
+      const gr = ctx.createRadialGradient(sx, sy, 2 * SCALE, sx, sy, R); gr.addColorStop(0, `rgba(255,210,120,${0.55 * night})`); gr.addColorStop(1, 'rgba(255,210,120,0)');
+      ctx.fillStyle = gr; ctx.fillRect(sx - R, sy - R, R * 2, R * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -1089,7 +1134,7 @@ function openPauseMenu() {
 }
 
 /* ---------- 도움말 ---------- */
-$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>1</kbd>~<kbd>8</kbd> 가방 칸 고르기 · <kbd>F</kbd> 먹기 · <kbd>T</kbd> 채팅 · <kbd>Esc</kbd> 메뉴<br><span class="x">H 로 이 안내 숨기기</span>';
+$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>1</kbd>~<kbd>8</kbd> 가방 칸 고르기 · <kbd>F</kbd> 먹기 · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><span class="x">H 로 이 안내 숨기기</span>';
 
 /* ---------- 키 입력 ---------- */
 addEventListener('keydown', (e) => {
@@ -1381,6 +1426,38 @@ function pickMelon() {
   save.set('pxMelonDay', S.dayCount); bagAdd('melon', 1); renderBar(); sfx.fanfare();
   say(player, '🍉 우와, 수박이다! 시원하겠다~', 2.6); addXP(5, '수박 찾기');
 }
+
+/* ---------- 🚲 자전거 대여소 (3D 버전과 같은 규칙) ---------- */
+// 빌린 날 · 다음 날까지는 무료, 그 뒤로는 반납할 때까지 하루마다 연체료 🪙3
+let riding = false;
+const BIKE_LATE_FEE = 3;
+const bikeOverdue = () => (S.bikeRented ? S.dayCount - (S.bikeRentDay ?? S.dayCount) : 0);
+function bikeStand() {
+  if (!S.bikeRented) {
+    S.bikeRented = true; S.bikeRentDay = S.dayCount; S.bikeFee = 0; persist();
+    riding = true; sfx.ding();
+    toast('🚲 자전거를 빌렸어요! B 키로 타고 내릴 수 있어요. 내일까지 반납해 주세요~', 4.5);
+    return;
+  }
+  const fee = S.bikeFee, late = bikeOverdue();
+  S.bikeRented = false; S.bikeRentDay = null; S.bikeFee = 0; persist();
+  riding = false; sfx.ding();
+  if (fee > 0) toast(`자전거를 반납했어요. 연체료는 모두 🪙${fee}개였어요. 다음엔 제때 반납해요~`, 4);
+  else if (late >= 1) toast('제때 반납해 줘서 고마워요! 또 타러 와요~ 🚲', 3);
+  else toast('자전거를 반납했어요. 또 타러 와요~');
+}
+NEW_DAY_HOOKS.push(() => {
+  if (!S.bikeRented) return;
+  const d = bikeOverdue();
+  if (d === 1) setTimeout(() => toast('🚲 자전거를 빌린 지 하루가 지났어요! 오늘 광장 옆 대여소에 반납해 주세요', 4.5), 3200);
+  else if (d >= 2) { S.coins -= BIKE_LATE_FEE; S.bikeFee += BIKE_LATE_FEE; persist(); setTimeout(() => { sfx.no(); toast(`🚲 자전거 반납이 늦었어요… 연체료 🪙${BIKE_LATE_FEE}개가 빠져나갔어요 (반납할 때까지 매일)`, 5); }, 3200); }
+});
+keyHooks.push((code) => {
+  if (code !== 'KeyB') return false;
+  if (!S.bikeRented) { toast('🚲 광장 북서쪽 자전거 대여소에서 빌릴 수 있어요'); return true; }
+  riding = !riding; sfx.select();
+  return true;
+});
 
 // ---------- 46-job.js ----------
 /* =========================================================

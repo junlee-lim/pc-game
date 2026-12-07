@@ -256,3 +256,35 @@ function pickMelon() {
   save.set('pxMelonDay', S.dayCount); bagAdd('melon', 1); renderBar(); sfx.fanfare();
   say(player, '🍉 우와, 수박이다! 시원하겠다~', 2.6); addXP(5, '수박 찾기');
 }
+
+/* ---------- 🚲 자전거 대여소 (3D 버전과 같은 규칙) ---------- */
+// 빌린 날 · 다음 날까지는 무료, 그 뒤로는 반납할 때까지 하루마다 연체료 🪙3
+let riding = false;
+const BIKE_LATE_FEE = 3;
+const bikeOverdue = () => (S.bikeRented ? S.dayCount - (S.bikeRentDay ?? S.dayCount) : 0);
+function bikeStand() {
+  if (!S.bikeRented) {
+    S.bikeRented = true; S.bikeRentDay = S.dayCount; S.bikeFee = 0; persist();
+    riding = true; sfx.ding();
+    toast('🚲 자전거를 빌렸어요! B 키로 타고 내릴 수 있어요. 내일까지 반납해 주세요~', 4.5);
+    return;
+  }
+  const fee = S.bikeFee, late = bikeOverdue();
+  S.bikeRented = false; S.bikeRentDay = null; S.bikeFee = 0; persist();
+  riding = false; sfx.ding();
+  if (fee > 0) toast(`자전거를 반납했어요. 연체료는 모두 🪙${fee}개였어요. 다음엔 제때 반납해요~`, 4);
+  else if (late >= 1) toast('제때 반납해 줘서 고마워요! 또 타러 와요~ 🚲', 3);
+  else toast('자전거를 반납했어요. 또 타러 와요~');
+}
+NEW_DAY_HOOKS.push(() => {
+  if (!S.bikeRented) return;
+  const d = bikeOverdue();
+  if (d === 1) setTimeout(() => toast('🚲 자전거를 빌린 지 하루가 지났어요! 오늘 광장 옆 대여소에 반납해 주세요', 4.5), 3200);
+  else if (d >= 2) { S.coins -= BIKE_LATE_FEE; S.bikeFee += BIKE_LATE_FEE; persist(); setTimeout(() => { sfx.no(); toast(`🚲 자전거 반납이 늦었어요… 연체료 🪙${BIKE_LATE_FEE}개가 빠져나갔어요 (반납할 때까지 매일)`, 5); }, 3200); }
+});
+keyHooks.push((code) => {
+  if (code !== 'KeyB') return false;
+  if (!S.bikeRented) { toast('🚲 광장 북서쪽 자전거 대여소에서 빌릴 수 있어요'); return true; }
+  riding = !riding; sfx.select();
+  return true;
+});
