@@ -40,9 +40,9 @@ function makeIsland(def) {
   if (!def.sky) {
     for (let y = dockY; y < IH - 1; y++) { tilesI[y][dockX - 1] = tilesI[y][dockX] = tilesI[y][dockX + 1] = G.DECK; solidI[y][dockX - 1] = solidI[y][dockX] = solidI[y][dockX + 1] = false; }
     ctxI.reserve(dockX - 3, dockY - 3, dockX + 3, IH - 1);
-    const BO = ART.boat();
+    const BO = def.sub ? ART.sub() : ART.boat(); // 바닷속 섬은 노란 잠수함
     ctxI.anim((dockX + 3) * T, (IH - 3) * T, (g, x, y, t) => g.drawImage(BO.img, Math.round(x - BO.ax), q(y - BO.ay + Math.sin(t * 2 + def.seed) * 1.2)));
-    ctxI.act({ x: dockX * T + 8, y: (IH - 3) * T, r: 22, label: '🚤 배 타기 (다른 섬 · 포근섬으로)', action: () => openFerry(def.id) });
+    ctxI.act({ x: dockX * T + 8, y: (IH - 3) * T, r: 22, label: def.sub ? '🟡 잠수함 타기 (다른 섬 · 포근섬으로)' : '🚤 배 타기 (다른 섬 · 포근섬으로)', action: () => openFerry(def.id) });
     sc.arrive = { x: dockX * T + 8, y: (dockY + 1) * T };
   }
   ctxI.dockX = dockX; ctxI.dockY = dockY;
@@ -56,6 +56,7 @@ function makeIsland(def) {
   PAL.grass = save1; PAL.grassDark = save2; PAL.grassLight = save3;
   for (const o of sc.tall.filter((o) => o.flat)) for (const c of sc.ground) c.getContext('2d').drawImage(o.img, o.x - o.ax, o.y - o.ay);
   sc.tall = sc.tall.filter((o) => !o.flat);
+  if (def.after) def.after(sc);
   return sc;
 }
 
@@ -278,17 +279,18 @@ const curIslId = () => (SC.outdoor ? SC.islId : 'px:main');
 /* ---------- 🚤 통통배 ---------- */
 function openFerry(fromId) {
   sfx.ok();
-  const dests = [['main', '🌼', '포근섬', '집이 있는 섬'], ...['palm', 'mush', 'star', 'berry'].map((id) => [id, ISL_DEFS[id].emoji, ISL_DEFS[id].name, ISL_DEFS[id].desc])].filter((d) => d[0] !== fromId);
+  const dests = [['main', '🌼', '포근섬', '집이 있는 섬'], ...['palm', 'mush', 'star', 'berry', 'sea'].map((id) => [id, ISL_DEFS[id].emoji, ISL_DEFS[id].name, ISL_DEFS[id].desc])].filter((d) => d[0] !== fromId);
   openMenu({ title: '🚤 통통배 선착장', desc: () => '어느 섬으로 갈까요? 배는 공짜예요!', items: () => [...dests.map(([id, e, n, d]) => ({ label: `${e} ${n}`, right: d, act: () => { setTimeout(() => travelTo(id), 0); return false; } })), { label: '그만두기', act: () => false }] });
 }
 function travelTo(id, how = 'boat') {
   if (riding) riding = false;
   if (follower) { say(follower, '나는 여기서 기다릴게~ 잘 다녀와! 👋', 2.4, follower.name); setFollower(null); }
   const sc = id === 'main' ? OUTDOOR : islandScene(id);
-  if (how === 'boat') { beep(220, 0.5, 'triangle', 0.08); beep(220, 0.6, 'triangle', 0.08, 0.6); }
+  if (how === 'boat' && id === 'sea') { for (let i = 0; i < 6; i++) beep(400 + i * 120, 0.12, 'sine', 0.05, i * 0.12); } // 보글보글 잠수
+  else if (how === 'boat') { beep(220, 0.5, 'triangle', 0.08); beep(220, 0.6, 'triangle', 0.08, 0.6); }
   const a = sc.arrive;
   goScene(sc, a.x, a.y, how === 'rocket' ? 0 : 1, () => {
-    toast(how === 'rocket' ? `🚀 슈웅~ ${sc.name}에 도착했어요!` : `🚤 통통통~ ${sc.name}에 도착했어요!`, 3);
+    toast(how === 'rocket' ? `🚀 슈웅~ ${sc.name}에 도착했어요!` : id === 'sea' ? `🟡 보글보글~ 잠수함을 타고 ${sc.name}에 도착했어요!` : `🚤 통통통~ ${sc.name}에 도착했어요!`, 3);
     if (id !== 'main') daily('island');
   });
 }

@@ -22,6 +22,7 @@ function frame(now) {
   if (state === 'skydeco') updateSkyDeco(dt);
   if (state === 'fireworks') updateFireworks(dt);
   updateFun(dt);
+  updateOnPlay(dt);
   updateIslands(dt);
   updateSeasons(dt);
   updateBugs(dt);

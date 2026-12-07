@@ -125,14 +125,14 @@ rollFish = function () { if (rainbowOn() && Math.random() < 0.08) return FISH.fi
 const RAIN = Array.from({ length: 120 }, () => [Math.random(), Math.random(), Math.random() * 0.5 + 0.75]);
 screenHooks.unshift((g) => {
   const Wd = cv.width, H = cv.height;
-  if (W.rain > 0.02 && SC.outdoor && !SC.sky && state !== 'title' && state !== 'stars' && state !== 'wish') {
+  if (W.rain > 0.02 && SC.outdoor && !SC.sky && !SC.deep && state !== 'title' && state !== 'stars' && state !== 'wish') {
     g.fillStyle = `rgba(40,60,90,${0.18 * W.rain})`; g.fillRect(0, 0, Wd, H);
     g.strokeStyle = `rgba(200,225,255,${0.55 * W.rain})`; g.lineWidth = Math.max(1, SCALE / 2);
     g.beginPath();
     for (const [x0, y0, k] of RAIN) { const y = ((y0 + elapsed * 1.6 * k) % 1) * H, x = ((x0 + elapsed * 0.08 * k) % 1) * Wd; g.moveTo(x, y); g.lineTo(x - SCALE * 2, y + SCALE * 8); }
     g.stroke();
   }
-  if (W.rainbowT > 0 && SC.outdoor && !SC.sky && state !== 'stars' && state !== 'wish') {
+  if (W.rainbowT > 0 && SC.outdoor && !SC.sky && !SC.deep && state !== 'stars' && state !== 'wish') {
     const a = Math.min(1, W.rainbowT / 5) * 0.4, cxr = Wd * 0.55, cyr = H * 0.55, R = Math.min(Wd, H) * 0.7;
     ['#ff6f6f', '#ffb36b', '#ffe066', '#7fd36a', '#6fb8ff', '#9a7aff'].forEach((c, i) => { g.strokeStyle = c; g.globalAlpha = a; g.lineWidth = SCALE * 4; g.beginPath(); g.arc(cxr, cyr, R - i * SCALE * 4, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); });
     g.globalAlpha = 1;
@@ -140,7 +140,7 @@ screenHooks.unshift((g) => {
 });
 // 비 오는 날엔 우산을 써요
 overlayHooks.push((g) => {
-  if (!(W.raining && W.rain > 0.3 && SC.outdoor && !SC.sky && !riding && ['play', 'menu', 'talk', 'chat'].includes(state))) return;
+  if (!(W.raining && W.rain > 0.3 && SC.outdoor && !SC.sky && !SC.deep && !riding && ['play', 'menu', 'talk', 'chat'].includes(state))) return;
   const x = q(player.x), y = q(player.y) - 34;
   for (let i = 0; i < 9; i++) px(i % 2 ? '#ffffff' : '#ff8fb1', x - 9 + i * 2, y - Math.abs(i - 4) * 0.8 + 2, 2, 3, g);
   px('#5b2e14', x, y + 3, 1, 12, g);
