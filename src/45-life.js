@@ -39,22 +39,23 @@ function daily(ev, n = 1) {
   if (changed) persist();
 }
 NEW_DAY_HOOKS.push(() => { ensureDaily(); setTimeout(() => toast('📋 오늘의 할 일이 새로 올라왔어요 (광장 게시판)', 3), 3000); });
-function openDaily() {
+// away: 메뉴에서 볼 때 (보상은 광장 게시판에서만 받아요)
+function openDaily(away = false) {
   ensureDaily(); sfx.ok();
   openMenu({
     title: `📋 오늘의 할 일 (${SEASONS[S.season][0]} ${S.seasonDay}일째)`,
-    desc: () => `하나 끝낼 때마다 🪙${DAILY_REWARD.coins} · ⭐${DAILY_REWARD.xp}XP, 셋 다 끝내면 보너스 🪙${DAILY_BONUS.coins} · ⭐${DAILY_BONUS.xp}XP!<br>내일 아침 6시에 새 할 일이 올라와요.`,
+    desc: () => `하나 끝낼 때마다 🪙${DAILY_REWARD.coins} · ⭐${DAILY_REWARD.xp}XP, 셋 다 끝내면 보너스 🪙${DAILY_BONUS.coins} · ⭐${DAILY_BONUS.xp}XP!<br>내일 아침 6시에 새 할 일이 올라와요.${away ? '<br>🎁 보상은 <b>광장 게시판</b>(분수 옆)에서 받아요.' : ''}`,
     items: () => [
       ...S.daily.tasks.map((t) => {
         const d = dailyDef(t.id) || { text: '?', n: 1 }, done = t.prog >= d.n;
         return {
           label: `${t.claimed ? '✅' : done ? '🎁' : '⬜'} ${d.text}`,
           right: t.claimed ? '받았어요' : done ? '보상 받기!' : `${t.prog}/${d.n}`, dim: !done || t.claimed,
-          act: () => { if (!done || t.claimed) return true; t.claimed = true; S.coins += DAILY_REWARD.coins; persist(); sfx.coin(); addXP(DAILY_REWARD.xp, '오늘의 할 일'); return true; },
+          act: () => { if (!done || t.claimed) return true; if (away) { sfx.no(); toast('🎁 보상은 광장 게시판(분수 옆)에서 받아요'); return true; } t.claimed = true; S.coins += DAILY_REWARD.coins; persist(); sfx.coin(); addXP(DAILY_REWARD.xp, '오늘의 할 일'); return true; },
         };
       }),
       { label: S.daily.bonus ? '✅ 보너스 받았어요' : '🌟 모두 끝내기 보너스', right: S.daily.bonus ? '' : `${S.daily.tasks.filter((t) => t.claimed).length}/3`, dim: S.daily.bonus || !S.daily.tasks.every((t) => t.claimed),
-        act: () => { if (S.daily.bonus || !S.daily.tasks.every((t) => t.claimed)) return true; S.daily.bonus = true; S.coins += DAILY_BONUS.coins; persist(); sfx.fanfare(); addXP(DAILY_BONUS.xp, '모두 완료!'); toast(`🌟 오늘 할 일을 모두 끝냈어요! 🪙${DAILY_BONUS.coins}`, 3); return true; } },
+        act: () => { if (S.daily.bonus || !S.daily.tasks.every((t) => t.claimed)) return true; if (away) { sfx.no(); toast('🎁 보상은 광장 게시판(분수 옆)에서 받아요'); return true; } S.daily.bonus = true; S.coins += DAILY_BONUS.coins; persist(); sfx.fanfare(); addXP(DAILY_BONUS.xp, '모두 완료!'); toast(`🌟 오늘 할 일을 모두 끝냈어요! 🪙${DAILY_BONUS.coins}`, 3); return true; } },
       { label: '닫기', act: () => false },
     ],
   });

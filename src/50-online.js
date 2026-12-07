@@ -195,14 +195,19 @@ function updatePeers(dt) {
 /* ---------- 친구 옆에서 E: 선물 · 인사 · 귓속말 ---------- */
 function openPeerMenu(p) {
   sfx.ok();
+  const play = peerPlayItems(p), follow = play.find((i) => i.follow), games = play.filter((i) => !i.follow);
   openMenu({
     title: `💬 ${escHtml(p.name)}`, desc: () => '무엇을 할까요?',
     items: () => [
+      { label: '🎮 같이 놀기', right: '가위바위보 · 아르바이트 · 낚시 대회', act: () => { setTimeout(() => openMenu({ title: `🎮 ${escHtml(p.name)}님과 같이 놀기`, items: () => [...games, { label: '◀ 뒤로', act: () => { setTimeout(() => openPeerMenu(p), 0); return false; } }] }), 0); return false; } },
       { label: '🎁 선물하기', right: '음식 · 소품', act: () => { setTimeout(() => openGiftMenu(p), 0); return false; } },
-      ...(SC.outdoor ? [{ label: `🏡 ${escHtml(p.name)}님 집에 놀러 가기`, act: () => { requestVisit(p); return false; } }] : []),
-      { label: '🤫 귓속말 보내기', act: () => { setTimeout(() => openChat('', p.id), 0); return false; } },
-      { label: '👋 인사하기', act: () => { say(player, '안녕~ 👋', 2.5); netSend({ t: 'emo', e: '👋' }); return false; } },
-      ...peerPlayItems(p),
+      ...(SC.outdoor ? [{ label: `🏡 집에 놀러 가기`, act: () => { requestVisit(p); return false; } }] : []),
+      { label: '👋 인사 · 🤫 귓속말', act: () => { setTimeout(() => openMenu({ title: `💬 ${escHtml(p.name)}`, items: () => [
+        { label: '👋 인사하기', act: () => { say(player, '안녕~ 👋', 2.5); netSend({ t: 'emo', e: '👋' }); return false; } },
+        { label: '🤫 귓속말 보내기', act: () => { setTimeout(() => openChat('', p.id), 0); return false; } },
+        { label: '◀ 뒤로', act: () => { setTimeout(() => openPeerMenu(p), 0); return false; } },
+      ] }), 0); return false; } },
+      ...(follow ? [follow] : []),
       { label: '닫기', act: () => false },
     ],
   });

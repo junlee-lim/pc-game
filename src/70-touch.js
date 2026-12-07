@@ -27,9 +27,8 @@ if (TOUCH) {
         <button class="tb small" data-k="KeyT" title="채팅">💬</button>
       </div>
       <div class="trow">
-        <button class="tb small" data-k="KeyB" title="자전거">🚲</button>
+        <button class="tb small hidden" id="tbike" data-k="KeyB" title="자전거 타기 · 내리기">🚲</button>
         <button class="tb small" data-k="KeyF" title="먹기 · 꾸미기">🍙</button>
-        <button class="tb small" data-k="KeyP" title="사진">📸</button>
       </div>
       <div class="trow big">
         <button class="tb mid" data-k="Space" title="낚시 · 미니게임">B</button>
@@ -101,7 +100,9 @@ if (TOUCH) {
     document.body.classList.toggle('t-photo', key === 'photo');
     pad.classList.toggle('hidden', key === 'title' || cover);
   };
-  setInterval(renderCtx, 150);
+  // 🚲 버튼은 자전거를 빌렸을 때만 보여요
+  const bikeBtn = $('tbike');
+  setInterval(() => { renderCtx(); bikeBtn.classList.toggle('hidden', !S.bikeRented); }, 150);
 
   // ---- 손가락으로 바로 누르기 ----
   $('menu').addEventListener('click', (e) => {
@@ -128,7 +129,7 @@ if (TOUCH) {
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 조이스틱 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 낚시 · 미니게임<br>☰ 메뉴 · 🗺️ 지도 · 💬 채팅 · 🚲 자전거 · 🍙 먹기(집에선 가구) · 📸 사진<br>가방 칸을 두 번 누르면 먹어요 · 메뉴는 손가락으로 눌러도 돼요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 조이스틱 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 낚시 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🍙 먹기(집에선 가구)<br>🚲 버튼은 자전거를 빌리면 나와요 · 가방 칸을 두 번 누르면 먹어요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")

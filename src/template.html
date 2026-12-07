@@ -163,6 +163,14 @@
     body.touch #coopHud { top: 52px; font-size: 12px; padding: 6px 12px; }
     body.fc #toast { top: 112px; }
     body.touch.fc #toast { top: 92px; }
+    #talkLine { white-space: pre-line; }
+    #guide { right: 16px; top: 330px; padding: 12px 16px; font-size: 13px; line-height: 1.6; min-width: 230px; z-index: 4; }
+    #guide .g-title { font-weight: bold; color: var(--wood-dark); margin-bottom: 4px; }
+    #guide .g-title b { color: var(--pink); }
+    #guide .g-step small { display: block; margin-left: 22px; font-size: 11px; color: var(--ink-soft); }
+    #guide .g-step.ok { color: var(--ink-soft); text-decoration: line-through; }
+    body.touch #guide { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 56px; font-size: 11px; padding: 8px 12px; min-width: 0; line-height: 1.5; }
+    body.touch #guide small { font-size: 10px; }
     #tclose { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; height: 48px; padding: 0 26px; border-radius: 12px; font-size: 17px; }
     #tclose.hidden { display: none; }
     body.touch #help { top: 60px; left: 8px; font-size: 12px; line-height: 1.7; padding: 10px 14px; max-width: min(520px, 70vw); z-index: 30; }

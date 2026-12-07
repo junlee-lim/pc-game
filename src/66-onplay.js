@@ -28,7 +28,7 @@ function peerPlayItems(p) {
   return [
     { label: '✊ 가위바위보', right: '진 사람 🪙1 → 이긴 사람', act: () => { setTimeout(() => openRpsPick(p), 0); return false; } },
     ...(typeof coopItems === 'function' ? coopItems(p) : []),
-    { label: FOLLOW.id === p.id ? '🛑 그만 따라가기' : '🚶 따라가기', right: '움직이면 멈춰요', act: () => { if (FOLLOW.id === p.id) stopFollow(); else startFollow(p); return false; } },
+    { follow: true, label: FOLLOW.id === p.id ? '🛑 그만 따라가기' : '🚶 따라가기', right: '움직이면 멈춰요', act: () => { if (FOLLOW.id === p.id) stopFollow(); else startFollow(p); return false; } },
   ];
 }
 
