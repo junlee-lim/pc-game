@@ -53,6 +53,7 @@ function setChatHidden(h) {
 // 친구가 지금 어디 있는지
 function peerPlace(p) {
   if (p.hid) return '처음 화면';
+  if (String(p.isl).startsWith('px:')) return '🌼 도트 마을'; // 2D 도트 버전에서 노는 친구
   if (p.room) {
     if (p.room === 'home' + ON.id) return '🏠 우리 집';
     if (p.room === 'home' + p.id) return '🏠 자기 집';

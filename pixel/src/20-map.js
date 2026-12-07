@@ -1,0 +1,182 @@
+/* =========================================================
+   🗺️ 포근섬 지도
+   바다로 둘러싸인 섬 · 가운데 광장(분수) · 길 네 갈래
+   북: 불꽃 호숫가   동: 먹자골목 · 잡화점   서: 낮잠 언덕 · 해바라기 밭
+   남서: 내 집 · 텃밭 · 온천   남동: 축제 놀이터   남: 선착장
+   ========================================================= */
+const MW = 80, MH = 60;
+const CX = 40, CY = 30; // 광장 가운데
+const tiles = Array.from({ length: MH }, () => Array(MW).fill(G.GRASS));
+const solid = Array.from({ length: MH }, () => Array(MW).fill(false));
+const taken = Array.from({ length: MH }, () => Array(MW).fill(false)); // 나무를 심지 않을 곳
+const at = (x, y) => (tiles[y] && tiles[y][x] !== undefined ? tiles[y][x] : G.SEA);
+const setT = (x, y, k) => { if (tiles[y] && x >= 0 && x < MW) tiles[y][x] = k; };
+const rect = (x0, y0, x1, y1, fn) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (y >= 0 && y < MH && x >= 0 && x < MW) fn(x, y); };
+const reserve = (x0, y0, x1, y1) => rect(x0, y0, x1, y1, (x, y) => (taken[y][x] = true));
+
+/* ---------- 섬 모양 · 바다 · 모래 ---------- */
+seed = 11;
+for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+  const a = Math.atan2(y - CY, x - CX);
+  const wob = 0.05 * Math.sin(a * 3 + 1) + 0.04 * Math.sin(a * 5 + 2) + 0.025 * Math.sin(a * 9);
+  const d = Math.hypot((x - CX) / 37, (y - CY) / 27);
+  if (d > 1 + wob) setT(x, y, G.SEA);
+  else if (d > 0.9 + wob) setT(x, y, G.SAND);
+}
+/* ---------- 광장 · 길 ---------- */
+rect(CX - 7, CY - 7, CX + 7, CY + 7, (x, y) => { if (Math.hypot(x - CX + 0.5, (y - CY + 0.5) * 1.1) < 6.5) setT(x, y, G.STONE); });
+const road = (x0, y0, x1, y1) => rect(x0, y0, x1, y1, (x, y) => { if (at(x, y) === G.GRASS || at(x, y) === G.SAND) setT(x, y, G.DIRT); taken[y][x] = true; });
+road(CX - 1, 13, CX + 1, CY - 6);   // 북쪽 (호숫가)
+road(CX - 1, CY + 6, CX + 1, 52);   // 남쪽 (선착장)
+road(CX + 6, CY - 1, 68, CY + 1);   // 동쪽 (먹자골목)
+road(10, CY - 1, CX - 6, CY + 1);   // 서쪽 (낮잠 언덕)
+road(57, 20, 58, CY - 2);           // 잡화점 가는 길
+road(24, CY + 2, 25, 40);           // 내 집 가는 길
+road(CX + 2, 44, 56, 45);           // 놀이터 가는 길
+reserve(CX - 7, CY - 7, CX + 7, CY + 7);
+/* ---------- 불꽃 호숫가 (북) ---------- */
+rect(28, 3, 52, 12, (x, y) => { if (Math.hypot((x - CX + 0.5) / 10, (y - 7.5) / 4.6) < 1) setT(x, y, G.LAKE); });
+rect(CX - 4, 11, CX + 4, 12, (x, y) => setT(x, y, G.DECK));
+reserve(27, 2, 53, 13);
+/* ---------- 선착장 (남) ---------- */
+rect(CX - 1, 53, CX + 1, MH - 2, (x, y) => setT(x, y, G.DECK));
+reserve(CX - 3, 50, CX + 6, MH - 1);
+/* ---------- 텃밭 · 온천 ---------- */
+rect(28, 40, 34, 43, (x, y) => setT(x, y, G.FARM)); reserve(27, 39, 35, 44);
+rect(13, 43, 17, 46, (x, y) => { if (Math.hypot((x - 15) / 2.6, (y - 44.5) / 2) < 1) setT(x, y, G.SPRING); }); reserve(11, 41, 19, 48);
+for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+  const k = at(x, y);
+  if (k === G.SEA || k === G.LAKE || k === G.SPRING) solid[y][x] = true;
+}
+
+/* ---------- 물건 · 상호작용 · 구역 ---------- */
+const objects = [];   // { x, y, img, ax, ay } 또는 { x, y, anim(g, sx, sy, t) }
+const interactables = []; // { x, y, r, label, action }
+const zones = [];     // { name, x0, y0, x1, y1 } (타일)
+const interact = (o) => (interactables.push(o), o);
+const block = (x0, y0, x1, y1) => rect(x0, y0, x1, y1, (x, y) => { solid[y][x] = true; taken[y][x] = true; });
+// 타일 (tx, ty) 의 아래쪽 가운데에 물건을 세워요
+function put(a, tx, ty, dx = 8, dy = 14) { const o = { x: tx * T + dx, y: ty * T + dy, ...a }; objects.push(o); return o; }
+function putAnim(x, y, fn) { const o = { x, y, anim: fn }; objects.push(o); return o; }
+
+// 분수
+block(CX - 2, CY - 2, CX + 1, CY + 1);
+putAnim(CX * T, (CY + 2) * T - 2, (g, sx, sy, t) => drawFountain(g, sx, sy, t));
+put(ART.bench(), CX - 4, CY + 4); block(CX - 5, CY + 4, CX - 4, CY + 4);
+put(ART.bench(), CX + 3, CY + 4); block(CX + 3, CY + 4, CX + 4, CY + 4);
+put(ART.lamp(), CX - 5, CY - 4); block(CX - 5, CY - 4, CX - 5, CY - 4);
+put(ART.lamp(), CX + 5, CY - 4); block(CX + 5, CY - 4, CX + 5, CY - 4);
+put(ART.lamp(), CX - 5, CY + 5); put(ART.lamp(), CX + 5, CY + 5);
+put(ART.mailbox(), CX - 3, CY - 5); block(CX - 3, CY - 5, CX - 3, CY - 5);
+put(ART.board(), CX + 3, CY - 5); block(CX + 2, CY - 5, CX + 3, CY - 5);
+zones.push({ name: '⛲ 마을 광장', x0: CX - 7, y0: CY - 7, x1: CX + 7, y1: CY + 7 });
+
+// 먹자골목
+const STALL_FOODS = [
+  ['tteok', '#e0435a', ['#e8423a', '#ff7a5a', '#e8423a']],
+  ['fish', '#3f9ad9', ['#d9a066', '#c98a52', '#d9a066']],
+  ['cotton', '#ff8fb1', ['#ffb4c8', '#ffffff', '#ffb4c8']],
+  ['bingsu', '#7cc4ec', ['#ffffff', '#e0435a', '#ffffff']],
+];
+const stalls = [[50, 26], [56, 26], [62, 26], [56, 34]];
+stalls.forEach(([tx, ty], i) => {
+  const [food, stripe, goods] = STALL_FOODS[i];
+  put(ART.stall(stripe, goods), tx, ty, 8, 16);
+  block(tx - 1, ty, tx + 1, ty);
+  interact({ x: tx * T + 8, y: (ty + (ty < CY ? 1.6 : -0.6)) * T, r: 22, get label() { return `${FOODS[food].emoji} ${FOODS[food].name} 사기 (🪙${FOODS[food].price})`; }, action: () => buyFood(food) });
+});
+put(ART.sign(), 47, 28); block(47, 28, 47, 28);
+interact({ x: 47 * T + 8, y: 29.4 * T, r: 18, label: '🧑‍🍳 아르바이트 구함 (2단계에서 열려요)', action: () => toast('🧑‍🍳 포장마차 아르바이트는 다음 단계에서 열려요!') });
+reserve(46, 24, 66, 36);
+zones.push({ name: '🍢 먹자골목', x0: 47, y0: 24, x1: 66, y1: 36 });
+
+// 잡화점
+put(ART.shop(), 57, 17, 8, 14); block(54, 14, 61, 17);
+interact({ x: 57.5 * T, y: 18.3 * T, r: 20, label: '🛍️ 포근 잡화점 (2단계에서 열려요)', action: () => toast('🛍️ 잡화점은 다음 단계에서 문을 열어요!') });
+reserve(52, 11, 63, 19);
+zones.push({ name: '🛍️ 포근 잡화점', x0: 52, y0: 11, x1: 63, y1: 21 });
+
+// 불꽃 호숫가
+for (let x = CX - 4; x <= CX + 4; x += 2) put(ART.lamp(), x, 13, 8, 4);
+interact({ x: CX * T + 8, y: 12.5 * T, r: 22, label: '🎆 호숫가 데크 (불꽃축제는 다음 단계에서!)', action: () => toast('🎆 불꽃축제는 다음 단계에서 열려요!') });
+zones.push({ name: '🎆 불꽃 호숫가', x0: 27, y0: 2, x1: 53, y1: 14 });
+
+// 해바라기 밭 (북서)
+for (let y = 12; y <= 21; y += 2) for (let x = 13; x <= 25; x += 1) if ((x + y) % 2 === 0 && at(x, y) === G.GRASS) { put(ART.sunflower(), x, y); solid[y][x] = true; }
+reserve(12, 11, 26, 22);
+zones.push({ name: '🌻 해바라기 밭', x0: 12, y0: 11, x1: 26, y1: 22 });
+
+// 낮잠 언덕 (서)
+put(ART.hammock(), 14, 27, 8, 14); block(11, 27, 11, 27); block(17, 27, 17, 27);
+interact({ x: 14 * T + 8, y: 28 * T, r: 22, label: '😴 해먹에서 낮잠 자기', action: () => napHammock() });
+reserve(9, 24, 20, 29);
+zones.push({ name: '😴 낮잠 언덕', x0: 8, y0: 23, x1: 20, y1: 33 });
+
+// 내 집 · 텃밭 (남서)
+put(ART.house({ roof: 0xe0607e, sign: true }), 24, 38, 8, 14); block(21, 35, 26, 38);
+interact({ x: 24.5 * T, y: 39.3 * T, r: 18, label: '🏠 내 집 (실내는 2단계에서 열려요)', action: () => toast('🏠 집 안 꾸미기는 다음 단계에서 열려요!') });
+for (let y = 40; y <= 43; y++) for (let x = 28; x <= 34; x++) if ((x + y) % 2 === 0) put(ART.crop(pick(['#ff6b4a', '#ffb02e', '#e8423a'])), x, y);
+put(ART.fence(false), 27, 39); for (let x = 28; x <= 35; x++) put(ART.fence(false), x, 39);
+reserve(20, 33, 36, 45);
+zones.push({ name: '🏠 내 집 · 텃밭', x0: 20, y0: 33, x1: 36, y1: 45 });
+
+// 온천
+putAnim(15 * T, 44 * T, (g, sx, sy, t) => drawSteam(g, sx, sy, t));
+for (const [x, y] of [[12, 42], [18, 42], [12, 47], [18, 47]]) { put(ART.rock(), x, y); solid[y][x] = true; }
+interact({ x: 15 * T, y: 47.6 * T, r: 24, label: '♨️ 온천 (다음 단계에서 들어갈 수 있어요)', action: () => toast('♨️ 따끈한 김이 모락모락… 온천욕은 다음 단계에서!') });
+zones.push({ name: '♨️ 포근 온천', x0: 10, y0: 40, x1: 20, y1: 49 });
+
+// 축제 놀이터 (남동)
+put(ART.tent('#e0435a'), 54, 41, 8, 14); block(53, 40, 55, 41);
+put(ART.tent('#8f6bd6'), 60, 43, 8, 14); block(59, 42, 61, 43);
+put(ART.balloons(), 57, 46); put(ART.balloons(), 63, 40);
+interact({ x: 57 * T, y: 44.5 * T, r: 24, label: '🎠 축제 놀이터 (미니게임은 2단계에서!)', action: () => toast('🎠 금붕어 뜨기 · 코르크 사격은 다음 단계에서 열려요!') });
+reserve(51, 38, 66, 48);
+zones.push({ name: '🎠 축제 놀이터', x0: 51, y0: 38, x1: 66, y1: 48 });
+
+// 선착장
+const boat = putAnim((CX + 4) * T, 56 * T, (g, sx, sy, t) => { const a = BOAT_ART; g.drawImage(a.img, Math.round(sx - a.ax), Math.round(sy - a.ay + Math.sin(t * 2) * 1.2)); });
+const BOAT_ART = ART.boat();
+put(ART.crate(), CX + 2, 52); put(ART.crate(), CX - 2, 51); block(CX + 2, 52, CX + 2, 52); block(CX - 2, 51, CX - 2, 51);
+interact({ x: (CX + 2) * T, y: 55 * T, r: 24, label: '🚤 통통배 (다른 섬은 다음 단계에서!)', action: () => toast('🚤 야자수섬 · 버섯숲섬 · 별빛섬 · 딸기섬은 다음 단계에서 갈 수 있어요!') });
+zones.push({ name: '🚤 바닷가 선착장', x0: CX - 4, y0: 50, x1: CX + 6, y1: MH - 1 });
+
+// 동물 친구들 집
+const FRIEND_HOUSES = [
+  ['모모', 0xff8fb1, 30, 20], ['콩이', 0xe08a3c, 48, 20], ['보리', 0x7a9fe0, 13, 37], ['솜이', 0xb48cff, 48, 40], ['두부', 0x6fbf6a, 68, 22],
+];
+for (const [name, roof, tx, ty] of FRIEND_HOUSES) {
+  put(ART.house({ roof, w: 64 }), tx, ty, 8, 14); block(tx - 2, ty - 3, tx + 2, ty);
+  reserve(tx - 3, ty - 4, tx + 3, ty + 2);
+  interact({ x: tx * T + 8, y: (ty + 1.3) * T, r: 18, label: `🏡 ${name}네 집`, action: () => toast(`🏡 ${name}네 집에 놀러 가기는 다음 단계에서 열려요!`) });
+}
+
+/* ---------- 자연: 나무 · 덤불 · 꽃 ---------- */
+seed = 23;
+for (let i = 0; i < 900; i++) {
+  const x = 2 + Math.floor(rnd() * (MW - 4)), y = 2 + Math.floor(rnd() * (MH - 4));
+  if (at(x, y) !== G.GRASS || taken[y][x] || solid[y][x]) continue;
+  const r = rnd();
+  const nearRoad = [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => at(x + dx, y + dy) === G.DIRT || at(x + dx, y + dy) === G.STONE);
+  if (r < 0.16 && !nearRoad && !taken[y + 1]?.[x] && !taken[y - 1]?.[x]) {
+    const edge = Math.hypot((x - CX) / 37, (y - CY) / 27) > 0.75;
+    put(ART.tree(edge && rnd() < 0.5 ? 'pine' : rnd() < 0.2 ? 'cherry' : rnd() < 0.15 ? 'orange' : 'apple'), x, y);
+    solid[y][x] = true; reserve(x - 1, y - 1, x + 1, y);
+  } else if (r < 0.24 && !nearRoad) { put(ART.bush(), x, y); solid[y][x] = true; taken[y][x] = true; }
+  else if (r < 0.42) { put(ART.flower(pick(['#ff6b8a', '#ffd84a', '#ffffff', '#b48cff', '#ff9f43'])), x, y); taken[y][x] = true; objects[objects.length - 1].flat = true; }
+}
+// 섬 가장자리 바다는 지나갈 수 없어요
+for (let x = 0; x < MW; x++) solid[0][x] = solid[MH - 1][x] = true;
+for (let y = 0; y < MH; y++) solid[y][0] = solid[y][MW - 1] = true;
+
+/* ---------- 바닥을 미리 그려 둬요 (물결 두 장) ---------- */
+const GROUND = [0, 1].map((wave) => {
+  const [c, g] = makeCanvas(MW * T, MH * T);
+  seed = 5;
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) drawTile(g, tiles[y][x], x, y, x * T, y * T, at, wave);
+  return c;
+});
+// 꽃처럼 납작한 건 바닥에 붙여 그려요 (정렬할 필요 없음)
+for (const o of objects.filter((o) => o.flat)) for (const c of GROUND) c.getContext('2d').drawImage(o.img, o.x - o.ax, o.y - o.ay);
+const tallObjects = objects.filter((o) => !o.flat);
+const startPos = { x: CX * T + 8, y: (CY + 8) * T };

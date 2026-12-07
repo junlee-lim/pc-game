@@ -1,0 +1,101 @@
+/* =========================================================
+   포근마을 2D — 기본 도구
+   한 칸(타일) = 16px. 작은 화면에 그린 뒤 정수 배율로 키워서 도트가 또렷하게 보여요.
+   ========================================================= */
+const T = 16;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const rr = (a, b) => a + Math.random() * (b - a);
+// 지도 · 그림용 고정 난수 (매번 같은 모양이 나오게)
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+
+// 3D 버전과 같은 저장 공간을 써서 코인 · 가방 · 내 모습 · 이름이 이어져요
+const save = {
+  get(k, d) { try { const v = localStorage.getItem('pogeun:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('pogeun:' + k, JSON.stringify(v)); } catch {} },
+};
+const S = {
+  coins: save.get('coins', 15),
+  bag: save.get('bag', {}),
+  owned: save.get('owned', []),
+  equipped: save.get('equipped', {}),
+  look: save.get('look', null),
+  level: save.get('level', 1), xp: save.get('xp', 0),
+  clock: save.get('clock', 8 * 60),
+  season: save.get('season', 1), seasonDay: save.get('seasonDay', 1),
+  friends: save.get('friends', {}), friendDay: save.get('friendDay', {}),
+  dayCount: save.get('dayCount', 1),
+};
+function persist() { for (const k of Object.keys(S)) save.set(k, k === 'clock' ? Math.round(S.clock) : S[k]); }
+const bagAdd = (k, n = 1) => { S.bag[k] = Math.max(0, (S.bag[k] || 0) + n); if (!S.bag[k]) delete S.bag[k]; persist(); };
+
+// 3D 버전에서 쓰던 0xRRGGBB 숫자 색 → CSS 색, 밝게/어둡게
+const css = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);
+function shade(n, k) {
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const f = (c) => clamp(Math.round(k < 1 ? c * k : c + (255 - c) * (k - 1)), 0, 255);
+  return '#' + [f(r), f(g), f(b)].map((c) => c.toString(16).padStart(2, '0')).join('');
+}
+
+/* ---------- 캔버스 ---------- */
+const cv = $('game');
+const ctx = cv.getContext('2d');
+let SCALE = 3, VW = 400, VH = 260; // 게임 화면 크기 (도트 단위)
+function resize() {
+  SCALE = clamp(Math.round(Math.min(innerWidth / 420, innerHeight / 270)), 2, 5);
+  VW = Math.ceil(innerWidth / SCALE); VH = Math.ceil(innerHeight / SCALE);
+  cv.width = VW; cv.height = VH;
+  cv.style.width = VW * SCALE + 'px'; cv.style.height = VH * SCALE + 'px';
+  ctx.imageSmoothingEnabled = false;
+}
+addEventListener('resize', resize);
+resize();
+
+// 점 · 원 그리기 (도트용)
+const px = (c, x, y, w = 1, h = 1, g = ctx) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+function disc(c, cx, cy, r, g = ctx, sy = 1) {
+  g.fillStyle = c;
+  for (let y = -Math.ceil(r * sy); y <= Math.ceil(r * sy); y++) {
+    const w = Math.floor(Math.sqrt(Math.max(0, r * r + r * 0.6 - (y / sy) * (y / sy))));
+    if (w > 0 || y === 0) g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1);
+  }
+}
+const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
+
+/* ---------- 키보드 ---------- */
+const keys = new Set();
+const down = (...c) => c.some((k) => keys.has(k));
+const keyHooks = []; // (code, e) → true 면 처리됨 (위에서부터)
+
+/* ---------- 알림 ---------- */
+let toastTimer = 0;
+function toast(text, dur = 2.4) {
+  const el = $('toast');
+  el.textContent = text; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), dur * 1000);
+}
+
+/* ---------- 소리 (작고 귀여운 효과음) ---------- */
+let actx = null, soundOn = save.get('sound', true);
+function beep(f, d = 0.08, type = 'square', vol = 0.04, when = 0) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new AudioContext();
+    const o = actx.createOscillator(), gn = actx.createGain(), t = actx.currentTime + when;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(gn).connect(actx.destination); o.start(t); o.stop(t + d + 0.02);
+  } catch {}
+}
+const sfx = {
+  select: () => beep(880, 0.05),
+  ok: () => { beep(660, 0.06); beep(990, 0.08, 'square', 0.04, 0.06); },
+  no: () => beep(180, 0.15, 'square', 0.05),
+  coin: () => { beep(988, 0.06, 'square', 0.04); beep(1319, 0.12, 'square', 0.04, 0.06); },
+  talk: () => beep(520 + Math.random() * 120, 0.03, 'triangle', 0.05),
+  step: () => beep(110, 0.03, 'triangle', 0.025),
+};
