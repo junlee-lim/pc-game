@@ -120,7 +120,7 @@ function sleepInBed() {
   fadeFn = () => {
     const h = S.clock / 60, night = h >= 19.5 || h < 4.5;
     advanceClockTo(night ? 7 * 60 : h < 16.5 ? 17 * 60 + 15 : 20 * 60);
-    persist(); fadeDir = -1; state = 'play';
+    gainHP(100, '푹 잤어요'); persist(); fadeDir = -1; state = 'play';
     toast(night ? '☀️ 좋은 아침! 새로운 하루가 밝았어요' : h < 16.5 ? '🌇 한숨 자고 나니 노을이 지고 있어요' : '🌙 푹 자고 일어나니 밤이 되었어요', 3.2);
     setTimeout(() => say(player, '으~ 개운하다! 🙆', 2.5), 400);
   };

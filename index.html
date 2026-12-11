@@ -37,6 +37,12 @@
     #clock .lv { color: var(--green); font-weight: bold; }
     #clock .xpbar { display: inline-block; width: 110px; height: 10px; margin-left: 6px; vertical-align: -1px; background: #6b3a1c; border: 2px solid var(--wood-dark); }
     #clock .xpbar i { display: block; height: 100%; background: #f0c040; }
+    #clock .hpl { color: #d9607e; font-weight: bold; }
+    #clock .hpbar { display: inline-block; width: 110px; height: 10px; margin-left: 6px; vertical-align: -1px; background: #6b3a1c; border: 2px solid var(--wood-dark); }
+    #clock .hpbar i { display: block; height: 100%; background: #6cc46a; transition: width .3s; }
+    #clock .hpbar.low i { background: #f0a040; }
+    #clock .hpbar.zero { animation: hpblink 1s steps(2) infinite; }
+    @keyframes hpblink { 50% { border-color: #e0435a; } }
     #clock .xppop { display: block; font-size: 12px; color: var(--green); min-height: 0; }
     #bar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 13px; }
     #bar .bartog { width: 34px; height: 56px; padding: 0; border: 3px solid #a0612e; background: var(--paper-2); font: 18px 'Galmuri11', monospace; color: var(--wood-dark); cursor: pointer; display: grid; place-items: center; line-height: 1; }
@@ -178,7 +184,7 @@
     body.touch #onlineBadge { pointer-events: auto; cursor: pointer; }
     body.touch #clock { right: calc(8px + env(safe-area-inset-right)); top: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.55; min-width: 0; }
     body.touch #clock .day { font-size: 13px; }
-    body.touch #clock .xpbar { width: 56px; height: 8px; }
+    body.touch #clock .xpbar, body.touch #clock .hpbar { width: 56px; height: 8px; }
     body.touch #minimap { right: calc(8px + env(safe-area-inset-right)); width: 120px; border-width: 3px; }
     body.touch #bar { bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px; gap: 3px; }
     body.touch #bar .bartog { width: 28px; height: 40px; font-size: 15px; }
@@ -285,7 +291,7 @@ const S = {
   owned: save.get('owned', []),
   equipped: save.get('equipped', {}),
   look: save.get('look', null),
-  level: save.get('level', 1), xp: save.get('xp', 0),
+  level: save.get('level', 1), xp: save.get('xp', 0), hp: save.get('hp', 100),
   clock: save.get('clock', 8 * 60),
   season: save.get('season', 1), seasonDay: save.get('seasonDay', 1),
   friends: save.get('friends', {}), friendDay: save.get('friendDay', {}),
@@ -1172,11 +1178,11 @@ function updatePlayer(dt) {
     if (down('KeyA', 'ArrowLeft')) dx -= 1; if (down('KeyD', 'ArrowRight')) dx += 1;
   }
   player.moving = !!(dx || dy);
-  player.running = down('ShiftLeft', 'ShiftRight');
+  player.running = down('ShiftLeft', 'ShiftRight') && !hpTired(); // 체력이 바닥나면 못 달려요
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);
-    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 92 : 58, dt);
+    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 92 : hpTired() ? 42 : 58, dt);
     if (!riding && (stepT -= dt * (player.running ? 1.6 : 1)) <= 0) { stepT = 0.3; sfx.step(); }
   } else { player.step = 0; player.st = 0; }
   // 구역 이름
@@ -1300,11 +1306,11 @@ const toScreen = (x, y) => ({ x: (x - camX) * SCALE, y: (y - camY) * SCALE });
 let hudKey = '';
 function updateHUD() {
   const se = SEASONS[S.season] || SEASONS[1];
-  const pop = xpPop && performance.now() < xpPop.until ? xpPop.text : '';
-  const key = `${S.season}|${S.seasonDay}|${clockText()}|${S.coins}|${S.level}|${S.xp}|${pop}`;
+  const now = performance.now(), pop = [xpPop && now < xpPop.until ? xpPop.text : '', HP.pop && now < HP.pop.until ? HP.pop.text : ''].filter(Boolean).join(' · ');
+  const hp = Math.ceil(S.hp), key = `${S.season}|${S.seasonDay}|${clockText()}|${S.coins}|${S.level}|${S.xp}|${hp}|${pop}`;
   if (key !== hudKey) {
     hudKey = key;
-    $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}</span> <span class="xpbar"><i style="width:${Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><span class="xppop">${pop}</span>`;
+    $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}</span> <span class="xpbar"><i style="width:${Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><br><span class="hpl">💪 체력</span> <span class="hpbar ${hp <= 0 ? 'zero' : hp <= 30 ? 'low' : ''}" title="체력 ${hp}/100"><i style="width:${hp}%"></i></span><span class="xppop">${pop}</span>`;
   }
   // 상호작용 안내
   const pr = $('prompt');
@@ -1330,7 +1336,8 @@ function gainWear(id, msg) {
   S.owned.push(id); persist();
   if (!barOpen) barOpen = true, save.set('barOpen', true);
   renderBar();
-  toast(`${msg || ''}${it.emoji} ${it.name}을(를) 가방에 넣었어요! 🎒 가방 칸을 골라 F 로 써 보세요`, 3.6);
+  if (barItems().some((b) => b.k === 'w:' + id)) toast(`${msg || ''}${it.emoji} ${it.name}을(를) 가방에 넣었어요! 🎒 가방 칸을 골라 F 로 써 보세요`, 3.6);
+  else toast(`${msg || ''}🎒 가방 칸이 꽉 차서 ${it.emoji} ${it.name}은(는) 👗 옷장에 넣었어요 (Esc → 👗 옷장에서 쓸 수 있어요)`, 4.5);
   return true;
 }
 function renderBar() {
@@ -1352,7 +1359,7 @@ keyHooks.push((code) => {
     const it = barItems()[barSel];
     if (!it) { toast('가방 칸이 비어 있어요'); return true; }
     if (it.wear) { S.equipped[it.wear.slot] = it.wear.id; persist(); sfx.select(); say(player, `${it.emoji} 어때? 잘 어울리지?`, 2.4); renderBar(); return true; } // 소품 쓰기 (쓰던 건 가방으로)
-    bagAdd(it.k, -1); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
+    bagAdd(it.k, -1); eatHP(it.k); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
     if (FOODS[it.k]) daily('eat');
     return true;
   }
@@ -1568,6 +1575,31 @@ function startGame() {
   if (document.body.classList.contains('touch') && !save.get('touchTip', false)) { save.set('touchTip', true); setTimeout(() => toast('🕹️ 왼쪽 조이스틱으로 걷고 A 버튼으로 이용해요 · 왼쪽 위 H 를 누르면 조작 안내가 나와요', 5), 1200); }
   if (save.get('helpOpen', true)) setTimeout(() => { if (!$('help').classList.contains('hidden')) { setHelp(false); toast('조작 안내는 왼쪽 위 H 동그라미(또는 H 키)로 다시 볼 수 있어요', 3); } }, 20000);
 }
+
+// ---------- 41-hp.js ----------
+/* =========================================================
+   💪 체력 — 걷고 달리면 조금씩 줄고, 음식을 먹거나 집 침대에서 자면 차요
+   체력이 다 떨어지면 달릴 수 없고 천천히 걸어요
+   ========================================================= */
+const HP = { saveT: 0, warned: 0, pop: null };
+S.hp = clamp(+S.hp || 0, 0, 100);
+const hpTired = () => S.hp <= 0;
+function updateHP(dt) {
+  if (state !== 'play' || SC.id === 'house') return; // 집 안에서는 줄지 않아요
+  const rate = !player.moving ? 0.025 : riding ? 0.07 : player.running && !hpTired() ? 0.3 : 0.12;
+  S.hp = Math.max(0, S.hp - rate * dt);
+  if ((HP.saveT += dt) > 8) { HP.saveT = 0; save.set('hp', Math.round(S.hp * 10) / 10); }
+  if (S.hp <= 30 && HP.warned < 1) { HP.warned = 1; toast('💪 체력이 줄었어요. 🍙 음식을 먹거나 집 🛏️ 침대에서 자면 다시 차요', 4); }
+  if (S.hp <= 0 && HP.warned < 2) { HP.warned = 2; say(player, '헥헥… 너무 지쳤어 😵', 2.5); toast('😵 체력이 바닥났어요! 달릴 수 없어요 · 가방의 음식을 F 로 먹어 보세요', 4.5); }
+}
+function gainHP(n, why = '') {
+  const before = S.hp; S.hp = Math.min(100, S.hp + n); save.set('hp', Math.round(S.hp * 10) / 10);
+  if (S.hp > 30) HP.warned = 0; else if (S.hp > 0) HP.warned = Math.min(HP.warned, 1);
+  const got = Math.round(S.hp - before);
+  if (got > 0) HP.pop = { text: `❤️ +${got}${why ? ' · ' + why : ''}`, until: performance.now() + 1800 };
+}
+// 먹은 것에 따라 차는 양: 비싼 음식일수록 많이 (재료는 조금)
+const eatHP = (k) => { const f = FOODS[k]; gainHP(f ? clamp(10 + f.price * 3, 12, 40) : 8, '냠냠'); };
 
 // ---------- 45-life.js ----------
 /* =========================================================
@@ -2314,7 +2346,7 @@ function sleepInBed() {
   fadeFn = () => {
     const h = S.clock / 60, night = h >= 19.5 || h < 4.5;
     advanceClockTo(night ? 7 * 60 : h < 16.5 ? 17 * 60 + 15 : 20 * 60);
-    persist(); fadeDir = -1; state = 'play';
+    gainHP(100, '푹 잤어요'); persist(); fadeDir = -1; state = 'play';
     toast(night ? '☀️ 좋은 아침! 새로운 하루가 밝았어요' : h < 16.5 ? '🌇 한숨 자고 나니 노을이 지고 있어요' : '🌙 푹 자고 일어나니 밤이 되었어요', 3.2);
     setTimeout(() => say(player, '으~ 개운하다! 🙆', 2.5), 400);
   };
@@ -3154,7 +3186,7 @@ function resident(I, tx, ty, look, name, lines, menuFn, eq = {}) {
 function eatNow(key) {
   const f = FOODS[key];
   if (S.coins < f.price) { sfx.no(); toast(`코인이 ${f.price - S.coins}개 더 필요해요 🪙`); return; }
-  S.coins -= f.price; persist(); sfx.coin(); daily('eat'); say(player, f.line || `${f.emoji} 냠냠!`, 2.6);
+  S.coins -= f.price; persist(); eatHP(key); sfx.coin(); daily('eat'); say(player, f.line || `${f.emoji} 냠냠!`, 2.6);
 }
 const foodItem = (key) => ({ label: `${FOODS[key].emoji} ${FOODS[key].name} 사 먹기`, right: `🪙 ${FOODS[key].price}`, dim: S.coins < FOODS[key].price, act: () => { eatNow(key); return false; } });
 const packItem = (key) => ({ label: `${FOODS[key].emoji} 포장해서 가방에 넣기 🎒`, right: `🪙 ${FOODS[key].price}`, dim: S.coins < FOODS[key].price, act: () => { if (S.coins < FOODS[key].price) { sfx.no(); return true; } S.coins -= FOODS[key].price; bagAdd(key); renderBar(); sfx.ok(); toast(`${FOODS[key].emoji} ${FOODS[key].name}을(를) 포장했어요!`); return true; } });
@@ -3169,7 +3201,7 @@ function craftMenu(title, needs, foodKey) {
   openMenu({
     title, desc: () => `재료: ${needsText(needs)} · 가방: ${Object.keys(needs).map((k) => `${EXTRA_BAG[k].emoji}×${S.bag[k] || 0}`).join(' ')}<br>${f.emoji} ${f.name}`,
     items: () => [
-      { label: '만들어서 바로 먹기', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); sfx.coin(); say(player, f.line || `${f.emoji} 냠냠!`, 2.6); daily('eat'); daily('craft'); addXP(3, '요리'); renderBar(); return false; } },
+      { label: '만들어서 바로 먹기', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); eatHP(foodKey); sfx.coin(); say(player, f.line || `${f.emoji} 냠냠!`, 2.6); daily('eat'); daily('craft'); addXP(3, '요리'); renderBar(); return false; } },
       { label: '만들어서 가방에 담기 🎒', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); bagAdd(foodKey); sfx.ok(); toast(`${f.emoji} ${f.name}을(를) 만들어 가방에 담았어요`); daily('craft'); addXP(3, '요리'); renderBar(); return true; } },
       { label: '그만두기', act: () => false },
     ],
@@ -3240,7 +3272,7 @@ const ISL_DEFS = {
       I.put(ART.pad(c), x, y); I.reserve(x - 2, y - 3, x + 2, y + 1);
       const sp = { t: 0 };
       I.anim(x * T + 8, y * T + 14, (g, px0, py0, t) => { if (sp.t <= 0) { const b = Math.sin(t * 2 + x) * 1.5; disc('rgba(255,255,160,.5)', px0, py0 - 40 + b, 5, g); disc('#fff8a0', px0, py0 - 40 + b, 2, g); } });
-      I.act({ x: x * T + 8, y: y * T + 10, r: 16, label: '🌀 통통 버섯에서 뛰기', action: () => bounce(sp) });
+      I.act({ x: x * T + 8, y: y * T + 10, r: 16, label: '🌀 통통 버섯에서 뛰기', action: () => bounce(sp, x * T + 8, y * T + 14) });
       padTimers.push(sp); made++;
     }
     // 큰 버섯 · 버섯 따기
@@ -3431,8 +3463,30 @@ keyHooks.unshift((code) => { if (code === 'KeyF' && SC.id === 'sky') { startSkyD
 
 /* ---------- 🌀 통통 버섯 · 🏖️ 쉬기 ---------- */
 let bounceT = 0;
-function bounce(sp) {
-  bounceT = 0.9; beep(300, 0.15, 'sine', 0.06); beep(600, 0.2, 'sine', 0.05, 0.1);
+// 진짜로 위에 올라가서 통통 튀어요: (x, y) = 그 물건이 선 자리, top(t) = 윗면 높이, n = 튀는 횟수
+const PB = { on: false, t: 0, x: 0, y: 0, top: () => 0, n: 3, ox: 0, oy: 0 };
+const PB_HOP = 0.62;
+function padBounce(x, y, top, n = 3) {
+  if (riding) riding = false;
+  Object.assign(PB, { on: true, t: 0, x, y: y + 1, top, n, ox: player.x, oy: player.y });
+  state = 'bounce'; player.dir = 0; player.step = 0;
+}
+function padLift() {
+  const t = PB.t, up = PB.n * PB_HOP;
+  if (t < 0.25) return lerp(0, PB.top(), t / 0.25) + Math.sin((t / 0.25) * Math.PI) * 10; // 폴짝 올라타기
+  if (t < 0.25 + up) { const k = ((t - 0.25) % PB_HOP) / PB_HOP; return PB.top() + Math.sin(k * Math.PI) * 24; }
+  const k = Math.min(1, (t - 0.25 - up) / 0.35); return lerp(PB.top(), 0, k) + Math.sin(k * Math.PI) * 12; // 내려오기
+}
+function updatePadBounce(dt) {
+  const t0 = PB.t; PB.t += dt;
+  const up = PB.n * PB_HOP, end = 0.25 + up + 0.35;
+  if (PB.t < 0.25) { const k = PB.t / 0.25; player.x = lerp(PB.ox, PB.x, k); player.y = lerp(PB.oy, PB.y, k); }
+  else if (PB.t < 0.25 + up) { player.x = PB.x; player.y = PB.y; const h0 = Math.floor((t0 - 0.25) / PB_HOP), h1 = Math.floor((PB.t - 0.25) / PB_HOP); if (h1 > h0 || t0 < 0.25) beep(420 + h1 * 120, 0.12, 'sine', 0.05); }
+  else { const k = Math.min(1, (PB.t - 0.25 - up) / 0.35); player.y = PB.y + k * 16; }
+  if (PB.t >= end) { PB.on = false; state = 'play'; player.y = PB.y + 16; }
+}
+function bounce(sp, x, y) {
+  padBounce(x, y, () => 11); beep(300, 0.15, 'sine', 0.06);
   if (sp.t <= 0) { sp.t = 20; S.coins += 1; persist(); setTimeout(() => { sfx.coin(); say(player, '반짝 포자 잡았다! ✨', 1.5); }, 350); }
   else setTimeout(() => say(player, '통~ 통~ 재밌다!', 1.2), 300);
 }
@@ -3469,9 +3523,10 @@ drawHooks.push((list) => {
 function updateIslands(dt) {
   updatePicks(dt); for (const f of milkTick) f(dt); for (const p of padTimers) if (p.t > 0) p.t -= dt;
   if (bounceT > 0) bounceT = Math.max(0, bounceT - dt);
+  if (PB.on && state === 'bounce') updatePadBounce(dt);
   if (state === 'rest') { restT += dt; if (Math.random() < dt * 0.4) beep(200 + Math.random() * 60, 0.6, 'sine', 0.015); }
 }
-const bounceLift = () => (bounceT > 0 ? Math.sin((1 - bounceT / 0.9) * Math.PI) * 26 : 0) + jumpLift();
+const bounceLift = () => (PB.on ? padLift() : 0) + (bounceT > 0 ? Math.sin((1 - bounceT / 0.9) * Math.PI) * 26 : 0) + jumpLift();
 
 /* ---------- 🔭 별자리 · 🌠 소원 (밤하늘 화면) ---------- */
 const CONSTELLATIONS = [
@@ -4629,6 +4684,7 @@ function myAct() {
   if (state === 'ride') return 'ride';
   if (state === 'bath') return 'bath';
   if (state === 'rest') return 'rest';
+  if (state === 'bounce') return 'hop';
   if (state === 'mini') return 'mini';
   if (state === 'photo') return 'photo';
   if (state === 'stars' || state === 'wish') return 'star';
@@ -4854,7 +4910,7 @@ ISL_DEFS.sea = { id: 'sea', name: '바닷속 섬', emoji: '🫧', seed: 17, grou
     I.anim(x * T + 8, y * T + 14, (g, sx, sy, t) => drawJelly(g, sx, sy, t + x));
     sc.lamps.push([x * T + 8, y * T - 4]); // 밤에는 해파리가 은은하게 빛나요
     I.block(x, y);
-    I.act({ x: x * T + 8, y: y * T + 18, r: 18, label: '🪼 해파리 위에서 통통 튀기', action: () => { bounceT = 0.9; beep(500, 0.12, 'sine', 0.06); beep(900, 0.16, 'sine', 0.05, 0.08); setTimeout(() => say(player, pick(['말랑말랑~ 통통! 🪼', '우와 높이 뛰었다!', '해파리야 고마워~']), 1.4), 300); } });
+    I.act({ x: x * T + 8, y: y * T + 18, r: 18, label: '🪼 해파리 위에서 통통 튀기', action: () => { padBounce(x * T + 8, y * T + 14, () => 24 - Math.sin((elapsed + x) * 2) * 3); beep(500, 0.12, 'sine', 0.06); setTimeout(() => say(player, pick(['말랑말랑~ 통통! 🪼', '우와 높이 뛰었다!', '해파리야 고마워~']), 1.4), 300); } });
   }
   // 🚢 난파선 · 🎁 보물상자 (하루 한 번)
   I.put(ART.wreck(), 17, 26, 8, 14); I.block(14, 23, 20, 26); I.reserve(12, 21, 23, 28);
@@ -5432,6 +5488,7 @@ function frame(now) {
   } else updatePlayer(dt);
   updateNPCs(dt);
   updateClock(dt);
+  updateHP(dt);
   findNear();
   updateOnline(dt);
   updateFade(dt);

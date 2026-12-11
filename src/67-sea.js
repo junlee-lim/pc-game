@@ -106,7 +106,7 @@ ISL_DEFS.sea = { id: 'sea', name: '바닷속 섬', emoji: '🫧', seed: 17, grou
     I.anim(x * T + 8, y * T + 14, (g, sx, sy, t) => drawJelly(g, sx, sy, t + x));
     sc.lamps.push([x * T + 8, y * T - 4]); // 밤에는 해파리가 은은하게 빛나요
     I.block(x, y);
-    I.act({ x: x * T + 8, y: y * T + 18, r: 18, label: '🪼 해파리 위에서 통통 튀기', action: () => { bounceT = 0.9; beep(500, 0.12, 'sine', 0.06); beep(900, 0.16, 'sine', 0.05, 0.08); setTimeout(() => say(player, pick(['말랑말랑~ 통통! 🪼', '우와 높이 뛰었다!', '해파리야 고마워~']), 1.4), 300); } });
+    I.act({ x: x * T + 8, y: y * T + 18, r: 18, label: '🪼 해파리 위에서 통통 튀기', action: () => { padBounce(x * T + 8, y * T + 14, () => 24 - Math.sin((elapsed + x) * 2) * 3); beep(500, 0.12, 'sine', 0.06); setTimeout(() => say(player, pick(['말랑말랑~ 통통! 🪼', '우와 높이 뛰었다!', '해파리야 고마워~']), 1.4), 300); } });
   }
   // 🚢 난파선 · 🎁 보물상자 (하루 한 번)
   I.put(ART.wreck(), 17, 26, 8, 14); I.block(14, 23, 20, 26); I.reserve(12, 21, 23, 28);
