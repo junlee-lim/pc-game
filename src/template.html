@@ -247,8 +247,10 @@
     #crash .box { position: relative; width: min(480px, 90vw); padding: 28px 30px 22px; text-align: center; }
     #crash h2 { margin: 0 0 4px; font-size: 26px; color: #d9455f; text-shadow: 2px 2px 0 #fff3d6, 4px 4px 0 var(--wood-dark); }
     #crash .face { font-size: 40px; margin-bottom: 4px; }
-    #crash p { margin: 10px 0; font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
-    #crash .detail { margin: 12px 0 14px; padding: 8px 10px; max-height: 96px; overflow: auto; text-align: left; font-size: 11px; line-height: 1.5; color: var(--ink-soft); background: #fff4d8; border: 2px dashed var(--wood-light); white-space: pre-wrap; word-break: break-all; user-select: text; }
+    #crash p { word-break: keep-all; margin: 10px 0; font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
+    #crash .btns { margin-top: 16px; }
+    #crash .small { margin: 14px 0 0; font-size: 12px; }
+    #crash .small a { color: var(--ink-soft); opacity: .75; }
     #crash .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
     #crash button { font: inherit; font-size: 15px; font-weight: bold; color: var(--ink); background: #fff4d8; border: 3px solid var(--wood-dark); border-bottom-width: 5px; padding: 8px 16px; cursor: pointer; }
     #crash button:hover { background: #ffe9a8; }
@@ -279,10 +281,9 @@
     <div class="box panel">
       <div class="face">🥲</div>
       <h2>앗, 문제가 생겼어요</h2>
-      <p>게임을 그리다 오류가 나서 잠시 멈췄어요.<br>지금까지 모은 코인 · 가방 · 친구는 그대로 저장돼 있어요.</p>
-      <div class="detail" id="crashDetail"></div>
-      <div class="btns"><button type="button" class="main" id="crashReload">🔄 다시 시작하기</button><button type="button" id="crashCopy">📋 오류 내용 복사</button></div>
-      <p style="font-size:12px;margin-bottom:0">계속 이 화면이 나오면 위의 오류 내용을 알려 주세요</p>
+      <p>잠깐 문제가 생겨서 게임을 멈췄어요.<br>코인 · 가방 · 친구는 그대로 저장돼 있어요.<br>걱정 마세요!</p>
+      <div class="btns"><button type="button" class="main" id="crashReload">🔄 다시 시작하기</button></div>
+      <p class="small">계속 이러면 잠시 뒤에 다시 와 주세요 🌼<br><a href="#" id="crashCopy">문제 알리기용 정보 복사</a></p>
     </div>
   </div>
   <script>

@@ -22,10 +22,9 @@ function reportErr(where, e) {
   console.error('[포근마을]', where, e);
   try { navigator.sendBeacon && navigator.sendBeacon('/err', text.slice(0, 1500)); } catch {} // 서버 기록에도 남겨요
   try { if (actx) actx.suspend(); } catch {}
-  $('crashDetail').textContent = text;
-  $('crash').classList.remove('hidden');
+  $('crash').classList.remove('hidden'); // 오류 내용은 화면에 보이지 않아요 (서버 기록 · 복사로만)
   $('crashReload').onclick = () => location.reload();
-  $('crashCopy').onclick = () => { try { navigator.clipboard.writeText(text); $('crashCopy').textContent = '✅ 복사했어요'; } catch {} };
+  $('crashCopy').onclick = (ev) => { ev.preventDefault(); try { navigator.clipboard.writeText(text); $('crashCopy').textContent = '✅ 복사했어요'; } catch {} };
 }
 // 오류 화면이 떠 있으면 키 입력은 게임으로 가지 않아요 (Enter · Space 는 다시 시작)
 addEventListener('keydown', (e) => {
