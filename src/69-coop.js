@@ -53,7 +53,7 @@ ONPLAY.coop = (m) => {
         title: `${COOP_NAME[g]} · ${escHtml(name)}님이 같이 하재요!`,
         desc: () => g === 'job'
           ? `창구가 두 개예요! 왼쪽은 ${escHtml(name)}님, 오른쪽은 내 창구.<br>내 창구가 비면 친구 창구 손님을 도와줄 수 있어요. 번 돈은 반씩 나눠요.<br>(오늘 아르바이트 ${Math.max(0, jobsLeft())}번 남음 · 한 번 써요)`
-          : '2분 동안 각자 낚시해서 점수가 높은 사람이 이겨요! 🏆<br>점수 = 물고기 값 + 1점 (장화는 0점) · 낚시터: 선착장 끝 · 호숫가 데크',
+          : '2분 동안 각자 낚시해서 점수가 높은 사람이 이겨요! 🏆<br>점수 = 물고기 값 + 1점 (장화는 0점) · 낚시터: 선착장 끝',
         items: () => [
           { label: '좋아요, 같이 해요!', act: () => { if (COOP.in && COOP.in.gid === m.gid) { COOP.in.ok = true; reply('ok'); toast('친구를 기다리는 중…', 2); } return false; } },
           { label: '다음에 할래요', act: () => { if (COOP.in && COOP.in.gid === m.gid) { reply('no'); COOP.in = null; } return false; } },
@@ -262,7 +262,7 @@ document.body.appendChild(fcHud);
 function startFishContest(pid, gid) {
   Object.assign(FC, { on: true, pid, gid, t: FC_LEN, me: 0, them: 0, over: false, theirFin: false, wait: 0 });
   fcHud.classList.remove('hidden'); document.body.classList.add('fc'); sfx.fanfare();
-  toast(`🎣 ${peerName(pid)}님과 낚시 대회 시작! 2분 동안 낚시터(선착장 끝 · 호숫가 데크)에서 많이 낚아요`, 5);
+  toast(`🎣 ${peerName(pid)}님과 낚시 대회 시작! 2분 동안 선착장 끝에서 많이 낚아요`, 5);
   addLog('', `🎣 ${peerName(pid)}님과 낚시 대회를 시작했어요`, true);
 }
 function onFishCaught(fish) {

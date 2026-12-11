@@ -22,9 +22,8 @@ function rollFish() {
 }
 
 /* ---------- 🎣 낚시 ---------- */
-// 낚시 자리: 선착장 끝(바다 · 아래쪽) · 호숫가 데크(호수 · 위쪽)
-// 선착장 끝에서는 오른쪽 바다로, 호숫가 데크에서는 위쪽 호수로 던져요
-const FISH_SPOTS = [{ x: (CX + 1) * T + 10, y: 57 * T + 8, dir: 3, name: '선착장 끝' }, { x: CX * T + 8, y: 11.6 * T, dir: 1, name: '호숫가 데크' }];
+// 낚시 자리: 선착장 끝 (오른쪽 바다로 던져요)
+const FISH_SPOTS = [{ x: (CX + 1) * T + 10, y: 57 * T + 8, dir: 3, name: '선착장 끝' }]; // 호숫가 데크는 불꽃놀이 구경 자리예요
 for (const sp of FISH_SPOTS) interact({ x: sp.x, y: sp.y, r: 22, label: `🎣 ${sp.name}에서 낚시하기`, action: () => startFishing(sp) });
 const reel = document.createElement('div');
 reel.id = 'reel'; reel.className = 'panel hidden';
@@ -200,7 +199,7 @@ function openDex(tab = 'fish') {
   const found = list.filter((x) => dex[x.id]).length;
   openMenu({
     title: tab === 'fish' ? `📖 물고기 도감 (${found}/${list.length})` : `📖 곤충 도감 (${found}/${list.length})`,
-    desc: () => (tab === 'fish' ? '선착장 끝이나 호숫가 데크에서 낚시해요. 처음 낚은 물고기는 코인을 더 줘요.' : `곤충은 살금살금 걸어서 다가가야 잡혀요 (달리거나 자전거면 도망가요). 지금은 ${SEASONS[S.season][0]}이에요.`),
+    desc: () => (tab === 'fish' ? '선착장 끝에서 낚시해요. 처음 낚은 물고기는 코인을 더 줘요.' : `곤충은 살금살금 걸어서 다가가야 잡혀요 (달리거나 자전거면 도망가요). 지금은 ${SEASONS[S.season][0]}이에요.`),
     items: () => [
       ...list.map((x) => ({ label: dex[x.id] ? `${x.emoji} ${x.name}` : '❔ ???', right: dex[x.id] ? `${dex[x.id]}${tab === 'fish' ? '마리' : '마리'}` : x.hint || (x.seasons ? x.seasons.map((s) => SEASONS[SEASON_ID.indexOf(s)][1]).join('') + ' ' + (x.hint || '') : ''), act: () => true })),
       { label: tab === 'fish' ? '🐞 곤충 도감 보기' : '🐟 물고기 도감 보기', act: () => { setTimeout(() => openDex(tab === 'fish' ? 'bug' : 'fish'), 0); return false; } },

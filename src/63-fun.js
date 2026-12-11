@@ -86,12 +86,18 @@ drawHooks.push((list) => {
 });
 
 /* ---------- 🚲 점프대 ---------- */
-const JUMP = { t: 0, dur: 0 };
-const jumpLift = () => (JUMP.t > 0 ? Math.sin((1 - JUMP.t / JUMP.dur) * Math.PI) * 22 : 0);
+const JUMP = { t: 0, dur: 0, h: 22 };
+const jumpLift = () => (JUMP.t > 0 ? Math.sin((1 - JUMP.t / JUMP.dur) * Math.PI) * JUMP.h : 0);
+// 걷다가 Space(휴대폰은 B) → 폴짝!
+function hop() {
+  if (JUMP.t > 0 || riding) return;
+  JUMP.dur = JUMP.t = 0.42; JUMP.h = 10;
+  beep(520, 0.08, 'square', 0.03); beep(780, 0.1, 'triangle', 0.03, 0.05);
+}
 function updateRamps(dt) {
   if (JUMP.t > 0) {
     JUMP.t = Math.max(0, JUMP.t - dt);
-    if (JUMP.t === 0) { sfx.pop(); if (JUMP.dur > 0.55) say(player, '야호~! 🚲', 1.4); }
+    if (JUMP.t === 0) { if (riding) sfx.pop(); else beep(180, 0.06, 'triangle', 0.03); if (riding && JUMP.dur > 0.55) say(player, '야호~! 🚲', 1.4); }
     return;
   }
   if (!riding || state !== 'play' || SC !== OUTDOOR || !player.moving) return;
@@ -99,7 +105,7 @@ function updateRamps(dt) {
     if (Math.abs(player.x - r.x) > 9 || Math.abs(player.y - r.y) > 9) continue;
     const want = r.dx > 0 ? 3 : r.dx < 0 ? 2 : 0; // 점프대 방향으로 달려야 날아올라요
     if (player.dir !== want) continue;
-    JUMP.dur = JUMP.t = player.running ? 0.75 : 0.6;
+    JUMP.dur = JUMP.t = player.running ? 0.75 : 0.6; JUMP.h = 22;
     beep(400, 0.12, 'triangle', 0.05); beep(800, 0.18, 'sine', 0.04, 0.08);
     break;
   }

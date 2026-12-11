@@ -131,7 +131,7 @@ const ISL_DEFS = {
       persist();
     } });
     // 코코의 주스 가게 · 코코넛 바위 · 비치볼
-    I.put(ART.stall('#ffd166', ['#7a4a20', '#ffffff', '#7a4a20']), 20, 15, 8, 16); I.block(19, 15, 21, 15); I.reserve(18, 13, 22, 17);
+    hangSign(I.put(ART.stall('#ffd166', ['#7a4a20', '#ffffff', '#7a4a20']), 20, 15, 8, 16), '코코 주스', 5, I.anim); I.block(19, 15, 21, 15); I.reserve(18, 13, 22, 17);
     resident(I, 20, 14, { color: 0xffe0b8, ears: 'bunny', accent: 0xff9f8f }, '코코', ['어서 와~ 여긴 언제나 따뜻한 섬이야! 🌴', '야자수 아래 떨어진 코코넛은 마음껏 주워 가!', '모래성은 파도가 밤마다 쓸어 가. 매일 새로 쌓아 봐!'],
       () => sellMenu('🥥 코코의 주스 가게', '갓 딴 코코넛으로 만든 주스예요!', () => [foodItem('coconut'), packItem('coconut'), sellItem('coco', 2)]), { hat: 'flower' });
     I.put(ART.rockBig(), 28, 26); I.block(28, 26); I.reserve(27, 25, 29, 27);
@@ -144,7 +144,7 @@ const ISL_DEFS = {
   mush: { id: 'mush', name: '버섯숲섬', emoji: '🍄', seed: 7, ground: G.GRASS, grass: [['#5fa84a', '#58a044', '#66b04f'], '#3f7a30', '#7fc060'], desc: '거대한 버섯 숲과 부엉 할머니 (밤엔 버섯이 반짝)', build(I) {
     const { sc } = I;
     // 부엉 할머니네 (빨간 버섯 지붕) · 큰 솥
-    I.put(ART.hut(0xe8423a), 26, 17, 8, 14); I.block(24, 14, 28, 17); I.reserve(22, 12, 30, 20);
+    hangSign(I.put(ART.hut(0xe8423a), 26, 17, 8, 14), '부엉 할머니네', 20, I.anim); I.block(24, 14, 28, 17); I.reserve(22, 12, 30, 20);
     resident(I, 29, 19, { color: 0xc69a6b, ears: 'bear', accent: 0xffd6b0 }, '부엉 할머니', ['호호, 버섯숲에 온 걸 환영한단다 🍄', '밤이 되면 버섯들이 반짝반짝 빛나지~', '작은 버섯을 따 오면 내가 사 주마. 수프도 끓여 줄게!'],
       () => sellMenu('🍲 부엉 할머니의 오두막', '"따끈한 수프 한 그릇 하고 가렴~"', () => [foodItem('soup'), packItem('soup'), sellItem('mushroom', 2)]), { face: 'glasses' });
     sc.lamps.push([26 * T + 8, 17 * T - 10]);
@@ -178,7 +178,7 @@ const ISL_DEFS = {
     // 소원 벤치 · 기념품 가게 · 우주선
     I.put(ART.bench(), 35, 22); I.block(34, 22, 35, 22); I.reserve(33, 20, 37, 24);
     I.act({ x: 35 * T, y: 23.4 * T, r: 20, label: '🌠 언덕 벤치에서 별똥별에 소원 빌기', action: () => startWish() });
-    I.put(ART.stall('#c3a6ff', ['#ffd34d', '#e8b46a', '#ffffff']), 15, 22, 8, 16); I.block(14, 22, 16, 22); I.reserve(12, 20, 18, 25);
+    hangSign(I.put(ART.stall('#c3a6ff', ['#ffd34d', '#e8b46a', '#ffffff']), 15, 22, 8, 16), '별빛 기념품', 5, I.anim); I.block(14, 22, 16, 22); I.reserve(12, 20, 18, 25);
     I.act({ x: 15 * T + 8, y: 23.6 * T, r: 20, label: '🎁 별빛 기념품 가게 둘러보기', action: () => openSouvenirShop() });
     I.put(ART.rocket(), 38, 13, 8, 14); I.block(37, 12, 39, 13); I.reserve(35, 8, 41, 16);
     I.act({ x: 38 * T + 8, y: 14.6 * T, r: 22, label: '🚀 우주선 타고 하늘섬 가기', action: () => flyRocket('sky') });
@@ -214,7 +214,7 @@ const ISL_DEFS = {
       ]), { hat: 'straw' });
     I.reserve(28, 12, 32, 16);
     // 딸기 카페 · 바구니 받기
-    I.put(ART.stall('#ff8fb1', ['#e8233a', '#ffffff', '#ffc4d8']), 12, 27, 8, 16); I.block(11, 27, 13, 27); I.reserve(9, 25, 15, 30);
+    hangSign(I.put(ART.stall('#ff8fb1', ['#e8233a', '#ffffff', '#ffc4d8']), 12, 27, 8, 16), '딸기 카페', 5, I.anim); I.block(11, 27, 13, 27); I.reserve(9, 25, 15, 30);
     I.act({ x: 12 * T + 8, y: 28.6 * T, r: 20, label: '🍰 딸기 카페에서 사 먹기', action: () => { sfx.ok(); sellMenu('🍰 딸기 카페', '"갓 딴 딸기로 만들었어요~ 🍓"', () => [foodItem('tanghulu'), packItem('tanghulu'), foodItem('parfait'), packItem('parfait'), foodItem('berrymilk')]); } });
     I.put(ART.sign(), 36, 27); I.block(36, 27); I.reserve(34, 25, 38, 29);
     I.act({ x: 36 * T + 8, y: 28.4 * T, r: 18, label: '🧺 딸기 바구니 받기 게임', action: () => { sfx.ok(); startMini(basketGame()); } });
@@ -353,8 +353,36 @@ function bounce(sp) {
   if (sp.t <= 0) { sp.t = 20; S.coins += 1; persist(); setTimeout(() => { sfx.coin(); say(player, '반짝 포자 잡았다! ✨', 1.5); }, 350); }
   else setTimeout(() => say(player, '통~ 통~ 재밌다!', 1.2), 300);
 }
-function startRest() { state = 'rest'; say(player, '파도 소리… 스르르 💤', 2.5); $('prompt').innerHTML = '철썩철썩~ 파도 소리를 들으며 쉬는 중 · 아무 키나 누르면 일어나요'; $('prompt').classList.remove('hidden'); restT = 0; }
+// 🏖️ 해변 의자: 가까운 의자에 앉아 쉬어요 (의자 앞쪽에서 그려요)
+const REST = { x: 0, y: 0, sc: null };
+const CHAIRS = [[12, 19], [14, 19]];
+function startRest() {
+  if (riding) riding = false;
+  const [cx, cy] = CHAIRS.reduce((a, c) => (Math.abs(c[0] * T + 8 - player.x) < Math.abs(a[0] * T + 8 - player.x) ? c : a));
+  Object.assign(REST, { x: cx * T + 8, y: cy * T + 14, sc: SC });
+  player.hide = true; player.dir = 0;
+  state = 'rest'; say(player, '파도 소리… 스르르 💤', 2.5); $('prompt').innerHTML = '철썩철썩~ 파도 소리를 들으며 쉬는 중 · 아무 키나 누르면 일어나요'; $('prompt').classList.remove('hidden'); restT = 0; }
 let restT = 0;
+function endRest() {
+  state = 'play'; player.hide = false; $('prompt').classList.add('hidden');
+  player.x = REST.x; player.y = REST.y + 14; player.dir = 0;
+  toast('🏖️ 푹 쉬었더니 기분이 상쾌해요!');
+}
+drawHooks.push((list) => {
+  if (state !== 'rest' || SC !== REST.sc) return;
+  list.push({ y: REST.y + 1, draw: (g) => {
+    const x = REST.x, y = REST.y, br = Math.sin(elapsed * 1.6) > 0 ? 0 : 1; // 숨 쉬듯 살짝
+    g.save(); g.beginPath(); g.rect(x - 20, y - 60, 40, 55); g.clip(); // 의자 앉은 자리 위만
+    drawCritter(g, x, y + 2 + br * 0.5, look, 0, 0, elapsed, S.equipped);
+    g.restore();
+    // 앉는 판 · 다리 (몸 앞쪽)
+    px('#3fb8d8', x - 9, y - 6, 18, 3, g); for (let i = -7; i < 9; i += 4) px('#ffffff', x + i, y - 6, 2, 3, g);
+    px('#2a8aa8', x - 9, y - 3, 18, 1, g);
+    px('#8a5a3c', x - 8, y - 3, 2, 4, g); px('#8a5a3c', x + 6, y - 3, 2, 4, g);
+    // 쿨쿨
+    const z = (elapsed * 0.7) % 1; g.globalAlpha = 1 - z; g.fillStyle = '#ffffff'; g.font = '7px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText('z', x + 8 + z * 4, y - 30 - z * 10); g.globalAlpha = 1;
+  } });
+});
 function updateIslands(dt) {
   updatePicks(dt); for (const f of milkTick) f(dt); for (const p of padTimers) if (p.t > 0) p.t -= dt;
   if (bounceT > 0) bounceT = Math.max(0, bounceT - dt);

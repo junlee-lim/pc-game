@@ -16,6 +16,7 @@ function myAct() {
   if (state === 'stars' || state === 'wish') return 'star';
   if (state === 'fireworks') return 'fire';
   if (riding) return JUMP.t > 0 ? 'jump' : 'bike';
+  if (JUMP.t > 0) return 'hop';
   if (FOLLOW.id) return 'follow';
   return '';
 }
