@@ -1317,7 +1317,7 @@ function render() {
   ctx.setTransform(SCALE, 0, 0, SCALE, -ox, -oy); // 여기서부터는 지도 좌표 그대로 그려요
   const gx = Math.max(0, Math.floor(camX) - 1), gy = Math.max(0, Math.floor(camY) - 1);
   const gw = Math.min(WW - gx, Math.ceil(VW) + 3), gh = Math.min(WH - gy, Math.ceil(VH) + 3);
-  if (gw > 0 && gh > 0) ctx.drawImage(SC.ground[Math.floor(elapsed * 1.6) % 2], gx, gy, gw, gh, gx, gy, gw, gh);
+  if (gw > 0 && gh > 0) ctx.drawImage(SC.ground[Math.abs(Math.floor(elapsed * 1.6)) % 2] || SC.ground[0], gx, gy, gw, gh, gx, gy, gw, gh);
   // 키 큰 물건 + 캐릭터를 발 위치 순서로
   const list = [];
   for (const o of SC.tall) if (o.under) ctx.drawImage(o.img, Math.round(o.x - o.ax), Math.round(o.y - o.ay)); // 바닥에 깔린 것 먼저
@@ -5626,10 +5626,12 @@ if (TOUCH) {
 let last = performance.now();
 // 어느 단계에서 오류가 나면 어디서 났는지 적어서 오류 화면을 띄워요
 const run = (name, fn) => { try { fn(); } catch (e) { reportErr(name, e); } };
-function frame(now) {
+function frame() {
   if (crashed) return; // 오류 화면이 뜨면 게임을 멈춰요
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt;
+  // 브라우저마다 화면 시각을 다르게 줄 수 있어서(Edge 등) 늘 같은 시계로 재요. 시간이 거꾸로 가지 않게 0 ~ 0.05초로 묶어요
+  const now = performance.now();
+  const dt = clamp((now - last) / 1000, 0, 0.05) || 0; last = now; elapsed += dt;
   run('player', () => {
     if (state === 'title') { // 시작 화면에선 마을을 천천히 둘러봐요
       player.x = CX * T + Math.sin(elapsed * 0.15) * 160; player.y = CY * T + Math.cos(elapsed * 0.11) * 90;
