@@ -257,7 +257,7 @@
   <div id="title">
     <div class="box panel" style="position:relative">
       <h1>포근마을</h1>
-      <div class="sub">작은 도트 마을에서 보내는 느긋한 하루 🌼</div>
+      <div class="sub">작은 마을에서 보내는 느긋한 하루 🌼</div>
       <div class="start"><kbd>Enter</kbd> 를 눌러 시작하기</div>
       <div class="small">키보드로 즐기는 게임이에요</div>
       <div class="net hidden" id="titleNet"></div>
@@ -279,6 +279,20 @@ const rr = (a, b) => a + Math.random() * (b - a);
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+// 🛟 어디선가 오류가 나도 게임은 멈추지 않아요. 화면 왼쪽 아래에 잠깐 작게 알려줘요
+const errSeen = new Set();
+let errHideT = 0;
+function reportErr(where, e) {
+  const at = ((e && e.stack) || '').split('\n').find((l) => /:\d+:\d+/.test(l)) || '';
+  const msg = `${where}: ${(e && e.message) || e}${at ? ' (' + at.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '') + ')' : ''}`;
+  if (errSeen.has(msg)) return; errSeen.add(msg);
+  console.error('[포근마을]', where, e);
+  let box = document.getElementById('errbox');
+  if (!box) { box = document.createElement('div'); box.id = 'errbox'; box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:70vw;padding:6px 10px;font:12px/1.5 monospace;background:rgba(60,24,10,.88);color:#fff6e0;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-all'; document.body.appendChild(box); }
+  box.style.display = ''; box.textContent = '⚠️ 작은 오류가 있었어요 (게임은 계속돼요)\n' + [...errSeen].slice(-3).join('\n');
+  clearTimeout(errHideT); errHideT = setTimeout(() => { box.style.display = 'none'; }, 20000);
+}
+addEventListener('error', (ev) => reportErr('load', ev.error || ev.message));
 
 // 3D 버전과 같은 저장 공간을 써서 코인 · 가방 · 내 모습 · 이름이 이어져요
 const save = {
@@ -708,7 +722,8 @@ function drawSteam(g, x, y, t) {
 
 /* ---------- 동물 친구 (플레이어 · NPC · 온라인 친구 공용) ---------- */
 // look: { color, ears, accent } (3D 버전과 같은 값), dir: 0 아래 1 위 2 왼쪽 3 오른쪽, step: 걷는 동작 0~3
-function drawCritter(g, x, y, look, dir, step, t, eq = {}) {
+function drawCritter(g, x, y, look, dir, step, t, eq) {
+  look = look || DEFAULT_LOOK; eq = eq || {};
   const body = css(look.color), dark = shade(look.color, 0.55), cheek = css(look.accent), belly = shade(look.color, 1.35);
   const ears = look.ears;
   const bob = step % 2 ? -1 : 0;
@@ -1277,21 +1292,21 @@ function render() {
   for (const o of SC.tall) if (!o.under && !o.off && o.x > camX - 80 && o.x < camX + VW + 80 && o.y > camY - 10 && o.y < camY + VH + 90) list.push(o);
   for (const n of npcs) if (n.sc === SC) list.push({ y: n.y, c: n });
   if (state !== 'title' && !player.hide) list.push({ y: player.y, me: true });
-  for (const fn of drawHooks) fn(list);
+  for (const fn of drawHooks) { try { fn(list); } catch (e) { reportErr('drawHook', e); } }
   list.sort((a, b) => a.y - b.y);
-  for (const it of list) {
+  for (const it of list) try {
     if (it.me) drawRider(ctx, q(player.x), q(player.y - bounceLift()), look, player.dir, player.step, elapsed, S.equipped, riding);
     else if (it.c) drawRider(ctx, q(it.c.x), q(it.c.y - (it.c.lift || 0)), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || (FRIEND_INFO[it.c.name] ? npcEq(it.c) : {}), !!it.c.bike);
     else if (it.draw) it.draw(ctx);
     else if (it.anim) it.anim(ctx, it.x, it.y, elapsed);
     else ctx.drawImage(it.img, Math.round(it.x - it.ax), Math.round(it.y - it.ay));
-  }
+  } catch (e) { reportErr('draw', e); ctx.globalAlpha = 1; } // 하나가 잘못돼도 나머지는 그려요
   // 말 걸 수 있는 동물 친구 위에 말풍선 표시
   if (near && state === 'play') {
     const n = near.npc;
     if (n) { const bx = q(n.x), by = q(n.y) - 44 + (Math.sin(elapsed * 5) > 0 ? 0 : -1); px(PAL.woodDark, bx - 5, by - 5, 11, 9); px('#fff6e6', bx - 4, by - 4, 9, 7); for (let i = -2; i <= 2; i += 2) px(PAL.woodDark, bx + i, by - 1, 1, 1); px(PAL.woodDark, bx - 1, by + 4, 3, 2); }
   }
-  for (const fn of overlayHooks) fn(ctx); // 지도 좌표로 위에 그릴 것 (낚시찌 · 가구 고르기 테두리 등)
+  for (const fn of overlayHooks) { try { fn(ctx); } catch (e) { reportErr('overlay', e); ctx.globalAlpha = 1; } } // 지도 좌표로 위에 그릴 것 (낚시찌 · 가구 고르기 테두리 등)
   // 노을 · 밤 (화면 전체에, 집 안은 은은하게)
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const night = nightAmount() * (SC.outdoor ? 1 : 0.35), sunset = sunsetAmount() * (SC.outdoor ? 1 : 0.4);
@@ -5577,35 +5592,40 @@ if (TOUCH) {
    🔁 메인 루프
    ========================================================= */
 let last = performance.now();
+// 한 단계에서 오류가 나도 다음 단계 · 다음 화면은 계속 돌아가요
+const run = (name, fn) => { try { fn(); } catch (e) { reportErr(name, e); } };
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt;
-  if (state === 'title') { // 시작 화면에선 마을을 천천히 둘러봐요
-    player.x = CX * T + Math.sin(elapsed * 0.15) * 160; player.y = CY * T + Math.cos(elapsed * 0.11) * 90;
-  } else updatePlayer(dt);
-  updateNPCs(dt);
-  updateClock(dt);
-  updateHP(dt);
-  findNear();
-  updateOnline(dt);
-  updateFade(dt);
-  render();
-  fadeDraw();
-  if (state === 'mini') updateMini(dt);
-  if (state === 'deco') updateDeco(dt);
-  if (state === 'fish') updateFishing(dt);
-  if (state === 'stars') updateStars(dt);
-  if (state === 'wish') updateWish(dt);
-  if (state === 'skydeco') updateSkyDeco(dt);
-  if (state === 'fireworks') updateFireworks(dt);
-  updateFun(dt);
-  updateOnPlay(dt);
-  updateIslands(dt);
-  updateSeasons(dt);
-  updateBugs(dt);
-  updateMinimap(dt);
-  updateHUD();
-  updateBubbles();
   requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt;
+  run('player', () => {
+    if (state === 'title') { // 시작 화면에선 마을을 천천히 둘러봐요
+      player.x = CX * T + Math.sin(elapsed * 0.15) * 160; player.y = CY * T + Math.cos(elapsed * 0.11) * 90;
+    } else updatePlayer(dt);
+  });
+  run('updateNPCs', () => updateNPCs(dt));
+  run('updateClock', () => updateClock(dt));
+  run('updateHP', () => updateHP(dt));
+  run('findNear', () => findNear());
+  run('updateOnline', () => updateOnline(dt));
+  run('updateFade', () => updateFade(dt));
+  run('render', () => render());
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  run('fadeDraw', () => fadeDraw());
+  run('Mini', () => { if (state === 'mini') updateMini(dt); });
+  run('Deco', () => { if (state === 'deco') updateDeco(dt); });
+  run('Fishing', () => { if (state === 'fish') updateFishing(dt); });
+  run('Stars', () => { if (state === 'stars') updateStars(dt); });
+  run('Wish', () => { if (state === 'wish') updateWish(dt); });
+  run('SkyDeco', () => { if (state === 'skydeco') updateSkyDeco(dt); });
+  run('Fireworks', () => { if (state === 'fireworks') updateFireworks(dt); });
+  run('updateFun', () => updateFun(dt));
+  run('updateOnPlay', () => updateOnPlay(dt));
+  run('updateIslands', () => updateIslands(dt));
+  run('updateSeasons', () => updateSeasons(dt));
+  run('updateBugs', () => updateBugs(dt));
+  run('updateMinimap', () => updateMinimap(dt));
+  run('updateHUD', () => updateHUD());
+  run('updateBubbles', () => updateBubbles());
 }
 // 시작 화면에서는 플레이어를 숨겨 둬요
 const realStart = { ...startPos };

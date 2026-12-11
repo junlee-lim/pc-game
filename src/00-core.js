@@ -12,6 +12,20 @@ const rr = (a, b) => a + Math.random() * (b - a);
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+// 🛟 어디선가 오류가 나도 게임은 멈추지 않아요. 화면 왼쪽 아래에 잠깐 작게 알려줘요
+const errSeen = new Set();
+let errHideT = 0;
+function reportErr(where, e) {
+  const at = ((e && e.stack) || '').split('\n').find((l) => /:\d+:\d+/.test(l)) || '';
+  const msg = `${where}: ${(e && e.message) || e}${at ? ' (' + at.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '') + ')' : ''}`;
+  if (errSeen.has(msg)) return; errSeen.add(msg);
+  console.error('[포근마을]', where, e);
+  let box = document.getElementById('errbox');
+  if (!box) { box = document.createElement('div'); box.id = 'errbox'; box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:70vw;padding:6px 10px;font:12px/1.5 monospace;background:rgba(60,24,10,.88);color:#fff6e0;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-all'; document.body.appendChild(box); }
+  box.style.display = ''; box.textContent = '⚠️ 작은 오류가 있었어요 (게임은 계속돼요)\n' + [...errSeen].slice(-3).join('\n');
+  clearTimeout(errHideT); errHideT = setTimeout(() => { box.style.display = 'none'; }, 20000);
+}
+addEventListener('error', (ev) => reportErr('load', ev.error || ev.message));
 
 // 3D 버전과 같은 저장 공간을 써서 코인 · 가방 · 내 모습 · 이름이 이어져요
 const save = {

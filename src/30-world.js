@@ -129,21 +129,21 @@ function render() {
   for (const o of SC.tall) if (!o.under && !o.off && o.x > camX - 80 && o.x < camX + VW + 80 && o.y > camY - 10 && o.y < camY + VH + 90) list.push(o);
   for (const n of npcs) if (n.sc === SC) list.push({ y: n.y, c: n });
   if (state !== 'title' && !player.hide) list.push({ y: player.y, me: true });
-  for (const fn of drawHooks) fn(list);
+  for (const fn of drawHooks) { try { fn(list); } catch (e) { reportErr('drawHook', e); } }
   list.sort((a, b) => a.y - b.y);
-  for (const it of list) {
+  for (const it of list) try {
     if (it.me) drawRider(ctx, q(player.x), q(player.y - bounceLift()), look, player.dir, player.step, elapsed, S.equipped, riding);
     else if (it.c) drawRider(ctx, q(it.c.x), q(it.c.y - (it.c.lift || 0)), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || (FRIEND_INFO[it.c.name] ? npcEq(it.c) : {}), !!it.c.bike);
     else if (it.draw) it.draw(ctx);
     else if (it.anim) it.anim(ctx, it.x, it.y, elapsed);
     else ctx.drawImage(it.img, Math.round(it.x - it.ax), Math.round(it.y - it.ay));
-  }
+  } catch (e) { reportErr('draw', e); ctx.globalAlpha = 1; } // 하나가 잘못돼도 나머지는 그려요
   // 말 걸 수 있는 동물 친구 위에 말풍선 표시
   if (near && state === 'play') {
     const n = near.npc;
     if (n) { const bx = q(n.x), by = q(n.y) - 44 + (Math.sin(elapsed * 5) > 0 ? 0 : -1); px(PAL.woodDark, bx - 5, by - 5, 11, 9); px('#fff6e6', bx - 4, by - 4, 9, 7); for (let i = -2; i <= 2; i += 2) px(PAL.woodDark, bx + i, by - 1, 1, 1); px(PAL.woodDark, bx - 1, by + 4, 3, 2); }
   }
-  for (const fn of overlayHooks) fn(ctx); // 지도 좌표로 위에 그릴 것 (낚시찌 · 가구 고르기 테두리 등)
+  for (const fn of overlayHooks) { try { fn(ctx); } catch (e) { reportErr('overlay', e); ctx.globalAlpha = 1; } } // 지도 좌표로 위에 그릴 것 (낚시찌 · 가구 고르기 테두리 등)
   // 노을 · 밤 (화면 전체에, 집 안은 은은하게)
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const night = nightAmount() * (SC.outdoor ? 1 : 0.35), sunset = sunsetAmount() * (SC.outdoor ? 1 : 0.4);

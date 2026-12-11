@@ -210,7 +210,8 @@ function drawSteam(g, x, y, t) {
 
 /* ---------- 동물 친구 (플레이어 · NPC · 온라인 친구 공용) ---------- */
 // look: { color, ears, accent } (3D 버전과 같은 값), dir: 0 아래 1 위 2 왼쪽 3 오른쪽, step: 걷는 동작 0~3
-function drawCritter(g, x, y, look, dir, step, t, eq = {}) {
+function drawCritter(g, x, y, look, dir, step, t, eq) {
+  look = look || DEFAULT_LOOK; eq = eq || {};
   const body = css(look.color), dark = shade(look.color, 0.55), cheek = css(look.accent), belly = shade(look.color, 1.35);
   const ears = look.ears;
   const bob = step % 2 ? -1 : 0;
