@@ -91,7 +91,7 @@ function openEventBooth() {
       { label: `${hat.emoji} ${hat.name}`, right: S.owned.includes(hat.id) ? '✅ 갖고 있어요' : `${se.token.emoji} 5`, dim: !S.owned.includes(hat.id) && tokenCount() < 5, act: () => {
         if (S.owned.includes(hat.id)) return true;
         if (tokenCount() < 5) { sfx.no(); toast(`${se.token.emoji} ${se.token.name}이(가) ${5 - tokenCount()}개 더 필요해요`); return true; }
-        S.tokens[se.id] -= 5; S.owned.push(hat.id); S.equipped.hat = hat.id; persist(); sfx.fanfare(); toast(`${hat.emoji} ${hat.name}을(를) 받아서 썼어요!`, 3); return true; } },
+        S.tokens[se.id] -= 5; persist(); sfx.fanfare(); gainWear(hat.id); return true; } },
       { label: `${furn.emoji} ${furn.name} (가구)`, right: S.furniture.includes(furn.id) ? '✅ 우리 집에 있어요' : `${se.token.emoji} 8`, dim: !S.furniture.includes(furn.id) && tokenCount() < 8, act: () => {
         if (S.furniture.includes(furn.id)) return true;
         if (tokenCount() < 8) { sfx.no(); toast(`${se.token.emoji} ${se.token.name}이(가) ${8 - tokenCount()}개 더 필요해요`); return true; }

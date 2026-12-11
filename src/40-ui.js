@@ -19,14 +19,31 @@ function updateHUD() {
 
 /* ---------- 가방 막대 (1~8 로 고르기 · 🎒 로 접고 펼치기) ---------- */
 let barSel = 0, barKey = '', barOpen = save.get('barOpen', true);
-function barItems() { const info = BAG_INFO(); return Object.entries(S.bag).filter(([k, n]) => n > 0 && info[k]).slice(0, 8).map(([k, n]) => ({ k, n, ...info[k] })); }
+// 가방: 음식 · 재료 다음에, 갖고 있지만 지금 안 쓰고 있는 소품(👒 🎀 …)이 들어 있어요
+const wornNow = () => Object.values(S.equipped || {});
+function barItems() {
+  const info = BAG_INFO();
+  const food = Object.entries(S.bag).filter(([k, n]) => n > 0 && info[k]).map(([k, n]) => ({ k, n, ...info[k] }));
+  const wear = S.owned.filter((id) => !wornNow().includes(id)).map((id) => SHOP_ITEMS.find((i) => i.id === id)).filter(Boolean).map((it) => ({ k: 'w:' + it.id, n: 0, wear: it, name: it.name, emoji: it.emoji }));
+  return [...food, ...wear].slice(0, 8);
+}
+// 소품을 얻으면 바로 쓰지 않고 가방에 넣어요
+function gainWear(id, msg) {
+  const it = SHOP_ITEMS.find((i) => i.id === id);
+  if (!it || S.owned.includes(id)) return false;
+  S.owned.push(id); persist();
+  if (!barOpen) barOpen = true, save.set('barOpen', true);
+  renderBar();
+  toast(`${msg || ''}${it.emoji} ${it.name}을(를) 가방에 넣었어요! 🎒 가방 칸을 골라 F 로 써 보세요`, 3.6);
+  return true;
+}
 function renderBar() {
   const items = barItems();
   const key = JSON.stringify(items) + barSel + barOpen;
   if (key === barKey) return; barKey = key;
   const tog = `<button type="button" class="bartog" title="가방 ${barOpen ? '접기' : '펼치기'} (I)">🎒<b>${barOpen ? '◀' : '▶'}</b></button>`;
   $('bar').classList.toggle('folded', !barOpen);
-  $('bar').innerHTML = tog + (barOpen ? Array.from({ length: 8 }, (_, i) => { const it = items[i]; return `<div class="slot${i === barSel ? ' sel' : ''}" data-i="${i}" title="${it ? escHtml(it.name) : ''}"><i>${i + 1}</i>${it ? `${it.emoji}<small>${it.n}</small>` : ''}</div>`; }).join('') : '');
+  $('bar').innerHTML = tog + (barOpen ? Array.from({ length: 8 }, (_, i) => { const it = items[i]; return `<div class="slot${i === barSel ? ' sel' : ''}" data-i="${i}" title="${it ? escHtml(it.name) : ''}"><i>${i + 1}</i>${it ? `${it.emoji}<small>${it.wear ? '' : it.n}</small>` : ''}</div>`; }).join('') : '');
 }
 function setBarOpen(open) { barOpen = open; save.set('barOpen', open); sfx.select(); renderBar(); }
 $('bar').addEventListener('click', (e) => { if (e.target.closest('.bartog')) setBarOpen(!barOpen); });
@@ -38,6 +55,7 @@ keyHooks.push((code) => {
   if (code === 'KeyF') { // 고른 음식 먹기
     const it = barItems()[barSel];
     if (!it) { toast('가방 칸이 비어 있어요'); return true; }
+    if (it.wear) { S.equipped[it.wear.slot] = it.wear.id; persist(); sfx.select(); say(player, `${it.emoji} 어때? 잘 어울리지?`, 2.4); renderBar(); return true; } // 소품 쓰기 (쓰던 건 가방으로)
     bagAdd(it.k, -1); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
     if (FOODS[it.k]) daily('eat');
     return true;
@@ -90,7 +108,7 @@ function openMenu(m) {
 }
 function closeMenu() {
   if (!menu) return;
-  const m = menu; menu = null;
+  const m = menu; menu = null; renderBar(); // 옷장에서 갈아입으면 가방 칸도 바뀌어요
   $('menu').classList.add('hidden'); $('menu').classList.remove('side');
   state = 'play';
   m.onClose && m.onClose();
@@ -199,7 +217,7 @@ function openSettings() {
 }
 
 /* ---------- 도움말 ---------- */
-$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>1</kbd>~<kbd>8</kbd> 가방 칸 고르기 · <kbd>F</kbd> 먹기 · <kbd>I</kbd> 가방 접기 · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩 · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
+$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>1</kbd>~<kbd>8</kbd> 가방 칸 고르기 · <kbd>F</kbd> 먹기 · 쓰기 · <kbd>I</kbd> 가방 접기 · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩 · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
 // 안내를 접으면 그 자리에 작은 동그라미 H 가 남아요 (누르거나 H 키로 다시 펼쳐요)
 const helpDot = document.createElement('button');
 helpDot.id = 'helpDot'; helpDot.className = 'hidden'; helpDot.type = 'button'; helpDot.title = '조작 안내 펼치기 (H)'; helpDot.textContent = 'H';

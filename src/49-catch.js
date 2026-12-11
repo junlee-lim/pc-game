@@ -41,7 +41,7 @@ function startFishing(sp) {
 }
 function castLine() {
   F.phase = 'cast'; F.t = 0;
-  F.target = F.spot.dir === 3 ? { x: F.spot.x + rr(40, 64), y: F.spot.y + rr(-10, 8) } : { x: F.spot.x + rr(-18, 18), y: F.spot.y - rr(50, 70) };
+  F.target = F.spot.dir === 3 ? { x: F.spot.x + rr(64, 84), y: F.spot.y + rr(-12, -2) } : { x: F.spot.x + rr(-18, 18), y: F.spot.y - rr(50, 70) };
   beep(700, 0.15, 'triangle', 0.04); beep(500, 0.15, 'triangle', 0.03, 0.12);
 }
 function endFishing() { state = 'play'; F.phase = 'off'; reel.classList.add('hidden'); $('prompt').classList.add('hidden'); }
@@ -103,7 +103,15 @@ overlayHooks.push((g) => {
   g.strokeStyle = '#6b3d1e'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(player.x + 4, player.y - 14); g.lineTo(tip.x, tip.y); g.stroke();
   g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(tip.x, tip.y); g.quadraticCurveTo((tip.x + b.x) / 2, Math.max(tip.y, b.y) + 6, b.x, b.y); g.stroke();
   if (F.phase !== 'cast' && F.phase !== 'result') { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 0.6; g.beginPath(); g.ellipse(b.x, b.y + 1, 5 + Math.sin(elapsed * 3) * 1, 2, 0, 0, Math.PI * 2); g.stroke(); }
-  px('#ffffff', b.x - 1, b.y - 3, 3, 2); px('#e0435a', b.x - 1, b.y - 1, 3, 2);
+  // 찌: 크게 그리고, 입질(bite) 땐 물속으로 쏙 들어가며 물보라가 퍼져요
+  if (F.phase === 'bite') {
+    const k = (F.t * 3) % 1;
+    g.strokeStyle = `rgba(255,255,255,${0.9 - k * 0.8})`; g.lineWidth = 1; g.beginPath(); g.ellipse(b.x, b.y + 1, 4 + k * 10, 1.5 + k * 4, 0, 0, Math.PI * 2); g.stroke();
+    px('#e0435a', b.x - 2, b.y - 1, 5, 2); px('#ffffff', b.x - 1, b.y - 3, 3, 1);
+    if (Math.sin(F.t * 18) > -0.3) { px('#ffffff', b.x - 1, b.y - 12, 3, 6); px('#e0435a', b.x, b.y - 11, 1, 3); px('#e0435a', b.x, b.y - 7, 1, 1); } // ❗ 표시
+  } else {
+    px('#2b1a12', b.x - 3, b.y - 5, 7, 7); px('#ffffff', b.x - 2, b.y - 4, 5, 3); px('#e0435a', b.x - 2, b.y - 1, 5, 2); px('#2b1a12', b.x, b.y - 7, 1, 2);
+  }
   if (F.phase === 'result' && F.caught) { const s = Math.min(1, F.t * 2); g.fillStyle = F.caught.color; g.beginPath(); g.ellipse(player.x, player.y - 46 - s * 4, 6, 3, 0, 0, Math.PI * 2); g.fill(); px('#2b1a12', player.x + 3, player.y - 47 - s * 4, 1, 1); }
 });
 

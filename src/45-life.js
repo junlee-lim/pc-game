@@ -125,19 +125,18 @@ function openShop() {
   sfx.ok();
   openMenu({
     title: '🛍️ 포근 잡화점',
-    desc: () => `산 소품은 바로 입어 볼 수 있어요. <kbd>Esc</kbd> 메뉴의 👗 옷장에서도 갈아입어요.<br>내 코인 🪙 ${S.coins}`,
+    desc: () => `산 소품은 🎒 가방에 들어가요. 가방 칸을 골라 <kbd>F</kbd> 로 쓰거나, <kbd>Esc</kbd> 메뉴의 👗 옷장에서 갈아입어요.<br>내 코인 🪙 ${S.coins}`,
     items: () => [
       ...SHOP_ITEMS.filter((it) => it.price > 0).map((it) => {
         const own = S.owned.includes(it.id), on = S.equipped[it.slot] === it.id;
         return {
-          label: `${it.emoji} ${it.name}`, right: own ? (on ? '✅ 착용 중' : '입기') : `🪙${it.price}`, dim: !own && S.coins < it.price,
+          label: `${it.emoji} ${it.name}`, right: own ? (on ? '✅ 착용 중' : '🎒 가방에 있어요') : `🪙${it.price}`, dim: !own && S.coins < it.price,
           act: () => {
             if (!own) {
               if (S.coins < it.price) { sfx.no(); toast(`코인이 ${it.price - S.coins}개 더 필요해요 🪙`); return true; }
-              S.coins -= it.price; S.owned.push(it.id); S.equipped[it.slot] = it.id; persist(); sfx.coin(); addXP(3, '쇼핑');
-              say(player, `${it.emoji} 어때? 잘 어울리지?`, 2.4); return true;
+              S.coins -= it.price; sfx.coin(); addXP(3, '쇼핑'); gainWear(it.id, '🛍️ '); return true;
             }
-            S.equipped[it.slot] = on ? null : it.id; persist(); sfx.select(); return true;
+            toast(on ? `${it.emoji} 지금 쓰고 있어요` : `${it.emoji} 가방에 있어요. 가방 칸을 골라 F 로 써 보세요`); return true;
           },
         };
       }),

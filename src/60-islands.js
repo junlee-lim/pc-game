@@ -314,7 +314,7 @@ function openSouvenirShop() {
         S.coins -= v.price; S.skyItems.push(v.id); persist(); refreshSky(); sfx.fanfare(); toast(`${v.emoji} ${v.name}을(를) 샀어요! 하늘섬에 놓였어요 ☁️`, 3); return true; } }; }),
       { label: '🧑‍🚀 반짝 우주 헬멧 (쓰는 기념품)', right: S.owned.includes('helmet') ? '✅ 갖고 있어요' : '🪙 45', dim: !S.owned.includes('helmet') && S.coins < 45, act: () => {
         if (S.owned.includes('helmet')) return true; if (S.coins < 45) { sfx.no(); toast('코인이 모자라요 🪙'); return true; }
-        S.coins -= 45; S.owned.push('helmet'); S.equipped.hat = 'helmet'; persist(); sfx.fanfare(); toast('🧑‍🚀 반짝 우주 헬멧을 썼어요!'); return true; } },
+        S.coins -= 45; persist(); sfx.fanfare(); gainWear('helmet'); return true; } },
       { label: '그만두기', act: () => false },
     ],
   });

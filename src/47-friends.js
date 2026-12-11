@@ -55,7 +55,7 @@ function friendLevelUp(n, lv) {
   else if (lv === 3) msg += ' · 이제 "같이 산책하자"로 함께 걸을 수 있어요!';
   else if (lv === 4) { S.coins += 10; msg += ` · ${n.name}가 고맙다며 🪙10개를 줬어요`; }
   else if (lv === 5) {
-    if (!S.owned.includes('bffheart')) { S.owned.push('bffheart'); S.equipped.face = 'bffheart'; msg = `🎉 ${n.name}와(과) 단짝이 되었어요! 💗 단짝 하트 스티커를 받았어요`; }
+    if (!S.owned.includes('bffheart')) { S.owned.push('bffheart'); renderBar(); msg = `🎉 ${n.name}와(과) 단짝이 되었어요! 💗 단짝 하트 스티커를 받아서 🎒 가방에 넣었어요`; }
     else { S.coins += 10; msg = `🎉 ${n.name}와(과) 단짝이 되었어요! (+10🪙)`; }
   }
   persist(); toast(msg, 4.5);
