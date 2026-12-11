@@ -137,7 +137,7 @@ function render() {
     else if (it.draw) it.draw(ctx);
     else if (it.anim) it.anim(ctx, it.x, it.y, elapsed);
     else ctx.drawImage(it.img, Math.round(it.x - it.ax), Math.round(it.y - it.ay));
-  } catch (e) { reportErr('draw', e); ctx.globalAlpha = 1; } // 하나가 잘못돼도 나머지는 그려요
+  } catch (e) { reportErr('draw', e); ctx.globalAlpha = 1; }
   // 말 걸 수 있는 동물 친구 위에 말풍선 표시
   if (near && state === 'play') {
     const n = near.npc;

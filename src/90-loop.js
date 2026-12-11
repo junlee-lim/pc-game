@@ -2,9 +2,10 @@
    🔁 메인 루프
    ========================================================= */
 let last = performance.now();
-// 한 단계에서 오류가 나도 다음 단계 · 다음 화면은 계속 돌아가요
+// 어느 단계에서 오류가 나면 어디서 났는지 적어서 오류 화면을 띄워요
 const run = (name, fn) => { try { fn(); } catch (e) { reportErr(name, e); } };
 function frame(now) {
+  if (crashed) return; // 오류 화면이 뜨면 게임을 멈춰요
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt;
   run('player', () => {
