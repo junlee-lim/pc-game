@@ -231,8 +231,15 @@ function setHelp(show) {
 }
 
 /* ---------- 키 입력 ---------- */
+// 오른쪽 숫자 패드도 위쪽 숫자 줄처럼 써요 (NumLock 이 꺼져 화살표로 쓰면 화살표로)
+const normKey = (e) => {
+  const c = e.code;
+  if (/^Numpad\d$/.test(c)) return /^Arrow/.test(e.key) ? e.key : 'Digit' + c.slice(6);
+  if (c === 'NumpadEnter') return 'Enter';
+  return c;
+};
 addEventListener('keydown', (e) => {
-  const code = e.code;
+  const code = normKey(e);
   if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(code)) e.preventDefault();
   keys.add(code);
@@ -258,7 +265,7 @@ addEventListener('keydown', (e) => {
   if (code === 'KeyH') { setHelp($('help').classList.contains('hidden')); sfx.select(); return; }
   if (code === 'KeyM') { soundOn = !soundOn; save.set('sound', soundOn); toast(soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐', 1.4); }
 });
-addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('keyup', (e) => keys.delete(normKey(e)));
 addEventListener('blur', () => keys.clear());
 
 function startGame() {

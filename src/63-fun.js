@@ -247,7 +247,7 @@ async function confirmImport() {
 // 글상자 안에서도 Enter · Esc 는 저장 코드 창이 받아요
 SV.ta.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { e.preventDefault(); closeSaveBox(); }
-  else if (e.code === 'Enter' && !e.shiftKey) { e.preventDefault(); if (SV.mode === 'import') confirmImport(); else closeSaveBox(); }
+  else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.shiftKey) { e.preventDefault(); if (SV.mode === 'import') confirmImport(); else closeSaveBox(); }
 });
 function saveCodeKey(code) {
   if (code === 'Escape') closeSaveBox();
