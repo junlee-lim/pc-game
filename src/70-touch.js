@@ -31,7 +31,7 @@ if (TOUCH) {
         <button class="tb small" data-k="KeyF" title="먹기 · 꾸미기">🍙</button>
       </div>
       <div class="trow big">
-        <button class="tb mid" data-k="Space" title="낚시 · 미니게임">B</button>
+        <button class="tb mid" data-k="Space" title="점프 · 낚시 · 미니게임">B</button>
         <button class="tb main" data-k="KeyE" title="말 걸기 · 이용하기">A</button>
       </div>
     </div>`;
@@ -129,7 +129,7 @@ if (TOUCH) {
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 조이스틱 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 낚시 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🍙 먹기(집에선 가구)<br>🚲 버튼은 자전거를 빌리면 나와요 · 가방 칸을 두 번 누르면 먹어요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 조이스틱 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🍙 먹기 · 소품 쓰기(집에선 가구)<br>🚲 버튼은 자전거를 빌리면 나와요 · 가방 칸을 두 번 누르면 먹거나 써요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")
@@ -137,7 +137,7 @@ if (TOUCH) {
   const fixKbd = (root) => { for (const k of root.querySelectorAll ? root.querySelectorAll('kbd:not([data-t])') : []) { k.dataset.t = 1; const t = k.textContent.trim(); if (KEY_NAME[t]) k.textContent = KEY_NAME[t]; } };
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'KBD') fixKbd(n.parentNode); else fixKbd(n); } }).observe(document.body, { childList: true, subtree: true });
   fixKbd(document.body);
-  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, '']];
+  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, ''], [/칸을 골라 F 로/g, '칸을 두 번 눌러']];
   const touchText = (t) => TEXT_FIX.reduce((a, [re, to]) => a.replace(re, to), String(t));
   const toast0 = toast;
   toast = (text, dur) => toast0(touchText(text), dur);

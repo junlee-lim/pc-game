@@ -48,11 +48,11 @@ function updatePlayer(dt) {
     if (down('KeyA', 'ArrowLeft')) dx -= 1; if (down('KeyD', 'ArrowRight')) dx += 1;
   }
   player.moving = !!(dx || dy);
-  player.running = down('ShiftLeft', 'ShiftRight');
+  player.running = down('ShiftLeft', 'ShiftRight') && !hpTired(); // 체력이 바닥나면 못 달려요
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);
-    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 92 : 58, dt);
+    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 92 : hpTired() ? 42 : 58, dt);
     if (!riding && (stepT -= dt * (player.running ? 1.6 : 1)) <= 0) { stepT = 0.3; sfx.step(); }
   } else { player.step = 0; player.st = 0; }
   // 구역 이름

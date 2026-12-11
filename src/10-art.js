@@ -142,7 +142,7 @@ const ART = {
       for (let i = 0; i < 9; i++) disc(i % 2 ? '#fff6e6' : '#8f6bd6', 14 + i * 12, 40, 5, g, 0.5);
       px(PAL.woodDark, 50, 48, 20, 28, g); px('#9a5a2c', 52, 50, 16, 26, g); px('#ffd166', 64, 62, 2, 2, g);
       for (const wx of [14, 82]) { px(PAL.woodDark, wx - 1, 47, 26, 20, g); px('#bfe6ff', wx, 48, 24, 18, g); px('#ff9fc0', wx + 3, 56, 5, 8, g); px('#ffd84a', wx + 10, 54, 5, 10, g); px('#8fd0f2', wx + 17, 57, 4, 7, g); px('#ffffff', wx + 2, 50, 3, 2, g); }
-      px(PAL.woodDark, 34, 2, 52, 13, g); px(PAL.wood, 35, 3, 50, 11, g); for (let i = 0; i < 40; i += 5) px('#fff3d6', 40 + i, 7, 3, 3, g);
+      px(PAL.woodDark, 34, 2, 52, 13, g); px(PAL.wood, 35, 3, 50, 11, g); // 간판 글씨는 drawSign 으로 따로 써요
     });
   },
   stall(stripe, goods) {
@@ -265,6 +265,15 @@ function drawBikeSide(g, x, y, s, t, moving) { // s: -1 왼쪽 · 1 오른쪽
 function drawBikeFront(g, x, y, t, moving) {
   const k = moving && Math.floor(t * 12) % 2 ? 1 : 0;
   px('#3b2f2f', x - 1, y - 10, 3, 10 - k, g); px('#7cc4ec', x - 1, y - 14, 3, 4, g); px('#d8d2c6', x - 7, y - 15, 15, 2, g);
+}
+// 🪧 가게 이름 간판: (x, y) = 간판 아래쪽 가운데. 지붕 위에 걸어요
+function drawSign(g, x, y, text, color = '#fff3d6') {
+  g.font = 'bold 7px Galmuri11, monospace';
+  const w = Math.ceil(g.measureText(text).width) + 8, h = 11, l = Math.round(x - w / 2), t = Math.round(y - h);
+  px('#5b2e14', l + 3, t + h, 2, 2, g); px('#5b2e14', l + w - 5, t + h, 2, 2, g); // 다리
+  px('rgba(30,20,10,.25)', l + 1, t + 1, w, h, g);
+  px('#5b2e14', l, t, w, h, g); px('#9a5a2c', l + 1, t + 1, w - 2, h - 2, g); px(color, l + 2, t + 2, w - 4, h - 4, g);
+  g.fillStyle = '#5b2e14'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, t + h / 2 + 0.5);
 }
 function drawRider(g, x, y, look, dir, step, t, eq, onBike) {
   if (!onBike) return drawCritter(g, x, y, look, dir, step, t, eq);

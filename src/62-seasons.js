@@ -57,7 +57,7 @@ screenHooks.unshift((g) => {
 let snowmanObj = null;
 {
   const bx = 34, by = 36;
-  const o = put(ART.stall('#c3a6ff', ['#ffffff', '#ffd166', '#ffc4d8']), bx, by, 8, 16); block(bx - 1, by, bx + 1, by);
+  const o = put(ART.stall('#c3a6ff', ['#ffffff', '#ffd166', '#ffc4d8']), bx, by, 8, 16); hangSign(o, () => seasonNow().event, 5); block(bx - 1, by, bx + 1, by);
   OUTDOOR.tall.includes(o) || OUTDOOR.tall.push(o);
   const intr = interact({ x: bx * T + 8, y: (by + 1.6) * T, r: 20, get label() { const se = seasonNow(); return `${se.emoji} ${se.event} 부스`; }, action: () => openEventBooth() });
   zones.push({ name: '🗓️ 계절 축제', x0: bx - 2, y0: by - 2, x1: bx + 2, y1: by + 1 });
@@ -91,7 +91,7 @@ function openEventBooth() {
       { label: `${hat.emoji} ${hat.name}`, right: S.owned.includes(hat.id) ? '✅ 갖고 있어요' : `${se.token.emoji} 5`, dim: !S.owned.includes(hat.id) && tokenCount() < 5, act: () => {
         if (S.owned.includes(hat.id)) return true;
         if (tokenCount() < 5) { sfx.no(); toast(`${se.token.emoji} ${se.token.name}이(가) ${5 - tokenCount()}개 더 필요해요`); return true; }
-        S.tokens[se.id] -= 5; S.owned.push(hat.id); S.equipped.hat = hat.id; persist(); sfx.fanfare(); toast(`${hat.emoji} ${hat.name}을(를) 받아서 썼어요!`, 3); return true; } },
+        S.tokens[se.id] -= 5; persist(); sfx.fanfare(); gainWear(hat.id); return true; } },
       { label: `${furn.emoji} ${furn.name} (가구)`, right: S.furniture.includes(furn.id) ? '✅ 우리 집에 있어요' : `${se.token.emoji} 8`, dim: !S.furniture.includes(furn.id) && tokenCount() < 8, act: () => {
         if (S.furniture.includes(furn.id)) return true;
         if (tokenCount() < 8) { sfx.no(); toast(`${se.token.emoji} ${se.token.name}이(가) ${8 - tokenCount()}개 더 필요해요`); return true; }
@@ -149,7 +149,7 @@ overlayHooks.push((g) => {
 /* ---------- 🎆 불꽃축제 (호숫가 데크) ---------- */
 const FW = { t: 0, next: 2, rockets: [], sparks: [] };
 const FW_LEN = 48, FW_COLORS = ['#ff6b9a', '#ffd166', '#7ae7ff', '#b28dff', '#8dffb0', '#ffffff', '#ff9f5a', '#ff8fe0'];
-for (const it of interactables) if (it.label && it.label.startsWith('🎆 호숫가 데크')) { it.label = '🎆 데크에 앉아 불꽃놀이 보기'; it.x = (CX - 3) * T; it.action = () => startFireworks(); }
+for (const it of interactables) if (it.label && it.label.startsWith('🎆 호숫가 데크')) { it.label = '🎆 데크에 앉아 불꽃놀이 보기'; it.x = CX * T + 8; it.r = 30; it.action = () => startFireworks(); }
 function startFireworks() {
   if (riding) riding = false;
   state = 'busy'; fadeDir = 1;

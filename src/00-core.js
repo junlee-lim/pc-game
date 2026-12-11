@@ -24,7 +24,7 @@ const S = {
   owned: save.get('owned', []),
   equipped: save.get('equipped', {}),
   look: save.get('look', null),
-  level: save.get('level', 1), xp: save.get('xp', 0),
+  level: save.get('level', 1), xp: save.get('xp', 0), hp: save.get('hp', 100),
   clock: save.get('clock', 8 * 60),
   season: save.get('season', 1), seasonDay: save.get('seasonDay', 1),
   friends: save.get('friends', {}), friendDay: save.get('friendDay', {}),

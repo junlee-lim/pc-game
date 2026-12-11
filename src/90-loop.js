@@ -9,6 +9,7 @@ function frame(now) {
   } else updatePlayer(dt);
   updateNPCs(dt);
   updateClock(dt);
+  updateHP(dt);
   findNear();
   updateOnline(dt);
   updateFade(dt);

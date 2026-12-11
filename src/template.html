@@ -37,6 +37,12 @@
     #clock .lv { color: var(--green); font-weight: bold; }
     #clock .xpbar { display: inline-block; width: 110px; height: 10px; margin-left: 6px; vertical-align: -1px; background: #6b3a1c; border: 2px solid var(--wood-dark); }
     #clock .xpbar i { display: block; height: 100%; background: #f0c040; }
+    #clock .hpl { color: #d9607e; font-weight: bold; }
+    #clock .hpbar { display: inline-block; width: 110px; height: 10px; margin-left: 6px; vertical-align: -1px; background: #6b3a1c; border: 2px solid var(--wood-dark); }
+    #clock .hpbar i { display: block; height: 100%; background: #6cc46a; transition: width .3s; }
+    #clock .hpbar.low i { background: #f0a040; }
+    #clock .hpbar.zero { animation: hpblink 1s steps(2) infinite; }
+    @keyframes hpblink { 50% { border-color: #e0435a; } }
     #clock .xppop { display: block; font-size: 12px; color: var(--green); min-height: 0; }
     #bar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 13px; }
     #bar .bartog { width: 34px; height: 56px; padding: 0; border: 3px solid #a0612e; background: var(--paper-2); font: 18px 'Galmuri11', monospace; color: var(--wood-dark); cursor: pointer; display: grid; place-items: center; line-height: 1; }
@@ -86,7 +92,8 @@
     #menu li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; font-size: 15px; }
     #menu li.sel { background: #ffe9a8; outline: 3px solid var(--wood); outline-offset: -3px; }
     #menu li.dim { opacity: .5; }
-    #menu li .right { color: var(--ink-soft); white-space: nowrap; }
+    #menu li > span:first-child { white-space: nowrap; flex-shrink: 0; }
+    #menu li .right { color: var(--ink-soft); text-align: right; min-width: 0; word-break: keep-all; }
     #menu .foot { margin-top: 10px; font-size: 12px; color: var(--ink-soft); text-align: right; }
 
     /* 미니게임 */
@@ -177,7 +184,7 @@
     body.touch #onlineBadge { pointer-events: auto; cursor: pointer; }
     body.touch #clock { right: calc(8px + env(safe-area-inset-right)); top: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.55; min-width: 0; }
     body.touch #clock .day { font-size: 13px; }
-    body.touch #clock .xpbar { width: 56px; height: 8px; }
+    body.touch #clock .xpbar, body.touch #clock .hpbar { width: 56px; height: 8px; }
     body.touch #minimap { right: calc(8px + env(safe-area-inset-right)); width: 120px; border-width: 3px; }
     body.touch #bar { bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px; gap: 3px; }
     body.touch #bar .bartog { width: 28px; height: 40px; font-size: 15px; }

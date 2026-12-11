@@ -85,7 +85,7 @@ function openMailbox() {
   if (q) {
     openMenu({
       title: '📮 진행 중인 부탁',
-      desc: () => `<b>${q.npc}</b>의 편지: "${q.text}"<br>${questReady(q) ? `✅ 준비 완료! ${q.npc}에게 말을 걸어 전해 주세요.` : q.type === 'fish' ? '🎣 낚시로 새로 잡아 오면 돼요.' : q.type === 'bug' ? '🐞 곤충을 새로 잡아 오면 돼요.' : '아직 준비가 덜 됐어요.'}`,
+      desc: () => `<b>${q.npc}</b>의 편지: "${q.text}"<br>${questReady(q) ? `✅ 준비 완료! ${q.npc}에게 말을 걸어 전해 주세요.` : q.type === 'fish' ? '🎣 낚시로 새로 잡아 오면 돼요.' : q.type === 'bug' ? '🐞 곤충을 새로 잡아 오면 돼요.' : `아직 준비가 덜 됐어요.${whereText(q.key) ? `<br>🛍️ ${whereText(q.key)}` : ''}`}`,
       items: () => [
         { label: '알겠어요!', act: () => false },
         { label: '이 부탁은 포기할래요', act: () => { S.quest = null; persist(); toast('부탁을 취소했어요. 우체통에 새 편지가 올 거예요'); return false; } },
@@ -113,7 +113,7 @@ function questTalk(n) {
   if (!questReady(q)) { say(n, `${q.short.replace(/(전해주기|보여주기)$/, '')}… 기다리고 있을게! 😊`, 3, n.name); n.talk = 2; return true; }
   if (q.type === 'food' || q.type === 'melon') bagAdd(q.key, -1);
   S.coins += q.reward; S.questsDone++; S.quest = null;
-  S.friends[n.name] = (S.friends[n.name] || 0) + 12;
+  addFriendship(n, 4, true); // 부탁 들어주기는 특별해서 하루 한도와 상관없이
   persist(); renderBar(); sfx.fanfare(); addXP(20, '부탁 완료');
   say(n, pick(['우와, 진짜 고마워! 최고야 💖', '정말? 너무 기뻐! 고마워~ 🥰', '역시 넌 믿음직해! 💕']), 3.4, n.name); n.talk = 3;
   toast(`💌 부탁 완료! 🪙${q.reward}개를 받았어요 (지금까지 ${S.questsDone}번 도와줬어요)`, 3.5);
@@ -125,19 +125,18 @@ function openShop() {
   sfx.ok();
   openMenu({
     title: '🛍️ 포근 잡화점',
-    desc: () => `산 소품은 바로 입어 볼 수 있어요. <kbd>Esc</kbd> 메뉴의 👗 옷장에서도 갈아입어요.<br>내 코인 🪙 ${S.coins}`,
+    desc: () => `산 소품은 🎒 가방에 들어가요. 가방 칸을 골라 <kbd>F</kbd> 로 쓰거나, <kbd>Esc</kbd> 메뉴의 👗 옷장에서 갈아입어요.<br>내 코인 🪙 ${S.coins}`,
     items: () => [
       ...SHOP_ITEMS.filter((it) => it.price > 0).map((it) => {
         const own = S.owned.includes(it.id), on = S.equipped[it.slot] === it.id;
         return {
-          label: `${it.emoji} ${it.name}`, right: own ? (on ? '✅ 착용 중' : '입기') : `🪙${it.price}`, dim: !own && S.coins < it.price,
+          label: `${it.emoji} ${it.name}`, right: own ? (on ? '✅ 착용 중' : '🎒 가방에 있어요') : `🪙${it.price}`, dim: !own && S.coins < it.price,
           act: () => {
             if (!own) {
               if (S.coins < it.price) { sfx.no(); toast(`코인이 ${it.price - S.coins}개 더 필요해요 🪙`); return true; }
-              S.coins -= it.price; S.owned.push(it.id); S.equipped[it.slot] = it.id; persist(); sfx.coin(); addXP(3, '쇼핑');
-              say(player, `${it.emoji} 어때? 잘 어울리지?`, 2.4); return true;
+              S.coins -= it.price; sfx.coin(); addXP(3, '쇼핑'); gainWear(it.id, '🛍️ '); return true;
             }
-            S.equipped[it.slot] = on ? null : it.id; persist(); sfx.select(); return true;
+            toast(on ? `${it.emoji} 지금 쓰고 있어요` : `${it.emoji} 가방에 있어요. 가방 칸을 골라 F 로 써 보세요`); return true;
           },
         };
       }),

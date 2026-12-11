@@ -11,11 +11,13 @@ function myAct() {
   if (state === 'ride') return 'ride';
   if (state === 'bath') return 'bath';
   if (state === 'rest') return 'rest';
+  if (state === 'bounce') return 'hop';
   if (state === 'mini') return 'mini';
   if (state === 'photo') return 'photo';
   if (state === 'stars' || state === 'wish') return 'star';
   if (state === 'fireworks') return 'fire';
   if (riding) return JUMP.t > 0 ? 'jump' : 'bike';
+  if (JUMP.t > 0) return 'hop';
   if (FOLLOW.id) return 'follow';
   return '';
 }

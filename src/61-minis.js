@@ -181,7 +181,7 @@ function kiteGame() {
 /* ---------- 🎠 축제 놀이터: 금붕어 뜨기 · 코르크 사격 (3D 버전 그대로) ---------- */
 function givePrize(itemId, fallbackCoins) {
   const it = SHOP_ITEMS.find((i) => i.id === itemId);
-  if (it && !S.owned.includes(itemId)) { S.owned.push(itemId); S.equipped[it.slot] = itemId; persist(); sfx.fanfare(); toast(`🎁 특별 경품 ${it.emoji} ${it.name}! 바로 착용했어요`, 3.5); return; }
+  if (it && !S.owned.includes(itemId)) { sfx.fanfare(); gainWear(itemId, '🎁 특별 경품! '); return; }
   S.coins += fallbackCoins; persist(); sfx.coin(); toast(`🎁 경품으로 코인 ${fallbackCoins}개를 받았어요!`);
 }
 function candyPrize() { toast('🍬 참가상 사탕을 받았어요! 다음엔 더 잘할 수 있어요'); }
