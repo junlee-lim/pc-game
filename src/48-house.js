@@ -242,7 +242,7 @@ function visitFriendHouse(name) {
     if (n) { n.sc = sc; const p = roomPos(sc, 1.8, 0.6); n.x = p.x; n.y = p.y; n.tx = null; }
     const lv = friendLv(name);
     setTimeout(() => n && say(n, lv >= 4 ? pick(['와아~ 와 줬구나! 보고 싶었어 💕', '어서 와! 우리 집은 네 집이나 마찬가지야 💗']) : lv >= 2 ? pick(['어서 와~ 편하게 앉아!', '헤헤, 놀러 와 줘서 고마워!']) : pick(['어, 어서 와…!', '우리 집 처음이지? 구경해~']), 3, name), 500);
-    if (!S.visited[name]) { S.visited[name] = 1; persist(); setTimeout(() => { if (n) addFriendship(n, 5); addXP(5, '첫 방문'); toast(`🏡 ${name}네 집에 처음 놀러 왔어요! 호감도가 올랐어요`, 3.2); }, 1300); }
+    if (!S.visited[name]) { S.visited[name] = 1; persist(); setTimeout(() => { if (n) addFriendship(n, 3, true); addXP(5, '첫 방문'); toast(`🏡 ${name}네 집에 처음 놀러 왔어요! 호감도가 올랐어요`, 3.2); }, 1300); }
   });
 }
 function teaTime(name) {
@@ -250,7 +250,7 @@ function teaTime(name) {
   if (S.visited[key] === dayKey()) { say(n || player, '차는 아까 마셨잖아~ 배가 출렁출렁해 😆', 2.6, n ? name : ''); return; }
   S.visited[key] = dayKey(); persist(); sfx.ding();
   say(player, '후~ 따뜻하다… 🍵', 2.2);
-  if (n) { setTimeout(() => say(n, pick(['같이 마시니까 더 맛있다!', '이 차는 내가 제일 아끼는 거야~', '다음에도 또 놀러 와 💕']), 3, name), 1200); addFriendship(n, 6); }
+  if (n) { setTimeout(() => say(n, pick(['같이 마시니까 더 맛있다!', '이 차는 내가 제일 아끼는 거야~', '다음에도 또 놀러 와 💕']), 3, name), 1200); addFriendship(n, 2); }
 }
 
 /* ---------- 바깥 문에 연결 ---------- */

@@ -514,7 +514,7 @@ function wishKey(code) {
     () => { S.coins += 4; return '🪙 코인 4개가 하늘에서 떨어졌어요!'; },
     () => { S.coins += 2; addXP(8, '소원'); return '⭐ 별빛을 받아 경험치가 반짝 올랐어요!'; },
     () => { addToken(2); return `${SEASON_INFO[S.season].token.emoji} ${SEASON_INFO[S.season].token.name} 2개가 반짝 나타났어요!`; },
-    () => { const n = pick(npcs); addFriendship(n, 5); return `💗 ${n.name}와(과) 더 친해지는 소원이 이루어졌어요!`; },
+    () => { const n = pick(npcs); addFriendship(n, 3, true); return `💗 ${n.name}와(과) 더 친해지는 소원이 이루어졌어요!`; },
   ];
   const msg = pick(gifts)(); addXP(3, '소원'); persist(); sfx.fanfare();
   toast(`🌠 소원을 빌었어요… ${msg}`, 3.6); wishMsg();

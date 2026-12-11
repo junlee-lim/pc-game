@@ -113,7 +113,7 @@ function questTalk(n) {
   if (!questReady(q)) { say(n, `${q.short.replace(/(전해주기|보여주기)$/, '')}… 기다리고 있을게! 😊`, 3, n.name); n.talk = 2; return true; }
   if (q.type === 'food' || q.type === 'melon') bagAdd(q.key, -1);
   S.coins += q.reward; S.questsDone++; S.quest = null;
-  S.friends[n.name] = (S.friends[n.name] || 0) + 12;
+  addFriendship(n, 4, true); // 부탁 들어주기는 특별해서 하루 한도와 상관없이
   persist(); renderBar(); sfx.fanfare(); addXP(20, '부탁 완료');
   say(n, pick(['우와, 진짜 고마워! 최고야 💖', '정말? 너무 기뻐! 고마워~ 🥰', '역시 넌 믿음직해! 💕']), 3.4, n.name); n.talk = 3;
   toast(`💌 부탁 완료! 🪙${q.reward}개를 받았어요 (지금까지 ${S.questsDone}번 도와줬어요)`, 3.5);

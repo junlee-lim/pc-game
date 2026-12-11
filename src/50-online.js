@@ -193,6 +193,25 @@ function updatePeers(dt) {
 }
 
 /* ---------- 친구 옆에서 E: 선물 · 인사 · 귓속말 ---------- */
+// 🌐 온라인 친구와 노는 법 (친구 수첩 · Esc 메뉴 · 친구 메뉴에서 볼 수 있어요)
+function openOnlineGuide(back) {
+  sfx.ok();
+  const E = document.body.classList.contains('touch') ? '<b>A 버튼</b>' : '<kbd>E</kbd>';
+  openMenu({
+    title: '🌐 온라인 친구와 노는 법',
+    desc: () => `같은 주소로 들어온 친구는 이름표를 달고 마을에 보여요 (지금 ${ON.peers.size}명).<br>`
+      + `친구 가까이 가서 ${E} 를 누르면 메뉴가 나와요.<br><br>`
+      + '<b>🎮 같이 놀기</b><br>'
+      + '✊ <b>가위바위보</b> — 진 사람의 🪙1 이 이긴 사람에게 가요 (둘 다 코인이 있어야 해요)<br>'
+      + '🧑‍🍳 <b>함께 아르바이트</b> — 포장마차 창구 두 개를 하나씩 맡아 60초 동안 손님을 받아요. 내 창구가 비면 친구 창구를 도와줄 수 있고, 번 돈은 반씩 나눠요 (하루 아르바이트 횟수를 같이 써요)<br>'
+      + '🎣 <b>낚시 대회</b> — 2분 동안 각자 🎣 선착장 끝에서 낚아요. 점수 = 물고기 값 + 1 (장화 0점), 이기면 🏆<br><br>'
+      + '🎁 <b>선물하기</b> — 가방의 음식 · 소품을 줄 수 있어요<br>'
+      + '🏡 <b>집에 놀러 가기</b> — 친구가 꾸민 집 그대로 구경해요 (친구가 문을 닫아 두면 못 가요)<br>'
+      + '🚶 <b>따라가기</b> — 친구 뒤를 졸졸 따라 걸어요 (내가 움직이면 멈춰요)<br>'
+      + `💬 <b>채팅</b> — ${document.body.classList.contains('touch') ? '💬 버튼' : '<kbd>T</kbd>'} · 채팅창에서 친구 이름을 누르면 🤫 귓속말`,
+    items: () => [...(back ? [{ label: '◀ 뒤로', act: () => { setTimeout(back, 0); return false; } }] : []), { label: '닫기', act: () => false }],
+  });
+}
 function openPeerMenu(p) {
   sfx.ok();
   const play = peerPlayItems(p), follow = play.find((i) => i.follow), games = play.filter((i) => !i.follow);
@@ -208,6 +227,7 @@ function openPeerMenu(p) {
         { label: '◀ 뒤로', act: () => { setTimeout(() => openPeerMenu(p), 0); return false; } },
       ] }), 0); return false; } },
       ...(follow ? [follow] : []),
+      { label: '❓ 같이 노는 법', act: () => { setTimeout(() => openOnlineGuide(() => openPeerMenu(p)), 0); return false; } },
       { label: '닫기', act: () => false },
     ],
   });
@@ -305,7 +325,7 @@ function connectOnline() {
       m.players.forEach(makePeer);
       if (!ON.everConnected && state !== 'title') toast(`🌐 온라인에 접속했어요! 지금 ${m.players.length + 1}명이 놀고 있어요`, 3);
       ON.everConnected = true;
-    } else if (m.t === 'join') { makePeer(m); if (state !== 'title') toast(`👋 ${m.name}님이 놀러 왔어요`); addLog('', `👋 ${m.name}님이 들어왔어요`, true); }
+    } else if (m.t === 'join') { makePeer(m); if (state !== 'title') toast(`👋 ${m.name}님이 놀러 왔어요 · 가까이 가서 E 로 같이 놀아요 (노는 법: 📒 친구 수첩)`, 3.6); addLog('', `👋 ${m.name}님이 들어왔어요`, true); }
     else if (m.t === 'leave') { const p = ON.peers.get(m.id); if (p) addLog('', `${p.name}님이 나갔어요`, true); removePeer(m.id); }
     else if (m.t === 'st' || m.t === 'name') { const p = ON.peers.get(m.id); if (p && m.t === 'name' && m.name !== p.name) addLog('', `${p.name}님이 이름을 ${m.name}(으)로 바꿨어요`, true); if (p) applyPeer(p, m); }
     else if (m.t === 'chat' || m.t === 'emo') { const p = ON.peers.get(m.id); if (p && !p.hidden) say(p, escHtml(m.t === 'chat' ? m.text : m.e), m.t === 'chat' ? 5 : 2.5, m.t === 'chat' ? escHtml(p.name) : ''); if (p && m.t === 'chat') addLog(p.name, m.text, false, { pid: p.id }); }

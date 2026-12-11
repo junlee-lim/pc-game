@@ -32,7 +32,7 @@ const FRIEND_INFO = {
 const FRIEND_BDAY = { 모모: [0, 2], 콩이: [1, 3], 보리: [2, 1], 솜이: [3, 2], 두부: [1, 1] }; // [계절, 날]
 const bdayText = (name) => { const [s, d] = FRIEND_BDAY[name]; return `${SEASONS[s][1]} ${SEASONS[s][0]} ${d}일`; };
 const isBirthday = (name) => { const b = FRIEND_BDAY[name]; return !!b && b[0] === S.season && b[1] === S.seasonDay; };
-for (const k of ['favKnown', 'giftDay', 'bdayGift', 'visited']) if (!S[k]) S[k] = save.get(k, {});
+for (const k of ['favKnown', 'giftDay', 'bdayGift', 'visited', 'friendGain']) if (!S[k]) S[k] = save.get(k, {});
 // 3D 버전과 같은 '하루' 열쇠 (낮/밤을 따로 세요)
 function todNow() { const h = (S.clock % 1440) / 60; if (h >= 6.5 && h < 16.5) return 0; if (h >= 16.5 && h < 18) return (h - 16.5) / 1.5; if (h >= 18 && h < 19.5) return 1 + (h - 18) / 1.5; if (h >= 4.5 && h < 6.5) return 2 - (h - 4.5); return 2; }
 const dayKey = () => `${S.season}-${S.seasonDay}-${todNow() > 1.5 ? 'n' : 'd'}`;
@@ -40,11 +40,20 @@ const bagName = (k) => { const i = BAG_INFO()[k]; return i ? `${i.emoji} ${i.nam
 const npcByName = (name) => npcs.find((n) => n.name === name);
 
 /* ---------- 호감도 ---------- */
-function addFriendship(n, pts) {
+// 하루에 한 친구와 친해질 수 있는 양에 한도가 있어요 (매일 조금씩 만나야 친해져요 · 하트 5개까지 약 3주)
+const FRIEND_DAY_CAP = 6;
+const friendGainToday = (name) => { const g = S.friendGain[name]; return g && g.d === S.dayCount ? g.n : 0; };
+function addFriendship(n, pts, bonus = false) { // bonus: 생일 선물 · 부탁 완료 · 소원처럼 특별한 일은 한도와 상관없이
+  if (!bonus) {
+    pts = Math.min(pts, FRIEND_DAY_CAP - friendGainToday(n.name));
+    if (pts <= 0) return 0;
+    S.friendGain[n.name] = { d: S.dayCount, n: friendGainToday(n.name) + pts };
+  }
   const before = friendLv(n.name);
   S.friends[n.name] = clamp((S.friends[n.name] || 0) + pts, 0, 100); persist();
   const after = friendLv(n.name);
   if (after > before) setTimeout(() => friendLevelUp(n, after), 1200);
+  return pts;
 }
 function friendLevelUp(n, lv) {
   const info = FRIEND_INFO[n.name];
@@ -87,7 +96,7 @@ function chatWith(n) {
   const tier = [0, 0, 1, 2, 2, 3][friendLv(n.name)];
   let lines = [...info.lines[tier]];
   if (isBirthday(n.name) && S.bdayGift[n.name] !== S.dayCount) lines = [pick(['헤헤, 오늘 내 생일이야! 🎂', '오늘 무슨 날인지 알아? 바로 내 생일! 🎉'])];
-  if (S.friendDay[n.name] !== dayKey()) { S.friendDay[n.name] = dayKey(); addFriendship(n, 4); daily('talk'); addXP(2, '대화'); lines.push(`(${n.name}와(과) 조금 더 친해졌어요 💗)`); }
+  if (S.friendDay[n.name] !== S.dayCount) { S.friendDay[n.name] = S.dayCount; daily('talk'); addXP(2, '대화'); if (addFriendship(n, 2)) lines.push(`(${n.name}와(과) 조금 더 친해졌어요 💗)`); }
   talk = { n, lines, i: 0 }; n.talk = 999; state = 'talk'; showTalk();
 }
 function openNpcGift(n, gifts) {
@@ -102,21 +111,21 @@ function giveGiftTo(n, key) {
   const info = FRIEND_INFO[n.name];
   bagAdd(key, -1); renderBar();
   const seasonal = (FOODS[key] && !['tteok', 'fish', 'cotton', 'bingsu'].includes(key)) || !!EXTRA_BAG[key];
-  const firstToday = S.giftDay[n.name] !== dayKey();
-  S.giftDay[n.name] = dayKey();
+  const firstToday = S.giftDay[n.name] !== S.dayCount;
+  S.giftDay[n.name] = S.dayCount;
   let pts, line;
-  if (key === info.fav) { pts = 15; S.favKnown[n.name] = true; line = `꺄아! ${bagName(key)}! 내가 세상에서 제일 좋아하는 거야!! 💖`; sfx.fanfare(); }
-  else if (key === info.dislike) { pts = 2; line = `아… ${bagName(key)}… 고, 고마워… (별로 안 좋아하나 봐요)`; sfx.select(); }
-  else { pts = seasonal ? 11 : 8; line = seasonal ? `${bagName(key)}! 여기선 쉽게 못 보는 거잖아! 고마워 ✨` : `${bagName(key)}? 나 주는 거야? 고마워~ 💕`; sfx.ding(); }
-  if (!firstToday) { pts = Math.min(pts, 3); line += ' (오늘 벌써 선물 받았는데…!)'; }
+  if (key === info.fav) { pts = 5; S.favKnown[n.name] = true; line = `꺄아! ${bagName(key)}! 내가 세상에서 제일 좋아하는 거야!! 💖`; sfx.fanfare(); }
+  else if (key === info.dislike) { pts = 1; line = `아… ${bagName(key)}… 고, 고마워… (별로 안 좋아하나 봐요)`; sfx.select(); }
+  else { pts = seasonal ? 4 : 3; line = seasonal ? `${bagName(key)}! 여기선 쉽게 못 보는 거잖아! 고마워 ✨` : `${bagName(key)}? 나 주는 거야? 고마워~ 💕`; sfx.ding(); }
+  if (!firstToday) { pts = 0; line += ' (오늘 벌써 선물 받았는데…! 내일 또 줘~)'; }
   if (isBirthday(n.name) && S.bdayGift[n.name] !== S.dayCount) {
-    S.bdayGift[n.name] = S.dayCount; pts = pts * 2 + 10; S.coins += 15;
+    S.bdayGift[n.name] = S.dayCount; addFriendship(n, 10, true); S.coins += 15;
     line = `🎂 생일 선물?! ${bagName(key)}… 정말 고마워! 최고의 생일이야!! 💖`;
     setTimeout(() => toast(`🎂 ${n.name}가 답례로 🪙15와 생일 케이크 한 조각의 마음을 줬어요`, 3.6), 1500); sfx.fanfare();
   }
   daily('gift'); addXP(4, '선물'); S.coins += 1; persist();
   say(n, line, 3.6, n.name); n.talk = 3;
-  addFriendship(n, pts);
+  if (pts && !addFriendship(n, pts)) setTimeout(() => toast(`💗 오늘은 ${n.name}와(과) 충분히 친해졌어요. 내일 또 만나요!`, 3), 1800);
 }
 
 /* ---------- 🚶 같이 산책하기 ---------- */
@@ -136,7 +145,7 @@ function updateFollower(n, dt) {
   n.dir = dirOf(dx, dy);
   if (!move(n, dx / d, dy / d, Math.min(d * 3, riding ? 150 : 100), dt)) { n.x += dx * 0.1; n.y += dy * 0.1; } // 걸리면 살짝 빠져나와요
   n.walkT = (n.walkT || 0) + dt;
-  if (n.walkT > 45) { n.walkT = 0; addFriendship(n, 2); say(n, pick(['같이 걸으니까 좋다~', '헤헤, 재밌다!', '다음엔 어디 갈까?', '바람이 시원해~']), 2.4, n.name); }
+  if (n.walkT > 60) { n.walkT = 0; addFriendship(n, 1); say(n, pick(['같이 걸으니까 좋다~', '헤헤, 재밌다!', '다음엔 어디 갈까?', '바람이 시원해~']), 2.4, n.name); }
 }
 
 /* ---------- 🎂 생일 ---------- */
@@ -152,20 +161,27 @@ function openFriendBook() {
   sfx.ok();
   openMenu({
     title: '📒 친구 수첩',
-    desc: () => '하트를 모으면: 1개 친구 집 놀러 가기 · 2개 좋아하는 것 알기 · 3개 같이 산책 · 5개 단짝!<br>이름을 고르면 좋아하는 것과 🛍️ 어디서 구하는지 볼 수 있어요',
+    desc: () => '하트를 모으면: 1개 친구 집 놀러 가기 · 2개 좋아하는 것 알기 · 3개 같이 산책 · 5개 단짝!<br>하루에 친해질 수 있는 양이 정해져 있어요. 매일 말 걸고 선물하면 조금씩 친해져요<br>이름을 고르면 좋아하는 것과 🛍️ 어디서 구하는지 볼 수 있어요',
     items: () => [
       ...npcs.map((n) => ({ label: `${isBirthday(n.name) ? '🎂 ' : ''}${n.name} · ${FRIEND_INFO[n.name].intro}`, right: `${S.favKnown[n.name] ? BAG_INFO()[FRIEND_INFO[n.name].fav].emoji + ' ' : ''}${hearts(n.name)}`,
         act: () => { setTimeout(() => openFriendPage(n), 0); return false; } })),
+      { label: '🌐 온라인 친구와 노는 법', act: () => { setTimeout(() => openOnlineGuide(openFriendBook), 0); return false; } },
       { label: '닫기', act: () => false },
     ],
   });
+}
+// 다음 하트까지 · 오늘 친해진 정도
+function friendHeartProgress(name) {
+  const pts = S.friends[name] || 0, lv = friendLv(name), used = friendGainToday(name);
+  const next = lv >= 5 ? '💗 단짝이에요!' : `다음 하트까지 ${HEART_STEPS[lv + 1] - pts}점`;
+  return `${next} · 오늘 ${'💗'.repeat(used)}${'·'.repeat(Math.max(0, FRIEND_DAY_CAP - used))} ${used >= FRIEND_DAY_CAP ? '(오늘은 다 친해졌어요)' : ''}`;
 }
 // 친구 한 명 자세히: 생일 · 좋아하는 것 · 어디서 구하는지 · 싫어하는 것
 function openFriendPage(n) {
   const info = FRIEND_INFO[n.name], known = S.favKnown[n.name];
   openMenu({
     title: `📒 ${n.name} <small style="font-weight:normal;color:#8a5a33">${info.intro}</small>`,
-    desc: () => `${hearts(n.name)} · 🎂 생일 ${bdayText(n.name)}${isBirthday(n.name) ? ' (오늘!)' : ''}<br>`
+    desc: () => `${hearts(n.name)} · 🎂 생일 ${bdayText(n.name)}${isBirthday(n.name) ? ' (오늘!)' : ''}<br>${friendHeartProgress(n.name)}<br>`
       + (known ? `💖 좋아하는 것: <b>${bagName(info.fav)}</b><br>🛍️ ${whereText(info.fav)}<br>💦 싫어하는 것: ${bagName(info.dislike)}`
         : `💖 좋아하는 것: ??? <small>(하트 2개가 되거나 맞는 선물을 주면 알 수 있어요)</small><br>💡 힌트: <b>${whereText(info.fav, true)}</b>에서 구할 수 있대요`),
     items: () => [{ label: '◀ 수첩으로', act: () => { setTimeout(openFriendBook, 0); return false; } }, { label: '닫기', act: () => false }],
