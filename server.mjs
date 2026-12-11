@@ -26,6 +26,13 @@ const REDIRECTS = { '/pixel': '/', '/pixel/': '/', '/pixel/index.html': '/', '/c
 const http = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
   if (REDIRECTS[path]) { res.writeHead(301, { location: REDIRECTS[path] }); res.end(); return; }
+  // 🛟 게임에서 난 오류를 서버 기록(Logs)에 남겨요
+  if (path === '/err' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => { if (body.length < 2000) body += c; });
+    req.on('end', () => { console.log('[게임 오류]', body.slice(0, 2000).replace(/\s+/g, ' ')); res.writeHead(204); res.end(); });
+    return;
+  }
   if (path === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); return; }
   const f = FILES[path];
   if (!f || req.method !== 'GET') { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('없는 페이지예요'); return; }

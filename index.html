@@ -241,6 +241,19 @@
     body.touch #title .box { padding: 22px 22px 20px; }
     body.touch #title h1 { font-size: 40px; }
     body.touch #title .sub { font-size: 13px; margin-bottom: 14px; }
+    /* 🛟 오류 화면: 게임을 멈추고 알려줘요 */
+    #crash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: rgba(43, 26, 16, .72); }
+    #crash.hidden { display: none; }
+    #crash .box { position: relative; width: min(480px, 90vw); padding: 28px 30px 22px; text-align: center; }
+    #crash h2 { margin: 0 0 4px; font-size: 26px; color: #d9455f; text-shadow: 2px 2px 0 #fff3d6, 4px 4px 0 var(--wood-dark); }
+    #crash .face { font-size: 40px; margin-bottom: 4px; }
+    #crash p { word-break: keep-all; margin: 10px 0; font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
+    #crash .btns { margin-top: 16px; }
+    #crash .small { margin: 14px 0 0; font-size: 12px; }
+    #crash .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    #crash button { font: inherit; font-size: 15px; font-weight: bold; color: var(--ink); background: #fff4d8; border: 3px solid var(--wood-dark); border-bottom-width: 5px; padding: 8px 16px; cursor: pointer; }
+    #crash button:hover { background: #ffe9a8; }
+    #crash button.main { background: #ffd166; }
   </style>
 </head>
 <body>
@@ -263,6 +276,15 @@
       <div class="net hidden" id="titleNet"></div>
     </div>
   </div>
+  <div id="crash" class="hidden">
+    <div class="box panel">
+      <div class="face">🥲</div>
+      <h2>앗, 문제가 생겼어요</h2>
+      <p>잠깐 문제가 생겨서 게임을 멈췄어요.<br>코인 · 가방 · 친구는 그대로 저장돼 있어요.<br>걱정 마세요!</p>
+      <div class="btns"><button type="button" class="main" id="crashReload">🔄 다시 시작하기</button></div>
+      <p class="small">계속 이러면 잠시 뒤에 다시 와 주세요 🌼</p>
+    </div>
+  </div>
   <script>
 // ---------- 00-core.js ----------
 /* =========================================================
@@ -279,20 +301,30 @@ const rr = (a, b) => a + Math.random() * (b - a);
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
-// 🛟 어디선가 오류가 나도 게임은 멈추지 않아요. 화면 왼쪽 아래에 잠깐 작게 알려줘요
-const errSeen = new Set();
-let errHideT = 0;
+// 🛟 오류가 나면 게임을 멈추고, 게임과 같은 모양의 오류 화면을 보여줘요 (더 놀 수 없게 막아요)
+let crashed = false;
 function reportErr(where, e) {
-  const at = ((e && e.stack) || '').split('\n').find((l) => /:\d+:\d+/.test(l)) || '';
-  const msg = `${where}: ${(e && e.message) || e}${at ? ' (' + at.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '') + ')' : ''}`;
-  if (errSeen.has(msg)) return; errSeen.add(msg);
+  if (crashed) return;
+  crashed = true;
+  const at = ((e && e.stack) || '').split('\n').filter((l) => /:\d+:\d+/.test(l)).slice(0, 3).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '')).join('\n');
+  const text = `[${where}] ${(e && e.message) || e}\n${at}\n${navigator.userAgent}`;
   console.error('[포근마을]', where, e);
-  let box = document.getElementById('errbox');
-  if (!box) { box = document.createElement('div'); box.id = 'errbox'; box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:70vw;padding:6px 10px;font:12px/1.5 monospace;background:rgba(60,24,10,.88);color:#fff6e0;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-all'; document.body.appendChild(box); }
-  box.style.display = ''; box.textContent = '⚠️ 작은 오류가 있었어요 (게임은 계속돼요)\n' + [...errSeen].slice(-3).join('\n');
-  clearTimeout(errHideT); errHideT = setTimeout(() => { box.style.display = 'none'; }, 20000);
+  try { navigator.sendBeacon && navigator.sendBeacon('/err', text.slice(0, 1500)); } catch {} // 서버 기록에도 남겨요
+  try { if (actx) actx.suspend(); } catch {}
+  $('crash').classList.remove('hidden'); // 오류 내용은 화면에 보이지 않아요 (서버 기록에만 남아요)
+  $('crashReload').onclick = () => location.reload();
 }
-addEventListener('error', (ev) => reportErr('load', ev.error || ev.message));
+// 오류 화면이 떠 있으면 키 입력은 게임으로 가지 않아요 (Enter · Space 는 다시 시작)
+addEventListener('keydown', (e) => {
+  if (!crashed) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') location.reload();
+}, true);
+// 우리 게임 코드에서 난 오류만 잡아요 (브라우저 확장 프로그램 등에서 난 것은 무시)
+addEventListener('error', (ev) => {
+  if (!ev.error || (ev.filename && !ev.filename.startsWith(location.origin))) return;
+  reportErr('event', ev.error);
+});
 
 // 3D 버전과 같은 저장 공간을 써서 코인 · 가방 · 내 모습 · 이름이 이어져요
 const save = {
@@ -1300,7 +1332,7 @@ function render() {
     else if (it.draw) it.draw(ctx);
     else if (it.anim) it.anim(ctx, it.x, it.y, elapsed);
     else ctx.drawImage(it.img, Math.round(it.x - it.ax), Math.round(it.y - it.ay));
-  } catch (e) { reportErr('draw', e); ctx.globalAlpha = 1; } // 하나가 잘못돼도 나머지는 그려요
+  } catch (e) { reportErr('draw', e); ctx.globalAlpha = 1; }
   // 말 걸 수 있는 동물 친구 위에 말풍선 표시
   if (near && state === 'play') {
     const n = near.npc;
@@ -5592,9 +5624,10 @@ if (TOUCH) {
    🔁 메인 루프
    ========================================================= */
 let last = performance.now();
-// 한 단계에서 오류가 나도 다음 단계 · 다음 화면은 계속 돌아가요
+// 어느 단계에서 오류가 나면 어디서 났는지 적어서 오류 화면을 띄워요
 const run = (name, fn) => { try { fn(); } catch (e) { reportErr(name, e); } };
 function frame(now) {
+  if (crashed) return; // 오류 화면이 뜨면 게임을 멈춰요
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt;
   run('player', () => {

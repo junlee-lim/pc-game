@@ -241,6 +241,19 @@
     body.touch #title .box { padding: 22px 22px 20px; }
     body.touch #title h1 { font-size: 40px; }
     body.touch #title .sub { font-size: 13px; margin-bottom: 14px; }
+    /* 🛟 오류 화면: 게임을 멈추고 알려줘요 */
+    #crash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: rgba(43, 26, 16, .72); }
+    #crash.hidden { display: none; }
+    #crash .box { position: relative; width: min(480px, 90vw); padding: 28px 30px 22px; text-align: center; }
+    #crash h2 { margin: 0 0 4px; font-size: 26px; color: #d9455f; text-shadow: 2px 2px 0 #fff3d6, 4px 4px 0 var(--wood-dark); }
+    #crash .face { font-size: 40px; margin-bottom: 4px; }
+    #crash p { word-break: keep-all; margin: 10px 0; font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
+    #crash .btns { margin-top: 16px; }
+    #crash .small { margin: 14px 0 0; font-size: 12px; }
+    #crash .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    #crash button { font: inherit; font-size: 15px; font-weight: bold; color: var(--ink); background: #fff4d8; border: 3px solid var(--wood-dark); border-bottom-width: 5px; padding: 8px 16px; cursor: pointer; }
+    #crash button:hover { background: #ffe9a8; }
+    #crash button.main { background: #ffd166; }
   </style>
 </head>
 <body>
@@ -261,6 +274,15 @@
       <div class="start"><kbd>Enter</kbd> 를 눌러 시작하기</div>
       <div class="small">키보드로 즐기는 게임이에요</div>
       <div class="net hidden" id="titleNet"></div>
+    </div>
+  </div>
+  <div id="crash" class="hidden">
+    <div class="box panel">
+      <div class="face">🥲</div>
+      <h2>앗, 문제가 생겼어요</h2>
+      <p>잠깐 문제가 생겨서 게임을 멈췄어요.<br>코인 · 가방 · 친구는 그대로 저장돼 있어요.<br>걱정 마세요!</p>
+      <div class="btns"><button type="button" class="main" id="crashReload">🔄 다시 시작하기</button></div>
+      <p class="small">계속 이러면 잠시 뒤에 다시 와 주세요 🌼</p>
     </div>
   </div>
   <script>
