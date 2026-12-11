@@ -3577,18 +3577,33 @@ function drawNightSky(g, W, H) {
 }
 const screenHooks = [];
 screenHooks.push((g) => {
-  if (state !== 'stars' && state !== 'wish') return;
+  const sky = state === 'stars' || state === 'wish', lb = $('labels').style; // 밤하늘 볼 땐 이름표 · 말풍선을 숨겨요
+  if (lb.visibility !== (sky ? 'hidden' : '')) lb.visibility = sky ? 'hidden' : '';
+  if (!sky) return;
   const W = cv.width, H = cv.height;
   drawNightSky(g, W, H);
   if (state === 'stars' && SG.c) {
-    const cxs = W / 2, cys = H * 0.42, R = Math.min(W, H) * 0.28;
+    // 위 안내(토스트)와 아래 안내창 사이에 별자리와 이름이 다 들어가게 크기를 맞춰요
+    const k = cv.width / cv.clientWidth, fs = 8 * SCALE, pr = $('prompt'), ts = $('toast');
+    const bottom = (pr.classList.contains('hidden') ? H : pr.getBoundingClientRect().top * k) - fs * 2.6;
+    const top = Math.max(H * 0.1, ts.classList.contains('show') ? ts.getBoundingClientRect().bottom * k + fs * 0.5 : 0);
+    const uy = SG.c.lines.flat().map((p) => p[1]), hi = Math.max(...uy), lo = Math.min(...uy);
+    const R = Math.max(20, Math.min(Math.min(W, H) * 0.28, W * 0.3, (bottom - top) / Math.max(0.5, hi - lo)));
+    const cxs = W / 2, cys = top + hi * R + Math.max(0, (bottom - top - (hi - lo) * R) / 2);
     const P = ([x, y]) => [cxs + x * R, cys - y * R];
     const a1 = clamp(SG.t / 0.8, 0, 1), a2 = clamp((SG.t - 0.8) / 1.5, 0, 0.9);
     g.strokeStyle = `rgba(255,241,168,${a2})`; g.lineWidth = Math.max(2, SCALE * 0.8);
     for (const pl of SG.c.lines) { const k = Math.max(2, Math.ceil(pl.length * clamp((SG.t - 0.8) / 1.5, 0, 1))); g.beginPath(); pl.slice(0, k).forEach((p, i) => { const [x, y] = P(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
     g.fillStyle = `rgba(255,255,255,${a1})`;
     for (const pl of SG.c.lines) for (const p of pl) { const [x, y] = P(p); g.fillRect(x - SCALE, y - SCALE, SCALE * 2.5, SCALE * 2.5); }
-    if (SG.announced) { g.fillStyle = '#fff1a8'; g.font = `${8 * SCALE}px Galmuri11, monospace`; g.textAlign = 'center'; g.fillText(`${SG.c.emoji} ${SG.c.name}`, cxs, H * 0.82); }
+    if (SG.announced) { // 별자리 이름: 그림 바로 아래
+      const y = cys - lo * R + fs * 1.5;
+      const text = `${SG.c.emoji} ${SG.c.name}`;
+      g.font = `${fs}px Galmuri11, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const w = g.measureText(text).width + fs * 1.4;
+      g.fillStyle = 'rgba(10,12,40,.55)'; g.fillRect(cxs - w / 2, y - fs * 0.85, w, fs * 1.7);
+      g.fillStyle = '#fff1a8'; g.fillText(text, cxs, y); g.textBaseline = 'alphabetic';
+    }
   }
   if (state === 'wish') for (const s of WISH.stars) { g.strokeStyle = `rgba(255,246,200,${clamp(s.life / s.max, 0, 1) * (s.caught ? 0.4 : 1)})`; g.lineWidth = Math.max(2, SCALE); g.beginPath(); g.moveTo(s.x * W, s.y * H); g.lineTo((s.x - s.vx * 0.12) * W, (s.y - s.vy * 0.12) * H); g.stroke(); }
 });
