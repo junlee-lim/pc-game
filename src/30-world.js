@@ -122,7 +122,7 @@ function render() {
   ctx.setTransform(SCALE, 0, 0, SCALE, -ox, -oy); // 여기서부터는 지도 좌표 그대로 그려요
   const gx = Math.max(0, Math.floor(camX) - 1), gy = Math.max(0, Math.floor(camY) - 1);
   const gw = Math.min(WW - gx, Math.ceil(VW) + 3), gh = Math.min(WH - gy, Math.ceil(VH) + 3);
-  if (gw > 0 && gh > 0) ctx.drawImage(SC.ground[Math.floor(elapsed * 1.6) % 2], gx, gy, gw, gh, gx, gy, gw, gh);
+  if (gw > 0 && gh > 0) ctx.drawImage(SC.ground[Math.abs(Math.floor(elapsed * 1.6)) % 2] || SC.ground[0], gx, gy, gw, gh, gx, gy, gw, gh);
   // 키 큰 물건 + 캐릭터를 발 위치 순서로
   const list = [];
   for (const o of SC.tall) if (o.under) ctx.drawImage(o.img, Math.round(o.x - o.ax), Math.round(o.y - o.ay)); // 바닥에 깔린 것 먼저

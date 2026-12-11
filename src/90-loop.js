@@ -4,10 +4,12 @@
 let last = performance.now();
 // 어느 단계에서 오류가 나면 어디서 났는지 적어서 오류 화면을 띄워요
 const run = (name, fn) => { try { fn(); } catch (e) { reportErr(name, e); } };
-function frame(now) {
+function frame() {
   if (crashed) return; // 오류 화면이 뜨면 게임을 멈춰요
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt;
+  // 브라우저마다 화면 시각을 다르게 줄 수 있어서(Edge 등) 늘 같은 시계로 재요. 시간이 거꾸로 가지 않게 0 ~ 0.05초로 묶어요
+  const now = performance.now();
+  const dt = clamp((now - last) / 1000, 0, 0.05) || 0; last = now; elapsed += dt;
   run('player', () => {
     if (state === 'title') { // 시작 화면에선 마을을 천천히 둘러봐요
       player.x = CX * T + Math.sin(elapsed * 0.15) * 160; player.y = CY * T + Math.cos(elapsed * 0.11) * 90;
