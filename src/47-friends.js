@@ -51,7 +51,7 @@ function friendLevelUp(n, lv) {
   sfx.fanfare(); addXP(10, '친구');
   let msg = `💗 ${n.name}와(과) 더 친해졌어요! ${hearts(n.name)}`;
   if (lv === 1) msg += ' · 이제 집에 놀러 갈 수 있어요 🏡';
-  else if (lv === 2) { S.favKnown[n.name] = true; S.coins += 5; msg += ` · ${n.name}는 ${bagName(info.fav)}을(를) 제일 좋아한대요 (+5🪙)`; }
+  else if (lv === 2) { S.favKnown[n.name] = true; S.coins += 5; msg += ` · ${n.name}는 ${bagName(info.fav)}을(를) 제일 좋아한대요 (+5🪙) · ${whereText(info.fav)}`; }
   else if (lv === 3) msg += ' · 이제 "같이 산책하자"로 함께 걸을 수 있어요!';
   else if (lv === 4) { S.coins += 10; msg += ` · ${n.name}가 고맙다며 🪙10개를 줬어요`; }
   else if (lv === 5) {
@@ -70,10 +70,11 @@ function talkTo(n) {
   n.talk = 999; sfx.ok();
   openMenu({
     title: `${isBirthday(n.name) ? '🎂 ' : ''}${n.name} <small style="font-weight:normal;color:#8a5a33">${info.intro}</small>`,
-    desc: () => `${hearts(n.name)}${S.favKnown[n.name] ? ` · 좋아하는 것: ${bagName(info.fav)}` : ''}${isBirthday(n.name) ? '<br>🎂 오늘은 생일이에요! 선물을 주면 두 배로 기뻐해요' : ''}`,
+    desc: () => `${hearts(n.name)}${S.favKnown[n.name] ? ` · 좋아하는 것: ${bagName(info.fav)}<br><small>🛍️ ${whereText(info.fav)}</small>` : ''}${isBirthday(n.name) ? '<br>🎂 오늘은 생일이에요! 선물을 주면 두 배로 기뻐해요' : ''}`,
     items: () => [
       { label: '💬 이야기하기', act: () => { setTimeout(() => chatWith(n), 0); return false; } },
       { label: '🎁 선물하기', right: gifts().length ? `${gifts().length}가지` : '가방이 비었어요', dim: !gifts().length, act: () => { if (!gifts().length) { toast('가방에 선물할 게 없어요. 먹자골목이나 텃밭에서 구해 보세요!'); return true; } setTimeout(() => openNpcGift(n, gifts), 0); return false; } },
+      { label: '🛍️ 좋아하는 건 어디서 구해?', act: () => { askWhere(n); return false; } },
       ...(lv >= 3 ? [follower === n ? { label: '👋 산책 그만하기', act: () => { setFollower(null); return false; } } : { label: '🚶 같이 산책하자', act: () => { setFollower(n); return false; } }] : []),
       ...(lv >= 1 && SC.outdoor ? [{ label: `🏡 ${n.name}네 집에 놀러 가기`, act: () => { setTimeout(() => visitFriendHouse(n.name), 0); return false; } }] : []),
       { label: '닫기', act: () => false },
@@ -92,7 +93,7 @@ function chatWith(n) {
 function openNpcGift(n, gifts) {
   openMenu({
     title: `🎁 ${n.name}에게 무엇을 줄까요?`,
-    desc: () => (S.favKnown[n.name] ? `${n.name}는 ${bagName(FRIEND_INFO[n.name].fav)}을(를) 제일 좋아해요` : '좋아하는 걸 주면 훨씬 기뻐해요. 무엇을 좋아할까요?'),
+    desc: () => (S.favKnown[n.name] ? `${n.name}는 ${bagName(FRIEND_INFO[n.name].fav)}을(를) 제일 좋아해요<br><small>🛍️ ${whereText(FRIEND_INFO[n.name].fav)}</small>` : `좋아하는 걸 주면 훨씬 기뻐해요. 무엇을 좋아할까요?<br><small>💡 힌트: ${whereText(FRIEND_INFO[n.name].fav, true)}에서 구할 수 있대요</small>`),
     items: () => [...gifts().map((k) => ({ label: bagName(k), right: `${S.bag[k]}개`, act: () => { giveGiftTo(n, k); return false; } })), { label: '그만두기', act: () => false }],
     onClose: () => { if (n.talk > 2) n.talk = 1.2; },
   });
@@ -151,12 +152,30 @@ function openFriendBook() {
   sfx.ok();
   openMenu({
     title: '📒 친구 수첩',
-    desc: () => '하트를 모으면: 1개 친구 집 놀러 가기 · 2개 좋아하는 것 알기 · 3개 같이 산책 · 5개 단짝!',
+    desc: () => '하트를 모으면: 1개 친구 집 놀러 가기 · 2개 좋아하는 것 알기 · 3개 같이 산책 · 5개 단짝!<br>이름을 고르면 좋아하는 것과 🛍️ 어디서 구하는지 볼 수 있어요',
     items: () => [
-      ...npcs.map((n) => ({ label: `${isBirthday(n.name) ? '🎂 ' : ''}${n.name} · ${FRIEND_INFO[n.name].intro}`, right: hearts(n.name),
-        act: () => { toast(`${n.name} — 생일 ${bdayText(n.name)}${S.favKnown[n.name] ? ` · 좋아하는 것 ${bagName(FRIEND_INFO[n.name].fav)}` : ' · 좋아하는 것: ???'}`, 3.6); return true; } })),
+      ...npcs.map((n) => ({ label: `${isBirthday(n.name) ? '🎂 ' : ''}${n.name} · ${FRIEND_INFO[n.name].intro}`, right: `${S.favKnown[n.name] ? BAG_INFO()[FRIEND_INFO[n.name].fav].emoji + ' ' : ''}${hearts(n.name)}`,
+        act: () => { setTimeout(() => openFriendPage(n), 0); return false; } })),
       { label: '닫기', act: () => false },
     ],
   });
+}
+// 친구 한 명 자세히: 생일 · 좋아하는 것 · 어디서 구하는지 · 싫어하는 것
+function openFriendPage(n) {
+  const info = FRIEND_INFO[n.name], known = S.favKnown[n.name];
+  openMenu({
+    title: `📒 ${n.name} <small style="font-weight:normal;color:#8a5a33">${info.intro}</small>`,
+    desc: () => `${hearts(n.name)} · 🎂 생일 ${bdayText(n.name)}${isBirthday(n.name) ? ' (오늘!)' : ''}<br>`
+      + (known ? `💖 좋아하는 것: <b>${bagName(info.fav)}</b><br>🛍️ ${whereText(info.fav)}<br>💦 싫어하는 것: ${bagName(info.dislike)}`
+        : `💖 좋아하는 것: ??? <small>(하트 2개가 되거나 맞는 선물을 주면 알 수 있어요)</small><br>💡 힌트: <b>${whereText(info.fav, true)}</b>에서 구할 수 있대요`),
+    items: () => [{ label: '◀ 수첩으로', act: () => { setTimeout(openFriendBook, 0); return false; } }, { label: '닫기', act: () => false }],
+  });
+}
+// "좋아하는 건 어디서 구해?" — 친해졌으면 알려 주고, 아니면 힌트만
+function askWhere(n) {
+  const info = FRIEND_INFO[n.name], known = S.favKnown[n.name];
+  if (known) { say(n, `${bagName(info.fav)}! ${whereText(info.fav)}에서 구할 수 있어 💕`, 4, n.name); toast(`🛍️ ${bagName(info.fav)} — ${whereText(info.fav)}`, 4.5); }
+  else { say(n, pick(['에헤헤… 아직 비밀이야!', '음~ 우리 조금 더 친해지면 알려 줄게!']), 3, n.name); toast(`💡 힌트: ${n.name}가 좋아하는 건 ${whereText(info.fav, true)}에서 구할 수 있대요`, 4.5); }
+  n.talk = 2;
 }
 keyHooks.push((code) => { if (code === 'KeyK') { openFriendBook(); return true; } return false; });
