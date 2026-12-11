@@ -3465,7 +3465,8 @@ keyHooks.unshift((code) => { if (code === 'KeyF' && SC.id === 'sky') { startSkyD
 let bounceT = 0;
 // 진짜로 위에 올라가서 통통 튀어요: (x, y) = 그 물건이 선 자리, top(t) = 윗면 높이, n = 튀는 횟수
 const PB = { on: false, t: 0, x: 0, y: 0, top: () => 0, n: 3, ox: 0, oy: 0 };
-const PB_HOP = 0.62;
+const PB_HOP = 0.8; // 한 번 튀는 시간 (높이 뛰니까 조금 길게)
+const PB_H = 48; // 튀는 높이: 걷다가 하는 점프(10)나 예전 통통(24)보다 2배쯤 높이
 function padBounce(x, y, top, n = 3) {
   if (riding) riding = false;
   Object.assign(PB, { on: true, t: 0, x, y: y + 1, top, n, ox: player.x, oy: player.y });
@@ -3474,7 +3475,7 @@ function padBounce(x, y, top, n = 3) {
 function padLift() {
   const t = PB.t, up = PB.n * PB_HOP;
   if (t < 0.25) return lerp(0, PB.top(), t / 0.25) + Math.sin((t / 0.25) * Math.PI) * 10; // 폴짝 올라타기
-  if (t < 0.25 + up) { const k = ((t - 0.25) % PB_HOP) / PB_HOP; return PB.top() + Math.sin(k * Math.PI) * 24; }
+  if (t < 0.25 + up) { const k = ((t - 0.25) % PB_HOP) / PB_HOP; return PB.top() + Math.sin(k * Math.PI) * PB_H; }
   const k = Math.min(1, (t - 0.25 - up) / 0.35); return lerp(PB.top(), 0, k) + Math.sin(k * Math.PI) * 12; // 내려오기
 }
 function updatePadBounce(dt) {
