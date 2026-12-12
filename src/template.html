@@ -44,16 +44,14 @@
     #clock .hpbar.zero { animation: hpblink 1s steps(2) infinite; }
     @keyframes hpblink { 50% { border-color: #e0435a; } }
     #clock .xppop { display: block; font-size: 12px; color: var(--green); min-height: 0; }
-    #bar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 13px; }
-    #bar .bartog { width: 34px; height: 56px; padding: 0; border: 3px solid #a0612e; background: var(--paper-2); font: 18px 'Galmuri11', monospace; color: var(--wood-dark); cursor: pointer; display: grid; place-items: center; line-height: 1; }
-    #bar .bartog b { font-size: 11px; }
-    #bar .bartog:hover { background: #ffe9a8; }
-    #bar.folded { padding: 6px; }
-    #bar.folded .bartog { width: 52px; height: 44px; display: flex; gap: 4px; justify-content: center; align-items: center; }
-    .slot { width: 50px; height: 50px; background: var(--paper-2); border: 3px solid #a0612e; display: grid; place-items: center; font-size: 24px; position: relative; }
-    .slot.sel { outline: 4px solid var(--pink); outline-offset: -2px; background: #ffe9a8; }
-    .slot small { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-weight: bold; }
-    .slot i { position: absolute; left: 3px; top: 1px; font-size: 10px; font-style: normal; color: var(--ink-soft); }
+    /* 🎒 가방 버튼 (왼쪽 위 H 안내 밑) */
+    #bar { position: fixed; left: 16px; top: 66px; z-index: 6; }
+    #bar .bagbtn { position: relative; width: 48px; height: 48px; padding: 0; border-radius: 12px; border: 4px solid var(--wood-dark); background: var(--paper); box-shadow: inset 0 0 0 3px var(--wood-light), 0 4px 0 rgba(40, 20, 8, 0.45); font-size: 24px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+    #bar .bagbtn:hover { background: #ffe9a8; }
+    #bar .bagbtn small { position: absolute; right: -8px; bottom: -6px; min-width: 18px; padding: 1px 4px; font: bold 11px 'Galmuri11', monospace; color: #fff; background: var(--pink); border: 2px solid #7a1f30; border-radius: 9px; }
+    /* 🗺️ 미니맵 접기 · 펼치기 버튼 */
+    #mmTog { position: fixed; z-index: 6; width: 26px; height: 26px; padding: 0; border: 3px solid var(--wood-dark); background: var(--paper); color: var(--wood-dark); font: bold 16px 'Galmuri11', monospace; line-height: 1; cursor: pointer; }
+    #mmTog:hover { background: #ffe9a8; }
     #place { left: 50%; top: 18px; transform: translateX(-50%); padding: 10px 26px; font-size: 18px; font-weight: bold; transition: opacity .6s; }
     #prompt { left: 50%; bottom: 100px; transform: translateX(-50%); padding: 10px 20px; font-size: 15px; white-space: nowrap; }
     #toast { left: 50%; top: 80px; transform: translateX(-50%); padding: 12px 22px; font-size: 15px; white-space: nowrap; opacity: 0; transition: opacity .3s; pointer-events: none; }
@@ -169,7 +167,6 @@
     body.touch.photo-mode #touchPad { visibility: visible !important; }
     body.touch.photo-mode #touchPad .trow { display: none; }
     body.touch.photo-mode #touchPad, body.touch.photo-mode #joy, body.touch.photo-mode #tbtns { visibility: visible !important; }
-    body.touch #bar, body.touch #menu, body.touch #talk, body.touch #prompt { touch-action: manipulation; }
     #coopHud { left: 50%; top: 64px; transform: translateX(-50%); padding: 8px 18px; font-size: 15px; white-space: nowrap; z-index: 5; }
     #coopHud b { color: var(--pink); }
     body.touch #coopHud { top: 52px; font-size: 12px; padding: 6px 12px; }
@@ -181,7 +178,7 @@
     #guide .g-title b { color: var(--pink); }
     #guide .g-step small { display: block; margin-left: 22px; font-size: 11px; color: var(--ink-soft); }
     #guide .g-step.ok { color: var(--ink-soft); text-decoration: line-through; }
-    body.touch #guide { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 56px; font-size: 11px; padding: 8px 12px; min-width: 0; max-width: min(260px, 54vw); line-height: 1.5; }
+    body.touch #guide { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 120px; font-size: 11px; padding: 8px 12px; min-width: 0; max-width: min(260px, 54vw); line-height: 1.5; }
     body.touch #guide small { font-size: 10px; }
     #tclose { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; height: 48px; padding: 0 26px; border-radius: 12px; font-size: 17px; }
     #tclose.hidden { display: none; }
@@ -193,12 +190,6 @@
     body.touch #clock .xpbar, body.touch #clock .hpbar { flex: 1; width: auto; min-width: 34px; height: 7px; margin: 0 4px 0 0; }
     body.touch #clock .xppop { position: absolute; right: 6px; top: 100%; margin-top: 4px; }
     body.touch #minimap { display: none !important; }
-    body.touch #bar { bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px; gap: 3px; }
-    body.touch #bar .bartog { width: 28px; height: 40px; font-size: 15px; }
-    body.touch #bar.folded .bartog { width: 46px; height: 36px; }
-    body.touch .slot { width: min(36px, calc((100vw - 92px) / 8)); height: auto; aspect-ratio: 1; font-size: 17px; border-width: 2px; }
-    body.touch .slot i { font-size: 8px; }
-    body.touch .slot small { font-size: 9px; }
     body.touch #prompt { bottom: 78px; font-size: 13px; padding: 8px 14px; max-width: 60vw; white-space: normal; text-align: center; cursor: pointer; }
     body.touch #talk { bottom: 78px; width: min(560px, 64vw); font-size: 14px; padding: 14px 18px; }
     body.touch #place { font-size: 13px; padding: 6px 14px; top: 8px; }
@@ -211,9 +202,9 @@
     body.touch #mini canvas { width: auto; max-width: 64vw; max-height: 62vh; }
     body.touch #miniInfo { font-size: 11px; margin-top: 4px; }
     body.touch #onlineBadge { right: auto; left: calc(58px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); bottom: auto; font-size: 12px; padding: 5px 10px; }
-    body.touch #chatLog { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 60px; bottom: auto; width: min(300px, 46vw); font-size: 12px; padding: 8px 10px; }
+    body.touch #chatLog { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 120px; bottom: auto; width: min(300px, 46vw); font-size: 12px; padding: 8px 10px; }
     body.touch #chatLog .cl-msgs { max-height: 84px; }
-    body.touch #chatLog.open { top: 60px; bottom: auto; }
+    body.touch #chatLog.open { top: 120px; bottom: auto; }
     body.touch #chatLog.open .cl-msgs { max-height: 28vh; }
     body.touch #chatInput { top: 12px; bottom: auto; width: min(520px, 70vw); }
     body.touch #whisperTag { top: 62px; bottom: auto; }
@@ -221,17 +212,16 @@
     body.touch #reel { bottom: 90px; }
     body.touch #photoHint { display: none; }
     body.touch #title .box { max-width: 92vw; }
-    /* 세로 화면: 가방 · 안내를 조작 버튼 위로 올려요 */
+    /* 세로 화면: 안내를 조작 버튼 위로 올려요 */
     @media (orientation: portrait) {
-      body.touch #bar { bottom: calc(158px + env(safe-area-inset-bottom)); }
       body.touch #place { left: auto; right: calc(8px + env(safe-area-inset-right)); transform: none; top: calc(108px + env(safe-area-inset-top)); font-size: 12px; padding: 5px 12px; }
       body.touch #prompt, body.touch #talk { bottom: calc(218px + env(safe-area-inset-bottom)); }
       body.touch #talk { width: 92vw; }
       body.touch #prompt { max-width: 90vw; }
       body.touch #mini canvas { max-width: 90vw; max-height: 46vh; }
       body.touch #mini { top: 40%; }
-      body.touch #chatLog { width: min(300px, 70vw); top: 110px; }
-      body.touch #chatLog.open { top: 110px; }
+      body.touch #chatLog { width: min(300px, 70vw); top: 170px; }
+      body.touch #chatLog.open { top: 170px; }
       body.touch #chatInput { width: 92vw; }
     }
     @media (orientation: landscape) and (max-height: 500px) {
@@ -240,10 +230,8 @@
       .tb.main { width: 64px; height: 64px; font-size: 24px; }
       .tb.mid { width: 50px; height: 50px; font-size: 19px; }
       #tbtns .tb.small { width: 38px; height: 38px; font-size: 16px; border-width: 3px; }
-      body.touch #bar { padding: 5px; }
-      body.touch .slot { width: 32px; }
       body.touch #prompt, body.touch #talk { bottom: 62px; }
-      body.touch #guide { top: 50px; font-size: 10px; padding: 6px 10px; }
+      body.touch #guide { top: 112px; font-size: 10px; padding: 6px 10px; }
       body.touch #guide small { display: none !important; }
     }
     #chatLog .fr[data-pid]:hover { background: #efe4ff; }
@@ -282,7 +270,7 @@
   <div id="help" class="panel hidden"></div>
   <div id="clock" class="panel hidden"></div>
   <div id="place" class="panel hidden"></div>
-  <div id="bar" class="panel hidden"></div>
+  <div id="bar" class="hidden"></div>
   <div id="prompt" class="panel hidden"></div>
   <div id="toast" class="panel"></div>
   <div id="talk" class="panel hidden"><span class="who" id="talkWho"></span><span class="hearts" id="talkHearts"></span><div id="talkLine"></div><span class="next">▼ E</span></div>

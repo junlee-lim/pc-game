@@ -125,7 +125,7 @@ function openShop() {
   sfx.ok();
   openMenu({
     title: '🛍️ 포근 잡화점',
-    desc: () => `산 소품은 🎒 가방에 들어가요. 가방 칸을 골라 <kbd>F</kbd> 로 쓰거나, <kbd>Esc</kbd> 메뉴의 👗 옷장에서 갈아입어요.<br>내 코인 🪙 ${S.coins}`,
+    desc: () => `산 소품은 🎒 가방에 들어가요. 🎒 가방(<kbd>I</kbd>)을 열어 쓰거나, <kbd>Esc</kbd> 메뉴의 👗 옷장에서 갈아입어요.<br>내 코인 🪙 ${S.coins}`,
     items: () => [
       ...SHOP_ITEMS.filter((it) => it.price > 0).map((it) => {
         const own = S.owned.includes(it.id), on = S.equipped[it.slot] === it.id;
@@ -136,7 +136,7 @@ function openShop() {
               if (S.coins < it.price) { sfx.no(); toast(`코인이 ${it.price - S.coins}개 더 필요해요 🪙`); return true; }
               S.coins -= it.price; sfx.coin(); addXP(3, '쇼핑'); gainWear(it.id, '🛍️ '); return true;
             }
-            toast(on ? `${it.emoji} 지금 쓰고 있어요` : `${it.emoji} 가방에 있어요. 가방 칸을 골라 F 로 써 보세요`); return true;
+            toast(on ? `${it.emoji} 지금 쓰고 있어요` : `${it.emoji} 가방에 있어요. 🎒 가방을 열어 골라 쓰세요`); return true;
           },
         };
       }),

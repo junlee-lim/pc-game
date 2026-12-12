@@ -44,16 +44,14 @@
     #clock .hpbar.zero { animation: hpblink 1s steps(2) infinite; }
     @keyframes hpblink { 50% { border-color: #e0435a; } }
     #clock .xppop { display: block; font-size: 12px; color: var(--green); min-height: 0; }
-    #bar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 13px; }
-    #bar .bartog { width: 34px; height: 56px; padding: 0; border: 3px solid #a0612e; background: var(--paper-2); font: 18px 'Galmuri11', monospace; color: var(--wood-dark); cursor: pointer; display: grid; place-items: center; line-height: 1; }
-    #bar .bartog b { font-size: 11px; }
-    #bar .bartog:hover { background: #ffe9a8; }
-    #bar.folded { padding: 6px; }
-    #bar.folded .bartog { width: 52px; height: 44px; display: flex; gap: 4px; justify-content: center; align-items: center; }
-    .slot { width: 50px; height: 50px; background: var(--paper-2); border: 3px solid #a0612e; display: grid; place-items: center; font-size: 24px; position: relative; }
-    .slot.sel { outline: 4px solid var(--pink); outline-offset: -2px; background: #ffe9a8; }
-    .slot small { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-weight: bold; }
-    .slot i { position: absolute; left: 3px; top: 1px; font-size: 10px; font-style: normal; color: var(--ink-soft); }
+    /* 🎒 가방 버튼 (왼쪽 위 H 안내 밑) */
+    #bar { position: fixed; left: 16px; top: 66px; z-index: 6; }
+    #bar .bagbtn { position: relative; width: 48px; height: 48px; padding: 0; border-radius: 12px; border: 4px solid var(--wood-dark); background: var(--paper); box-shadow: inset 0 0 0 3px var(--wood-light), 0 4px 0 rgba(40, 20, 8, 0.45); font-size: 24px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+    #bar .bagbtn:hover { background: #ffe9a8; }
+    #bar .bagbtn small { position: absolute; right: -8px; bottom: -6px; min-width: 18px; padding: 1px 4px; font: bold 11px 'Galmuri11', monospace; color: #fff; background: var(--pink); border: 2px solid #7a1f30; border-radius: 9px; }
+    /* 🗺️ 미니맵 접기 · 펼치기 버튼 */
+    #mmTog { position: fixed; z-index: 6; width: 26px; height: 26px; padding: 0; border: 3px solid var(--wood-dark); background: var(--paper); color: var(--wood-dark); font: bold 16px 'Galmuri11', monospace; line-height: 1; cursor: pointer; }
+    #mmTog:hover { background: #ffe9a8; }
     #place { left: 50%; top: 18px; transform: translateX(-50%); padding: 10px 26px; font-size: 18px; font-weight: bold; transition: opacity .6s; }
     #prompt { left: 50%; bottom: 100px; transform: translateX(-50%); padding: 10px 20px; font-size: 15px; white-space: nowrap; }
     #toast { left: 50%; top: 80px; transform: translateX(-50%); padding: 12px 22px; font-size: 15px; white-space: nowrap; opacity: 0; transition: opacity .3s; pointer-events: none; }
@@ -169,7 +167,6 @@
     body.touch.photo-mode #touchPad { visibility: visible !important; }
     body.touch.photo-mode #touchPad .trow { display: none; }
     body.touch.photo-mode #touchPad, body.touch.photo-mode #joy, body.touch.photo-mode #tbtns { visibility: visible !important; }
-    body.touch #bar, body.touch #menu, body.touch #talk, body.touch #prompt { touch-action: manipulation; }
     #coopHud { left: 50%; top: 64px; transform: translateX(-50%); padding: 8px 18px; font-size: 15px; white-space: nowrap; z-index: 5; }
     #coopHud b { color: var(--pink); }
     body.touch #coopHud { top: 52px; font-size: 12px; padding: 6px 12px; }
@@ -181,7 +178,7 @@
     #guide .g-title b { color: var(--pink); }
     #guide .g-step small { display: block; margin-left: 22px; font-size: 11px; color: var(--ink-soft); }
     #guide .g-step.ok { color: var(--ink-soft); text-decoration: line-through; }
-    body.touch #guide { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 56px; font-size: 11px; padding: 8px 12px; min-width: 0; max-width: min(260px, 54vw); line-height: 1.5; }
+    body.touch #guide { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 120px; font-size: 11px; padding: 8px 12px; min-width: 0; max-width: min(260px, 54vw); line-height: 1.5; }
     body.touch #guide small { font-size: 10px; }
     #tclose { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; height: 48px; padding: 0 26px; border-radius: 12px; font-size: 17px; }
     #tclose.hidden { display: none; }
@@ -193,12 +190,6 @@
     body.touch #clock .xpbar, body.touch #clock .hpbar { flex: 1; width: auto; min-width: 34px; height: 7px; margin: 0 4px 0 0; }
     body.touch #clock .xppop { position: absolute; right: 6px; top: 100%; margin-top: 4px; }
     body.touch #minimap { display: none !important; }
-    body.touch #bar { bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px; gap: 3px; }
-    body.touch #bar .bartog { width: 28px; height: 40px; font-size: 15px; }
-    body.touch #bar.folded .bartog { width: 46px; height: 36px; }
-    body.touch .slot { width: min(36px, calc((100vw - 92px) / 8)); height: auto; aspect-ratio: 1; font-size: 17px; border-width: 2px; }
-    body.touch .slot i { font-size: 8px; }
-    body.touch .slot small { font-size: 9px; }
     body.touch #prompt { bottom: 78px; font-size: 13px; padding: 8px 14px; max-width: 60vw; white-space: normal; text-align: center; cursor: pointer; }
     body.touch #talk { bottom: 78px; width: min(560px, 64vw); font-size: 14px; padding: 14px 18px; }
     body.touch #place { font-size: 13px; padding: 6px 14px; top: 8px; }
@@ -211,9 +202,9 @@
     body.touch #mini canvas { width: auto; max-width: 64vw; max-height: 62vh; }
     body.touch #miniInfo { font-size: 11px; margin-top: 4px; }
     body.touch #onlineBadge { right: auto; left: calc(58px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); bottom: auto; font-size: 12px; padding: 5px 10px; }
-    body.touch #chatLog { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 60px; bottom: auto; width: min(300px, 46vw); font-size: 12px; padding: 8px 10px; }
+    body.touch #chatLog { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 120px; bottom: auto; width: min(300px, 46vw); font-size: 12px; padding: 8px 10px; }
     body.touch #chatLog .cl-msgs { max-height: 84px; }
-    body.touch #chatLog.open { top: 60px; bottom: auto; }
+    body.touch #chatLog.open { top: 120px; bottom: auto; }
     body.touch #chatLog.open .cl-msgs { max-height: 28vh; }
     body.touch #chatInput { top: 12px; bottom: auto; width: min(520px, 70vw); }
     body.touch #whisperTag { top: 62px; bottom: auto; }
@@ -221,17 +212,16 @@
     body.touch #reel { bottom: 90px; }
     body.touch #photoHint { display: none; }
     body.touch #title .box { max-width: 92vw; }
-    /* 세로 화면: 가방 · 안내를 조작 버튼 위로 올려요 */
+    /* 세로 화면: 안내를 조작 버튼 위로 올려요 */
     @media (orientation: portrait) {
-      body.touch #bar { bottom: calc(158px + env(safe-area-inset-bottom)); }
       body.touch #place { left: auto; right: calc(8px + env(safe-area-inset-right)); transform: none; top: calc(108px + env(safe-area-inset-top)); font-size: 12px; padding: 5px 12px; }
       body.touch #prompt, body.touch #talk { bottom: calc(218px + env(safe-area-inset-bottom)); }
       body.touch #talk { width: 92vw; }
       body.touch #prompt { max-width: 90vw; }
       body.touch #mini canvas { max-width: 90vw; max-height: 46vh; }
       body.touch #mini { top: 40%; }
-      body.touch #chatLog { width: min(300px, 70vw); top: 110px; }
-      body.touch #chatLog.open { top: 110px; }
+      body.touch #chatLog { width: min(300px, 70vw); top: 170px; }
+      body.touch #chatLog.open { top: 170px; }
       body.touch #chatInput { width: 92vw; }
     }
     @media (orientation: landscape) and (max-height: 500px) {
@@ -240,10 +230,8 @@
       .tb.main { width: 64px; height: 64px; font-size: 24px; }
       .tb.mid { width: 50px; height: 50px; font-size: 19px; }
       #tbtns .tb.small { width: 38px; height: 38px; font-size: 16px; border-width: 3px; }
-      body.touch #bar { padding: 5px; }
-      body.touch .slot { width: 32px; }
       body.touch #prompt, body.touch #talk { bottom: 62px; }
-      body.touch #guide { top: 50px; font-size: 10px; padding: 6px 10px; }
+      body.touch #guide { top: 112px; font-size: 10px; padding: 6px 10px; }
       body.touch #guide small { display: none !important; }
     }
     #chatLog .fr[data-pid]:hover { background: #efe4ff; }
@@ -282,7 +270,7 @@
   <div id="help" class="panel hidden"></div>
   <div id="clock" class="panel hidden"></div>
   <div id="place" class="panel hidden"></div>
-  <div id="bar" class="panel hidden"></div>
+  <div id="bar" class="hidden"></div>
   <div id="prompt" class="panel hidden"></div>
   <div id="toast" class="panel"></div>
   <div id="talk" class="panel hidden"><span class="who" id="talkWho"></span><span class="hearts" id="talkHearts"></span><div id="talkLine"></div><span class="next">▼ E</span></div>
@@ -1477,6 +1465,7 @@ function updateHUD() {
   const se = SEASONS[S.season] || SEASONS[1];
   const now = performance.now(), pop = [xpPop && now < xpPop.until ? xpPop.text : '', HP.pop && now < HP.pop.until ? HP.pop.text : ''].filter(Boolean).join(' · ');
   const hp = Math.ceil(S.hp), key = `${S.season}|${S.seasonDay}|${clockText()}|${S.coins}|${S.level}|${S.xp}|${hp}|${pop}`;
+  placeBag();
   if (key !== hudKey) {
     hudKey = key;
     const xpW = Math.min(100, (S.xp / xpNeed(S.level)) * 100), sky = nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️', hpCls = hp <= 0 ? 'zero' : hp <= 30 ? 'low' : '';
@@ -1491,50 +1480,60 @@ function updateHUD() {
   else pr.classList.add('hidden');
 }
 
-/* ---------- 가방 막대 (1~8 로 고르기 · 🎒 로 접고 펼치기) ---------- */
-let barSel = 0, barKey = '', barOpen = save.get('barOpen', true);
+/* ---------- 🎒 가방 (왼쪽 위 H 안내 밑 · 누르면 가방 창이 열려요) ---------- */
+let barKey = '';
 // 가방: 음식 · 재료 다음에, 갖고 있지만 지금 안 쓰고 있는 소품(👒 🎀 …)이 들어 있어요
 const wornNow = () => Object.values(S.equipped || {});
 function barItems() {
   const info = BAG_INFO();
   const food = Object.entries(S.bag).filter(([k, n]) => n > 0 && info[k]).map(([k, n]) => ({ k, n, ...info[k] }));
   const wear = S.owned.filter((id) => !wornNow().includes(id)).map((id) => SHOP_ITEMS.find((i) => i.id === id)).filter(Boolean).map((it) => ({ k: 'w:' + it.id, n: 0, wear: it, name: it.name, emoji: it.emoji }));
-  return [...food, ...wear].slice(0, 8);
+  return [...food, ...wear];
 }
 // 소품을 얻으면 바로 쓰지 않고 가방에 넣어요
 function gainWear(id, msg) {
   const it = SHOP_ITEMS.find((i) => i.id === id);
   if (!it || S.owned.includes(id)) return false;
-  S.owned.push(id); persist();
-  if (!barOpen) barOpen = true, save.set('barOpen', true);
-  renderBar();
-  if (barItems().some((b) => b.k === 'w:' + id)) toast(`${msg || ''}${it.emoji} ${it.name}을(를) 가방에 넣었어요! 🎒 가방 칸을 골라 F 로 써 보세요`, 3.6);
-  else toast(`${msg || ''}🎒 가방 칸이 꽉 차서 ${it.emoji} ${it.name}은(는) 👗 옷장에 넣었어요 (Esc → 👗 옷장에서 쓸 수 있어요)`, 4.5);
+  S.owned.push(id); persist(); renderBar();
+  toast(`${msg || ''}${it.emoji} ${it.name}을(를) 가방에 넣었어요! 🎒 가방을 열어 골라 쓰세요`, 3.6);
   return true;
 }
 function renderBar() {
-  const items = barItems();
-  const key = JSON.stringify(items) + barSel + barOpen;
+  const n = barItems().reduce((a, it) => a + (it.wear ? 1 : it.n), 0);
+  const key = String(n);
   if (key === barKey) return; barKey = key;
-  const tog = `<button type="button" class="bartog" title="가방 ${barOpen ? '접기' : '펼치기'} (I)">🎒<b>${barOpen ? '◀' : '▶'}</b></button>`;
-  $('bar').classList.toggle('folded', !barOpen);
-  $('bar').innerHTML = tog + (barOpen ? Array.from({ length: 8 }, (_, i) => { const it = items[i]; return `<div class="slot${i === barSel ? ' sel' : ''}" data-i="${i}" title="${it ? escHtml(it.name) : ''}"><i>${i + 1}</i>${it ? `${it.emoji}<small>${it.wear ? '' : it.n}</small>` : ''}</div>`; }).join('') : '');
+  $('bar').innerHTML = `<button type="button" class="bagbtn" title="가방 열기 (I)">🎒${n ? `<small>${n > 99 ? '99+' : n}</small>` : ''}</button>`;
 }
-function setBarOpen(open) { barOpen = open; save.set('barOpen', open); sfx.select(); renderBar(); }
-$('bar').addEventListener('click', (e) => { if (e.target.closest('.bartog')) setBarOpen(!barOpen); });
+// 가방은 H 안내(접혀 있으면 H 동그라미) 바로 밑에 붙어 있어요
+function placeBag() {
+  const h = $('help'), r = (h.classList.contains('hidden') ? helpDot : h).getBoundingClientRect();
+  if (!r.height) return;
+  const top = Math.round(r.bottom + 10) + 'px', left = Math.round(r.left) + 'px';
+  const st = $('bar').style; if (st.top !== top) st.top = top; if (st.left !== left) st.left = left;
+}
+// 가방 창: 먹을 것을 고르면 먹고, 소품을 고르면 써요
+function useBagItem(it) {
+  if (it.wear) { S.equipped[it.wear.slot] = it.wear.id; persist(); sfx.select(); say(player, `${it.emoji} 어때? 잘 어울리지?`, 2.4); renderBar(); return; } // 소품 쓰기 (쓰던 건 가방으로)
+  if (!(S.bag[it.k] > 0)) return;
+  bagAdd(it.k, -1); eatHP(it.k); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
+  if (FOODS[it.k]) daily('eat');
+}
+function openBag() {
+  if (state !== 'play') return;
+  sfx.select();
+  openMenu({
+    title: '🎒 내 가방',
+    desc: () => (barItems().length ? '먹을 것을 고르면 먹고, 소품을 고르면 머리 · 얼굴 · 손에 써요.' : '가방이 텅 비어 있어요. 먹자골목에서 음식을 사 보세요!'),
+    items: () => [
+      ...barItems().map((it) => ({ label: `${it.emoji} ${escHtml(it.name)}`, right: it.wear ? '소품 · 쓰기' : `${it.n}개 · 먹기`, act: () => { useBagItem(it); return true; } })),
+      { label: '닫기', act: () => false },
+    ],
+  });
+}
+$('bar').addEventListener('click', (e) => { if (e.target.closest('.bagbtn')) openBag(); });
 keyHooks.push((code) => {
   if (state !== 'play') return false;
-  const m = code.match(/^Digit([1-8])$/);
-  if (m) { barSel = +m[1] - 1; if (!barOpen) barOpen = true, save.set('barOpen', true); sfx.select(); renderBar(); return true; }
-  if (code === 'KeyI') { setBarOpen(!barOpen); return true; }
-  if (code === 'KeyF') { // 고른 음식 먹기
-    const it = barItems()[barSel];
-    if (!it) { toast('가방 칸이 비어 있어요'); return true; }
-    if (it.wear) { S.equipped[it.wear.slot] = it.wear.id; persist(); sfx.select(); say(player, `${it.emoji} 어때? 잘 어울리지?`, 2.4); renderBar(); return true; } // 소품 쓰기 (쓰던 건 가방으로)
-    bagAdd(it.k, -1); eatHP(it.k); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
-    if (FOODS[it.k]) daily('eat');
-    return true;
-  }
+  if (code === 'KeyI' || code === 'KeyF') { openBag(); return true; } // 집 · 하늘섬에서 F 는 꾸미기예요 (먼저 처리돼요)
   return false;
 });
 
@@ -1694,7 +1693,7 @@ function openSettings() {
 }
 
 /* ---------- 도움말 ---------- */
-$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>Space</kbd> 점프 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>1</kbd>~<kbd>8</kbd> 가방 칸 고르기 · <kbd>F</kbd> 먹기 · 쓰기 · <kbd>I</kbd> 가방 접기 · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩(🌐 온라인 친구와 노는 법) · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
+$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>Space</kbd> 점프 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>I</kbd> 또는 <kbd>F</kbd> 🎒 가방 열기(먹기 · 쓰기) · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩(🌐 온라인 친구와 노는 법) · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
 // 안내를 접으면 그 자리에 작은 동그라미 H 가 남아요 (누르거나 H 키로 다시 펼쳐요)
 const helpDot = document.createElement('button');
 helpDot.id = 'helpDot'; helpDot.className = 'hidden'; helpDot.type = 'button'; helpDot.title = '조작 안내 펼치기 (H)'; helpDot.textContent = 'H';
@@ -1759,7 +1758,7 @@ function startGame() {
 
 // ---------- 41-hp.js ----------
 /* =========================================================
-   💪 체력 — 걷고 달리면 조금씩 줄고, 음식을 먹거나 집 침대에서 자면 차요
+   💪 체력 — 걷고 달리면(자전거 포함) 조금씩 줄고, 음식을 먹거나 집 침대에서 자면 차요
    체력이 다 떨어지면 달릴 수 없고 천천히 걸어요.
    바닥난 채로 계속 돌아다니면 😵 쓰러져요 → 집에서 깨어나요 (병원비 코인 · 시간이 흘러요)
    ========================================================= */
@@ -1770,7 +1769,7 @@ S.hp = clamp(+S.hp || 0, 0, 100);
 const hpTired = () => S.hp <= 0;
 function updateHP(dt) {
   if (state !== 'play' || SC.id === 'house') return; // 집 안에서는 줄지 않아요
-  const rate = !player.moving ? 0.025 : riding ? 0.07 : player.running && !hpTired() ? 0.3 : 0.12;
+  const rate = !player.moving ? 0.025 : (riding || player.running) && !hpTired() ? 0.3 : 0.12; // 자전거도 달리기만큼 체력이 빨리 줄어요
   S.hp = Math.max(0, S.hp - rate * dt);
   if ((HP.saveT += dt) > 8) { HP.saveT = 0; save.set('hp', Math.round(S.hp * 10) / 10); }
   if (S.hp <= 30 && HP.warned < 1) { HP.warned = 1; toast('💪 체력이 줄었어요. 🍙 음식을 먹거나 집 🛏️ 침대에서 자면 다시 차요', 4); }
@@ -1947,7 +1946,7 @@ function openShop() {
   sfx.ok();
   openMenu({
     title: '🛍️ 포근 잡화점',
-    desc: () => `산 소품은 🎒 가방에 들어가요. 가방 칸을 골라 <kbd>F</kbd> 로 쓰거나, <kbd>Esc</kbd> 메뉴의 👗 옷장에서 갈아입어요.<br>내 코인 🪙 ${S.coins}`,
+    desc: () => `산 소품은 🎒 가방에 들어가요. 🎒 가방(<kbd>I</kbd>)을 열어 쓰거나, <kbd>Esc</kbd> 메뉴의 👗 옷장에서 갈아입어요.<br>내 코인 🪙 ${S.coins}`,
     items: () => [
       ...SHOP_ITEMS.filter((it) => it.price > 0).map((it) => {
         const own = S.owned.includes(it.id), on = S.equipped[it.slot] === it.id;
@@ -1958,7 +1957,7 @@ function openShop() {
               if (S.coins < it.price) { sfx.no(); toast(`코인이 ${it.price - S.coins}개 더 필요해요 🪙`); return true; }
               S.coins -= it.price; sfx.coin(); addXP(3, '쇼핑'); gainWear(it.id, '🛍️ '); return true;
             }
-            toast(on ? `${it.emoji} 지금 쓰고 있어요` : `${it.emoji} 가방에 있어요. 가방 칸을 골라 F 로 써 보세요`); return true;
+            toast(on ? `${it.emoji} 지금 쓰고 있어요` : `${it.emoji} 가방에 있어요. 🎒 가방을 열어 골라 쓰세요`); return true;
           },
         };
       }),
@@ -3380,11 +3379,26 @@ function paintMap(g, k, big) {
   if (Math.floor(elapsed * 3) % 2 || big) dot(mx, my, k * 1.1, '#ff3b5c', '#ffffff', big ? '나' : '');
 }
 let mmT = 0;
+// 지도 오른쪽 위 − 버튼으로 지도를 접고, + 버튼으로 다시 펼쳐요
+let mmShow = save.get('mmShow', true);
+const mmTog = document.createElement('button');
+mmTog.id = 'mmTog'; mmTog.type = 'button'; mmTog.className = 'hidden';
+document.body.appendChild(mmTog);
+mmTog.addEventListener('click', (e) => { e.stopPropagation(); mmShow = !mmShow; save.set('mmShow', mmShow); sfx.select(); mmTog.blur(); });
 function updateMinimap(dt) {
-  mmCanvas.classList.toggle('hidden', state === 'title');
+  const touch = document.body.classList.contains('touch');
+  mmCanvas.classList.toggle('hidden', state === 'title' || !mmShow);
+  mmTog.classList.toggle('hidden', state === 'title' || touch);
   const cb = $('clock').getBoundingClientRect();
-  if (document.body.classList.contains('touch') && innerWidth > innerHeight) { mmCanvas.style.top = '8px'; mmCanvas.style.right = Math.round(innerWidth - cb.left + 8) + 'px'; } // 휴대폰 가로: 시계 왼쪽에
-  else { mmCanvas.style.top = Math.round(cb.bottom + (document.body.classList.contains('touch') ? 8 : 12)) + 'px'; mmCanvas.style.right = ''; }
+  if (touch && innerWidth > innerHeight) { mmCanvas.style.top = '8px'; mmCanvas.style.right = Math.round(innerWidth - cb.left + 8) + 'px'; } // 휴대폰 가로: 시계 왼쪽에
+  else { mmCanvas.style.top = Math.round(cb.bottom + (touch ? 8 : 12)) + 'px'; mmCanvas.style.right = ''; }
+  // 버튼은 지도 오른쪽 위 모서리에 (지도를 접어도 같은 자리에 + 로 남아요)
+  const t = mmTog.textContent, want = mmShow ? '−' : '+';
+  if (t !== want) { mmTog.textContent = want; mmTog.title = mmShow ? '지도 접기' : '지도 펼치기'; }
+  mmTog.style.top = Math.round(cb.bottom + 12 + 4) + 'px'; mmTog.style.right = '20px';
+  // 지도를 접으면 그 밑의 할 일 목록이 빈자리로 올라와요
+  const gd = $('guide');
+  if (gd && !touch) { const top = Math.round(mmShow ? mmCanvas.getBoundingClientRect().bottom + 16 : cb.bottom + 50) + 'px'; if (gd.style.top !== top) gd.style.top = top; }
   if ((mmT -= dt) > 0) return; mmT = 0.15;
   paintMap(mmg, MM.px, false);
   if (state === 'bigmap') paintMap(bmg, BM.px, true);
@@ -3686,7 +3700,7 @@ const curIslId = () => (SC.outdoor ? SC.islId : 'px:main');
 function openFerry(fromId) {
   sfx.ok();
   const dests = [['main', '🌼', '포근섬', '집이 있는 섬'], ...['palm', 'mush', 'star', 'berry', 'sea'].map((id) => [id, ISL_DEFS[id].emoji, ISL_DEFS[id].name, ISL_DEFS[id].desc])].filter((d) => d[0] !== fromId);
-  openMenu({ title: '🚤 통통배 선착장', desc: () => '어느 섬으로 갈까요? 배는 공짜예요!', items: () => [...dests.map(([id, e, n, d]) => ({ label: `${e} ${n}`, right: d, act: () => { setTimeout(() => travelTo(id), 0); return false; } })), { label: '그만두기', act: () => false }] });
+  openMenu({ title: '🚤 통통배 선착장', desc: () => '어느 섬으로 갈까요? 배는 공짜예요!', items: () => [...dests.map(([id, e, n, d]) => ({ label: `${e} ${n}`, act: () => { setTimeout(() => travelTo(id), 0); return false; } })), { label: '그만두기', act: () => false }] });
 }
 function travelTo(id, how = 'boat') {
   if (riding) riding = false;
@@ -4469,30 +4483,15 @@ overlayHooks.push((g) => {
 /* ---------- 🎆 불꽃축제 (호숫가 데크) ---------- */
 const FW = { t: 0, next: 2, rockets: [], sparks: [] };
 const FW_LEN = 48, FW_COLORS = ['#ff6b9a', '#ffd166', '#7ae7ff', '#b28dff', '#8dffb0', '#ffffff', '#ff9f5a', '#ff8fe0'];
-for (const it of interactables) if (it.label && it.label.startsWith('🎆 호숫가 데크')) { it.label = '🎆 데크에 앉아 불꽃놀이 보기'; it.x = CX * T + 8; it.r = 30; it.action = () => startFireworks(); }
+for (const it of interactables) if (it.label && it.label.startsWith('🎆 호숫가 데크')) { it.label = '🎆 데크에 앉아 불꽃놀이 보기 (밤에만)'; it.x = CX * T + 8; it.r = 30; it.action = () => startFireworks(); }
 const fwNight = () => { const h = S.clock / 60; return h >= 19.5 || h < 4.5; };
-// 불꽃축제는 밤에만 열려요. 낮이면 노을 → 밤으로 천천히 시간을 보낸 뒤 시작해요
+// 불꽃축제는 밤(저녁 7시 반 ~ 새벽 4시 반)에만 볼 수 있어요. 낮에는 기다려서 넘길 수도 없어요
 function startFireworks() {
   if (riding) riding = false;
   if (fwNight()) return beginFireworks();
-  sfx.ok();
-  openMenu({
-    title: '🎆 밤하늘 불꽃축제',
-    desc: () => '불꽃축제는 <b>밤 8시</b>에 시작해요. 지금은 아직 밝아요.',
-    items: () => [
-      { label: '🌙 데크에 앉아 밤까지 기다리기', right: '노을 → 밤', act: () => { setTimeout(waitForNight, 0); return false; } }, // 메뉴가 닫힌 뒤에 시작
-      { label: '나중에 올게요', act: () => false },
-    ],
-  });
-}
-function waitForNight() {
-  state = 'busy'; player.dir = 1; say(player, '노을 보면서 기다려야지~ 🌇', 2.4);
-  const total = (((20 * 60 - S.clock) % 1440) + 1440) % 1440;
-  let done = 0;
-  const id = setInterval(() => {
-    const stepMin = Math.min(total / 60, total - done); done += stepMin; advanceClock(stepMin);
-    if (done >= total - 0.01) { clearInterval(id); persist(); beginFireworks(); }
-  }, 50);
+  sfx.no();
+  toast('🌙 불꽃놀이는 밤에만 볼 수 있어요. 밤 8시쯤 다시 와 주세요!', 3);
+  say(player, '아직 밝아서 불꽃이 안 보이겠다… 밤에 다시 오자 🌇', 2.6);
 }
 function beginFireworks() {
   state = 'busy'; fadeDir = 1;
@@ -5840,7 +5839,7 @@ if (TOUCH) {
       <div class="trow">
         <button class="tb small hidden" id="tbike" data-k="KeyB" title="자전거 타기 · 내리기">🚲</button>
         <button class="tb small" id="thome" title="내 집 가기">🏠</button>
-        <button class="tb small" data-k="KeyF" title="먹기 · 꾸미기">🍙</button>
+        <button class="tb small" data-k="KeyF" title="가방 열기 · 꾸미기">🎒</button>
       </div>
       <div class="trow big">
         <button class="tb mid" data-k="Space" title="점프 · 낚시 · 미니게임">B</button>
@@ -5952,11 +5951,6 @@ if (TOUCH) {
   });
   $('talk').addEventListener('click', () => tapKey('KeyE'));
   $('prompt').addEventListener('click', () => { if (state === 'play') tapKey('KeyE'); else tapKey('Space'); });
-  $('bar').addEventListener('click', (e) => {
-    const s = e.target.closest('.slot'); if (!s) return;
-    const i = +s.dataset.i;
-    if (i === barSel) tapKey('KeyF'); else tapKey(`Digit${i + 1}`); // 고른 칸을 한 번 더 누르면 먹어요
-  });
   $('title').addEventListener('click', () => { if (state === 'title') startGame(); });
   $('title').querySelector('.start').innerHTML = '화면을 눌러 시작하기';
   $('title').querySelector('.small').textContent = '왼쪽 조이스틱으로 걷고, A 버튼으로 말 걸기 · 이용하기';
@@ -5967,15 +5961,15 @@ if (TOUCH) {
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🍙 먹기 · 소품 쓰기(집에선 가구)<br>🚲 버튼은 자전거를 빌리면 나와요 · 가방 칸을 두 번 누르면 먹거나 써요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 아래 🎒 버튼이 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")
-  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', F: '🍙', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
+  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', F: '🎒', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
   const fixKbd = (root) => { for (const k of root.querySelectorAll ? root.querySelectorAll('kbd:not([data-t])') : []) { k.dataset.t = 1; const t = k.textContent.trim(); if (KEY_NAME[t]) k.textContent = KEY_NAME[t]; } };
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'KBD') fixKbd(n.parentNode); else fixKbd(n); } }).observe(document.body, { childList: true, subtree: true });
   fixKbd(document.body);
-  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, ''], [/칸을 골라 F 로/g, '칸을 두 번 눌러']];
+  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, '']];
   const touchText = (t) => TEXT_FIX.reduce((a, [re, to]) => a.replace(re, to), String(t));
   const toast0 = toast;
   toast = (text, dur) => toast0(touchText(text), dur);

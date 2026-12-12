@@ -44,11 +44,26 @@ function paintMap(g, k, big) {
   if (Math.floor(elapsed * 3) % 2 || big) dot(mx, my, k * 1.1, '#ff3b5c', '#ffffff', big ? '나' : '');
 }
 let mmT = 0;
+// 지도 오른쪽 위 − 버튼으로 지도를 접고, + 버튼으로 다시 펼쳐요
+let mmShow = save.get('mmShow', true);
+const mmTog = document.createElement('button');
+mmTog.id = 'mmTog'; mmTog.type = 'button'; mmTog.className = 'hidden';
+document.body.appendChild(mmTog);
+mmTog.addEventListener('click', (e) => { e.stopPropagation(); mmShow = !mmShow; save.set('mmShow', mmShow); sfx.select(); mmTog.blur(); });
 function updateMinimap(dt) {
-  mmCanvas.classList.toggle('hidden', state === 'title');
+  const touch = document.body.classList.contains('touch');
+  mmCanvas.classList.toggle('hidden', state === 'title' || !mmShow);
+  mmTog.classList.toggle('hidden', state === 'title' || touch);
   const cb = $('clock').getBoundingClientRect();
-  if (document.body.classList.contains('touch') && innerWidth > innerHeight) { mmCanvas.style.top = '8px'; mmCanvas.style.right = Math.round(innerWidth - cb.left + 8) + 'px'; } // 휴대폰 가로: 시계 왼쪽에
-  else { mmCanvas.style.top = Math.round(cb.bottom + (document.body.classList.contains('touch') ? 8 : 12)) + 'px'; mmCanvas.style.right = ''; }
+  if (touch && innerWidth > innerHeight) { mmCanvas.style.top = '8px'; mmCanvas.style.right = Math.round(innerWidth - cb.left + 8) + 'px'; } // 휴대폰 가로: 시계 왼쪽에
+  else { mmCanvas.style.top = Math.round(cb.bottom + (touch ? 8 : 12)) + 'px'; mmCanvas.style.right = ''; }
+  // 버튼은 지도 오른쪽 위 모서리에 (지도를 접어도 같은 자리에 + 로 남아요)
+  const t = mmTog.textContent, want = mmShow ? '−' : '+';
+  if (t !== want) { mmTog.textContent = want; mmTog.title = mmShow ? '지도 접기' : '지도 펼치기'; }
+  mmTog.style.top = Math.round(cb.bottom + 12 + 4) + 'px'; mmTog.style.right = '20px';
+  // 지도를 접으면 그 밑의 할 일 목록이 빈자리로 올라와요
+  const gd = $('guide');
+  if (gd && !touch) { const top = Math.round(mmShow ? mmCanvas.getBoundingClientRect().bottom + 16 : cb.bottom + 50) + 'px'; if (gd.style.top !== top) gd.style.top = top; }
   if ((mmT -= dt) > 0) return; mmT = 0.15;
   paintMap(mmg, MM.px, false);
   if (state === 'bigmap') paintMap(bmg, BM.px, true);
