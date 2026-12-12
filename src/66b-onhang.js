@@ -195,8 +195,8 @@ drawHooks.push((list) => {
     else { list.push({ y: p.y, draw: (g) => drawSitter(g, p.x, p.y, p.look, p.dir, p.eq, '#cfe3ff') }); table = table || p.act; }
   }
   if (table) {
-    const tb = ohSpots(SC, 'table').tb, id = table === 'board' ? 'game' : table, t = OH.on ? OH.t : elapsed % 8;
-    list.push({ y: tb.y, draw: (g) => { const a = ROOM_ART.table; g.drawImage(a.img, q(tb.x) - a.ax, q(tb.y) - a.ay); } }); // 앉은 친구보다 뒤에
+    const tb = ohSpots(SC, 'table').tb, own = SC.hasTable, id = table === 'board' ? 'game' : table, t = OH.on ? OH.t : elapsed % 8;
+    if (!own) list.push({ y: tb.y, draw: (g) => { const a = ROOM_ART.table; g.drawImage(a.img, q(tb.x) - a.ax, q(tb.y) - a.ay); } }); // 앉은 친구보다 뒤에
     list.push({ y: tb.y + 2, draw: (g) => drawTableProps(g, id, tb, t) }); // 찻잔 · 쿠키 · 말판은 앞에
   }
 });

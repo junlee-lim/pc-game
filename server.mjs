@@ -91,14 +91,25 @@ const cleanHouse = (h) => {
   if (!h || typeof h !== 'object') return null;
   const layout = {};
   if (h.layout && typeof h.layout === 'object') for (const [k, v] of Object.entries(h.layout).slice(0, 40)) {
-    if (id20(k) && Array.isArray(v)) layout[k] = [num(v[0], 50), num(v[1], 50), num(v[2], 20), !!v[3]];
+    if (id20(k) && Array.isArray(v)) layout[k] = [num(v[0], 50), num(v[1], 50), num(v[2], 20), !!v[3], v[4] ? 1 : 0];
   }
   return {
     houseLv: Math.max(1, Math.min(3, Math.round(num(h.houseLv, 3)) || 1)),
     furniture: Array.isArray(h.furniture) ? h.furniture.slice(0, 40).map(id20).filter(Boolean) : [],
     layout,
+    f2: !!h.f2, // 🪜 2층이 있어요
+    style: cleanStyle(h.style), // 🎨 벽지 · 바닥 · 침대 · 옷장 · 탁자
   };
 };
+// 🎨 집 꾸미기: 정해진 이름만 짧게 (자세한 검사는 게임 쪽에서 한 번 더 해요)
+const STYLE_KEYS = ['wall', 'wallPat', 'floor', 'floorCol', 'bed', 'bedPat', 'frame', 'wardrobe', 'table'];
+function cleanStyle(st) {
+  if (!st || typeof st !== 'object') return null;
+  const out = {};
+  for (const k of STYLE_KEYS) if (id20(st[k])) out[k] = id20(st[k]);
+  if (st.up && typeof st.up === 'object') { out.up = {}; for (const k of STYLE_KEYS.slice(0, 4)) if (id20(st.up[k])) out.up[k] = id20(st.up[k]); }
+  return out;
+}
 const DIRECT = {
   gift: (m) => ({ gid: Math.round(num(m.gid, 1e9)), kind: m.kind === 'item' ? 'item' : 'bag', key: id20(m.key) }),
   giftres: (m) => ({ gid: Math.round(num(m.gid, 1e9)), ok: !!m.ok, why: str(m.why, 40) }),

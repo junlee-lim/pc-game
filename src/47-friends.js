@@ -157,7 +157,10 @@ NEW_DAY_HOOKS.push(() => {
 function npcEq(n) { return isBirthday(n.name) ? { hat: 'party' } : {}; }
 
 /* ---------- 📒 친구 수첩 (K) ---------- */
-function openFriendBook() {
+// back: 돌아갈 곳 (Esc 메뉴에서 열면 메뉴로, K 로 열면 창을 닫아요)
+let friendBookBack = null;
+function openFriendBook(back) {
+  if (back !== undefined) friendBookBack = typeof back === 'function' ? back : null;
   sfx.ok();
   openMenu({
     title: '📒 친구 수첩',
@@ -165,8 +168,8 @@ function openFriendBook() {
     items: () => [
       ...npcs.map((n) => ({ label: `${isBirthday(n.name) ? '🎂 ' : ''}${n.name} · ${FRIEND_INFO[n.name].intro}`, right: `${S.favKnown[n.name] ? BAG_INFO()[FRIEND_INFO[n.name].fav].emoji + ' ' : ''}${hearts(n.name)}`,
         act: () => { setTimeout(() => openFriendPage(n), 0); return false; } })),
-      { label: '🌐 온라인 친구와 노는 법', act: () => { setTimeout(() => openOnlineGuide(openFriendBook), 0); return false; } },
-      { label: '닫기', act: () => false },
+      { label: '🌐 온라인 친구와 노는 법', act: () => { setTimeout(() => openOnlineGuide(() => openFriendBook()), 0); return false; } },
+      { label: '◀ 뒤로 가기', act: () => { if (friendBookBack) setTimeout(friendBookBack, 0); return false; } },
     ],
   });
 }
@@ -184,7 +187,7 @@ function openFriendPage(n) {
     desc: () => `${hearts(n.name)} · 🎂 생일 ${bdayText(n.name)}${isBirthday(n.name) ? ' (오늘!)' : ''}<br>${friendHeartProgress(n.name)}<br>`
       + (known ? `💖 좋아하는 것: <b>${bagName(info.fav)}</b><br>🛍️ ${whereText(info.fav)}<br>💦 싫어하는 것: ${bagName(info.dislike)}`
         : `💖 좋아하는 것: ??? <small>(하트 2개가 되거나 맞는 선물을 주면 알 수 있어요)</small><br>💡 힌트: <b>${whereText(info.fav, true)}</b>에서 구할 수 있대요`),
-    items: () => [{ label: '◀ 수첩으로', act: () => { setTimeout(openFriendBook, 0); return false; } }, { label: '닫기', act: () => false }],
+    items: () => [{ label: '◀ 뒤로 가기', right: '수첩으로', act: () => { setTimeout(() => openFriendBook(), 0); return false; } }],
   });
 }
 // "좋아하는 건 어디서 구해?" — 친해졌으면 알려 주고, 아니면 힌트만
@@ -194,4 +197,4 @@ function askWhere(n) {
   else { say(n, pick(['에헤헤… 아직 비밀이야!', '음~ 우리 조금 더 친해지면 알려 줄게!']), 3, n.name); toast(`💡 힌트: ${n.name}가 좋아하는 건 ${whereText(info.fav, true)}에서 구할 수 있대요`, 4.5); }
   n.talk = 2;
 }
-keyHooks.push((code) => { if (code === 'KeyK') { openFriendBook(); return true; } return false; });
+keyHooks.push((code) => { if (code === 'KeyK') { openFriendBook(null); return true; } return false; });

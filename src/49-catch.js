@@ -193,7 +193,9 @@ function drawBug(g, s) {
 }
 
 /* ---------- 📖 도감 (G) ---------- */
-function openDex(tab = 'fish') {
+let dexBack = null; // 돌아갈 곳 (Esc 메뉴에서 열면 메뉴로)
+function openDex(tab = 'fish', back) {
+  if (back !== undefined) dexBack = typeof back === 'function' ? back : null;
   sfx.ok();
   const list = tab === 'fish' ? FISH : BUGS, dex = tab === 'fish' ? S.fishDex : S.bugDex;
   const found = list.filter((x) => dex[x.id]).length;
@@ -203,8 +205,8 @@ function openDex(tab = 'fish') {
     items: () => [
       ...list.map((x) => ({ label: dex[x.id] ? `${x.emoji} ${x.name}` : '❔ ???', right: dex[x.id] ? `${dex[x.id]}${tab === 'fish' ? '마리' : '마리'}` : x.hint || (x.seasons ? x.seasons.map((s) => SEASONS[SEASON_ID.indexOf(s)][1]).join('') + ' ' + (x.hint || '') : ''), act: () => true })),
       { label: tab === 'fish' ? '🐞 곤충 도감 보기' : '🐟 물고기 도감 보기', act: () => { setTimeout(() => openDex(tab === 'fish' ? 'bug' : 'fish'), 0); return false; } },
-      { label: '닫기', act: () => false },
+      { label: '◀ 뒤로 가기', act: () => { if (dexBack) setTimeout(dexBack, 0); return false; } },
     ],
   });
 }
-keyHooks.push((code) => { if (code === 'KeyG') { openDex(); return true; } return false; });
+keyHooks.push((code) => { if (code === 'KeyG') { openDex('fish', null); return true; } return false; });
