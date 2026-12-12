@@ -110,6 +110,19 @@
     #menu li > span:first-child { white-space: nowrap; flex-shrink: 0; }
     #menu li .right { color: var(--ink-soft); text-align: right; min-width: 0; word-break: keep-all; }
     #menu .foot { margin-top: 10px; font-size: 12px; color: var(--ink-soft); text-align: right; }
+    #menu { scrollbar-width: none; } #menu::-webkit-scrollbar { display: none; }
+    html body #menu.compact { padding: 14px 20px 10px; }
+    html body #menu.compact h2 { font-size: 17px; margin-bottom: 3px; }
+    html body #menu.compact .desc { font-size: 12px; line-height: 1.45; margin-bottom: 6px; }
+    html body #menu.compact li { padding: 5px 10px; font-size: 14px; }
+    html body #menu.compact .foot { margin-top: 4px; }
+    html body #menu.tight { padding: 10px 16px 8px; }
+    html body #menu.tight .desc { font-size: 11px; line-height: 1.35; }
+    html body #menu.tight li { padding: 3px 10px; font-size: 13px; }
+    html body #menu.tight .foot { display: none; }
+    html body #menu.cols { width: min(760px, 96vw); }
+    html body #menu.cols ul { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; column-gap: 8px; }
+    html body #menu.cols li .right { font-size: 11px; }
 
     /* 미니게임 */
     #mini { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 22px 16px; text-align: center; }
@@ -1456,8 +1469,8 @@ function updatePlayer(dt) {
     if (ay < ax * 0.4) dy = 0; else if (ax < ay * 0.4) dx = 0;
   }
   else if (state === 'play') {
-    if (down('KeyW', 'ArrowUp')) dy -= 1; if (down('KeyS', 'ArrowDown')) dy += 1;
-    if (down('KeyA', 'ArrowLeft')) dx -= 1; if (down('KeyD', 'ArrowRight')) dx += 1;
+    if (down('ArrowUp')) dy -= 1; if (down('ArrowDown')) dy += 1;
+    if (down('ArrowLeft')) dx -= 1; if (down('ArrowRight')) dx += 1;
   }
   player.moving = !!(dx || dy);
   player.running = (down('ShiftLeft', 'ShiftRight') || (joy && JOY.m > 0.92)) && !hpTired(); // 체력이 바닥나면 못 달려요 · 조이스틱은 끝까지 밀어야 달려요
@@ -1514,7 +1527,7 @@ const advanceClockTo = (min) => advanceClock((((min - S.clock) % 1440) + 1440) %
 const CLOCK_PAUSED = new Set(['title', 'menu', 'mini', 'busy', 'bigmap', 'skydeco', 'photo', 'savecode']);
 function updateClock(dt) {
   if (CLOCK_PAUSED.has(state)) return;
-  advanceClock(dt * 0.4); // 현실 1초 = 마을 0.4분 → 하루 1시간
+  if (!S.timeStop) advanceClock(dt * 0.4); // ⏸️ 시간 멈추기 (Esc 메뉴) // 현실 1초 = 마을 0.4분 → 하루 1시간
   if ((saveT -= dt) <= 0) { saveT = 5; persist(); } // 5초마다 저장
 }
 // 창을 닫거나 · 다른 탭으로 옮기거나 · 휴대폰에서 앱을 내릴 때도 바로 저장해요
@@ -1609,14 +1622,14 @@ let hudKey = '';
 function updateHUD() {
   const se = SEASONS[S.season] || SEASONS[1];
   const now = performance.now(), pop = [xpPop && now < xpPop.until ? xpPop.text : '', HP.pop && now < HP.pop.until ? HP.pop.text : ''].filter(Boolean).join(' · ');
-  const hp = Math.ceil(S.hp), key = `${S.season}|${S.seasonDay}|${clockText()}|${S.coins}|${S.level}|${S.xp}|${hp}|${pop}`;
+  const hp = Math.ceil(S.hp), key = `${S.season}|${S.seasonDay}|${clockText()}|${S.timeStop ? 1 : 0}|${S.coins}|${S.level}|${S.xp}|${hp}|${pop}`;
   placeBag();
   if (key !== hudKey) {
     hudKey = key;
     const xpW = Math.min(100, (S.xp / xpNeed(S.level)) * 100), sky = nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️', hpCls = hp <= 0 ? 'zero' : hp <= 30 ? 'low' : '';
     if (document.body.classList.contains('touch')) // 휴대폰: 두 줄로 작게
-      $('clock').innerHTML = `<div class="l1"><span class="day">${se[1]}${se[0]} ${S.seasonDay}일</span> ${sky}${clockText()} 🪙<span class="coin">${S.coins}</span></div><div class="l2"><span class="lv">⭐${S.level}</span><span class="xpbar"><i style="width:${xpW}%"></i></span><span class="hpl">💪</span><span class="hpbar ${hpCls}"><i style="width:${hp}%"></i></span></div><span class="xppop">${pop}</span>`;
-    else $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}</span> <span class="xpbar"><i style="width:${Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><br><span class="hpl">💪 체력</span> <span class="hpbar ${hp <= 0 ? 'zero' : hp <= 30 ? 'low' : ''}" title="체력 ${hp}/100"><i style="width:${hp}%"></i></span><span class="xppop">${pop}</span>`;
+      $('clock').innerHTML = `<div class="l1"><span class="day">${se[1]}${se[0]} ${S.seasonDay}일</span> ${sky}${clockText()}${S.timeStop ? '⏸️' : ''} 🪙<span class="coin">${S.coins}</span></div><div class="l2"><span class="lv">⭐${S.level}</span><span class="xpbar"><i style="width:${xpW}%"></i></span><span class="hpl">💪</span><span class="hpbar ${hpCls}"><i style="width:${hp}%"></i></span></div><span class="xppop">${pop}</span>`;
+    else $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}${S.timeStop ? '⏸️' : ''}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}</span> <span class="xpbar"><i style="width:${Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><br><span class="hpl">💪 체력</span> <span class="hpbar ${hp <= 0 ? 'zero' : hp <= 30 ? 'low' : ''}" title="체력 ${hp}/100"><i style="width:${hp}%"></i></span><span class="xppop">${pop}</span>`;
   }
   // 상호작용 안내
   const pr = $('prompt');
@@ -1723,7 +1736,7 @@ function openMenu(m) {
   menu = { index: 0, ...m, prev: state };
   state = 'menu';
   $('menu').classList.toggle('side', !!m.side);
-  renderMenu(); $('menu').classList.remove('hidden');
+  $('menu').classList.remove('hidden'); renderMenu();
 }
 function closeMenu() {
   if (!menu) return;
@@ -1736,13 +1749,26 @@ function renderMenu() {
   const items = menu.items();
   menu.index = clamp(menu.index, 0, items.length - 1);
   $('menu').innerHTML = `<h2>${menu.title}</h2>${menu.desc ? `<p class="desc">${menu.desc()}</p>` : ''}<ul>${items.map((it, i) => `<li class="${i === menu.index ? 'sel' : ''} ${it.dim ? 'dim' : ''}"><span>${i === menu.index ? '▶ ' : ''}${it.label}</span><span class="right">${it.right || ''}</span></li>`).join('')}</ul><div class="foot"><kbd>↑</kbd><kbd>↓</kbd> 고르기 · <kbd>Enter</kbd> 선택 · <kbd>Esc</kbd> 닫기</div>`;
+  fitMenu();
 }
+// 📏 메뉴가 화면보다 길면 글씨 · 칸을 촘촘하게 줄여서 스크롤(슬라이드)이 안 생기게 해요
+function fitMenu() {
+  const el = $('menu'), over = () => el.scrollHeight > el.clientHeight + 1;
+  el.classList.remove('compact', 'tight', 'cols');
+  if (over()) el.classList.add('compact');
+  if (over()) el.classList.add('tight');
+  const n = menu.items().length;
+  if (over() && n > 5) { el.classList.add('cols'); el.querySelector('ul').style.gridTemplateRows = `repeat(${Math.ceil(n / 2)}, auto)`; } // 그래도 길면 두 줄로 나란히 (위→아래, 왼쪽 줄 다음 오른쪽 줄)
+  const sel = el.querySelector('li.sel'); if (sel && over()) sel.scrollIntoView({ block: 'nearest' }); // 그래도 길면 고른 줄이 보이게
+}
+addEventListener('resize', () => { if (menu) fitMenu(); });
+
 function menuKey(code) {
   const items = menu.items(), it = items[menu.index];
-  if (code === 'ArrowUp' || code === 'KeyW') { menu.index = (menu.index - 1 + items.length) % items.length; sfx.select(); renderMenu(); }
-  else if (code === 'ArrowDown' || code === 'KeyS') { menu.index = (menu.index + 1) % items.length; sfx.select(); renderMenu(); }
-  else if ((code === 'ArrowLeft' || code === 'KeyA') && it.prev) { it.prev(); sfx.select(); renderMenu(); }
-  else if ((code === 'ArrowRight' || code === 'KeyD') && it.next) { it.next(); sfx.select(); renderMenu(); }
+  if (code === 'ArrowUp') { menu.index = (menu.index - 1 + items.length) % items.length; sfx.select(); renderMenu(); }
+  else if (code === 'ArrowDown') { menu.index = (menu.index + 1) % items.length; sfx.select(); renderMenu(); }
+  else if ((code === 'ArrowLeft') && it.prev) { it.prev(); sfx.select(); renderMenu(); }
+  else if ((code === 'ArrowRight') && it.next) { it.next(); sfx.select(); renderMenu(); }
   else if (code === 'Enter' || code === 'Space' || code === 'KeyE') { const keep = it.act(); if (keep && menu) renderMenu(); else closeMenu(); }
   else if (code === 'Escape') closeMenu();
 }
@@ -1847,6 +1873,7 @@ function openPauseMenu() {
       { label: '📒 친구 수첩', right: 'K', act: () => { setTimeout(() => openFriendBook(openPauseMenu), 0); return false; } },
       { label: '📸 사진 찍기', right: 'P', act: () => { setTimeout(startPhoto, 0); return false; } },
       { label: '⚙️ 설정', right: '소리 · 저장 코드 · 설치', act: () => { setTimeout(openSettings, 0); return false; } },
+      { label: S.timeStop ? '▶️ 시간 다시 흐르게' : '⏸️ 시간 멈추기', right: S.timeStop ? '지금 멈춰 있어요' : '돌아다녀도 시계가 그대로', act: () => { S.timeStop = !S.timeStop; persist(); sfx.select(); toast(S.timeStop ? '⏸️ 시간을 멈췄어요. 해 · 달 · 하루가 그대로예요 (Esc 메뉴에서 다시 흐르게)' : '▶️ 시간이 다시 흘러요', 3); renderBar(); return true; } },
       { label: '🚪 처음 화면으로', right: '저장하고 나가기', act: () => { setTimeout(goTitle, 0); return false; } },
       { label: '닫기', act: () => false },
     ],
@@ -1871,7 +1898,7 @@ function openSettings() {
 }
 
 /* ---------- 도움말 ---------- */
-$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>Space</kbd> 점프 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>I</kbd> 또는 <kbd>F</kbd> 🎒 가방 열기(먹기 · 쓰기) · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩(🌐 온라인 친구와 노는 법) · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
+$('help').innerHTML = '<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>Space</kbd> 점프 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>I</kbd> 또는 <kbd>F</kbd> 🎒 가방 열기(먹기 · 쓰기) · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩(🌐 온라인 친구와 노는 법) · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><kbd>Q</kbd> 🎾 펫 공 던지기 · <kbd>R</kbd> 🎪 펫 재주 · 메뉴를 열면 시간이 멈춰요 (Esc → ⏸️ 시간 멈추기로 계속 멈출 수도 있어요)<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
 // 안내를 접으면 그 자리에 작은 동그라미 H 가 남아요 (누르거나 H 키로 다시 펼쳐요)
 const helpDot = document.createElement('button');
 helpDot.id = 'helpDot'; helpDot.className = 'hidden'; helpDot.type = 'button'; helpDot.title = '조작 안내 펼치기 (H)'; helpDot.textContent = 'H';
@@ -3298,8 +3325,8 @@ let decoT = 0;
 function updateDeco(dt) {
   const f = DECO.list[DECO.idx], L = S.layout[f.id], H = HOUSE_LEVELS[S.houseLv];
   let dx = 0, dy = 0;
-  if (down('ArrowLeft', 'KeyA')) dx -= 1; if (down('ArrowRight', 'KeyD')) dx += 1;
-  if (down('ArrowUp', 'KeyW')) dy -= 1; if (down('ArrowDown', 'KeyS')) dy += 1;
+  if (down('ArrowLeft')) dx -= 1; if (down('ArrowRight')) dx += 1;
+  if (down('ArrowUp')) dy -= 1; if (down('ArrowDown')) dy += 1;
   if ((dx || dy) && decoHere(L)) { L[0] = clamp(L[0] + dx * 3 * dt, -H.w / 2 + 0.6, H.w / 2 - 0.6); L[1] = clamp(L[1] + dy * 3 * dt, -H.d / 2 + 0.6, H.d / 2 - 0.6); if ((decoT -= dt) <= 0) { decoT = 0.08; rebuildMyHouse(); } }
 }
 overlayHooks.push((g) => {
@@ -4605,7 +4632,7 @@ function skyDecoKey(code) {
 function updateSkyDeco(dt) {
   const v = SD.list[SD.idx], L = S.skyLayout[v.id];
   let dx = 0, dy = 0;
-  if (down('ArrowLeft', 'KeyA')) dx -= 1; if (down('ArrowRight', 'KeyD')) dx += 1; if (down('ArrowUp', 'KeyW')) dy -= 1; if (down('ArrowDown', 'KeyS')) dy += 1;
+  if (down('ArrowLeft')) dx -= 1; if (down('ArrowRight')) dx += 1; if (down('ArrowUp')) dy -= 1; if (down('ArrowDown')) dy += 1;
   if (dx || dy) { L[0] = clamp(L[0] + dx * 4 * dt, -17, 17); L[1] = clamp(L[1] + dy * 4 * dt, -11, 11); refreshSky(); }
 }
 overlayHooks.push((g) => { if (state !== 'skydeco') return; const o = skyObjs[SD.list[SD.idx].id]; g.strokeStyle = '#ff6f91'; g.lineWidth = 1; g.beginPath(); g.ellipse(o.x, o.y - 2, 12 + Math.sin(elapsed * 6) * 1.5, 6, 0, 0, Math.PI * 2); g.stroke(); });
@@ -4817,8 +4844,8 @@ function ballGame() {
   g.key = () => {};
   g.update = (dt) => {
     const sp = 400;
-    if (down('ArrowLeft', 'KeyA')) g.x -= sp * dt;
-    if (down('ArrowRight', 'KeyD')) g.x += sp * dt;
+    if (down('ArrowLeft')) g.x -= sp * dt;
+    if (down('ArrowRight')) g.x += sp * dt;
     g.x = clamp(g.x, 40, W - 40);
     g.vy += grav() * dt;
     if (L >= 3) g.vx += Math.sin(elapsed * 0.8) * (L - 2) * 40 * dt; // 바닷바람이 공을 밀어요
@@ -4877,8 +4904,8 @@ function basketGame() {
     g.time -= dt;
     if (g.time <= 0) { g.time = 0; g.finish(); return; }
     const sp = 460;
-    if (down('ArrowLeft', 'KeyA')) g.x -= sp * dt;
-    if (down('ArrowRight', 'KeyD')) g.x += sp * dt;
+    if (down('ArrowLeft')) g.x -= sp * dt;
+    if (down('ArrowRight')) g.x += sp * dt;
     g.x = clamp(g.x, 50, W - 50);
     g.flash -= dt;
     g.spawn -= dt;
@@ -4949,8 +4976,8 @@ function kiteGame() {
     // 가끔 돌풍
     g.gust -= dt;
     if (g.gust <= 0) { g.gust = rr(2, 4.2) / (1 + (L - 1) * 0.12); g.vy += (Math.random() < 0.5 ? -1 : 1) * rr(120, 200 + L * 30); g.msg = '휘잉~ 돌풍이다!'; }
-    if (down('ArrowUp', 'KeyW')) g.vy -= 340 * dt;
-    if (down('ArrowDown', 'KeyS')) g.vy += 340 * dt;
+    if (down('ArrowUp')) g.vy -= 340 * dt;
+    if (down('ArrowDown')) g.vy += 340 * dt;
     g.vy += 40 * dt; // 연은 살짝씩 내려와요
     g.vy *= 0.97;
     g.y = clamp(g.y + g.vy * dt, 40, 360);
@@ -5040,10 +5067,10 @@ function goldfishGame() {
     if (g.time <= 0) { g.time = 0; g.finish(); return; }
     g.scoop -= dt;
     const sp = 330;
-    if (down('ArrowLeft', 'KeyA')) g.x -= sp * dt;
-    if (down('ArrowRight', 'KeyD')) g.x += sp * dt;
-    if (down('ArrowUp', 'KeyW')) g.y -= sp * dt;
-    if (down('ArrowDown', 'KeyS')) g.y += sp * dt;
+    if (down('ArrowLeft')) g.x -= sp * dt;
+    if (down('ArrowRight')) g.x += sp * dt;
+    if (down('ArrowUp')) g.y -= sp * dt;
+    if (down('ArrowDown')) g.y += sp * dt;
     g.x = clamp(g.x, 50, W - 50); g.y = clamp(g.y, 50, H - 40);
     for (const f of fish) {
       if (!f.alive) continue;
@@ -5134,10 +5161,10 @@ function shootingGame() {
   };
   g.update = (dt) => {
     const sp = 420;
-    if (down('ArrowLeft', 'KeyA')) g.x -= sp * dt;
-    if (down('ArrowRight', 'KeyD')) g.x += sp * dt;
-    if (down('ArrowUp', 'KeyW')) g.y -= sp * dt;
-    if (down('ArrowDown', 'KeyS')) g.y += sp * dt;
+    if (down('ArrowLeft')) g.x -= sp * dt;
+    if (down('ArrowRight')) g.x += sp * dt;
+    if (down('ArrowUp')) g.y -= sp * dt;
+    if (down('ArrowDown')) g.y += sp * dt;
     g.x = clamp(g.x, 10, W - 10); g.y = clamp(g.y, 10, H - 10);
     g.flash -= dt;
     for (const t of targets) {
@@ -5573,8 +5600,8 @@ function photoKey(code) {
 }
 function updatePhoto(dt) {
   const sp = 160 * dt, lim = 220;
-  if (down('ArrowLeft', 'KeyA')) PH.dx -= sp; if (down('ArrowRight', 'KeyD')) PH.dx += sp;
-  if (down('ArrowUp', 'KeyW')) PH.dy -= sp; if (down('ArrowDown', 'KeyS')) PH.dy += sp;
+  if (down('ArrowLeft')) PH.dx -= sp; if (down('ArrowRight')) PH.dx += sp;
+  if (down('ArrowUp')) PH.dy -= sp; if (down('ArrowDown')) PH.dy += sp;
   PH.dx = clamp(PH.dx, -lim, lim); PH.dy = clamp(PH.dy, -lim, lim);
 }
 keyHooks.push((code) => { if (code === 'KeyP') { startPhoto(); return true; } return false; });
@@ -7050,7 +7077,7 @@ if (TOUCH) {
    🐾 펫 친구
    - 잡화점 → 🐾 펫 친구 데려오기 (희귀 펫 🐲 아기 용 · 🦄 유니콘은 조건을 채우면 열려요)
    - 털 색 3가지 · 펫 소품(머리 · 목) · 내 방 🐾 펫 쿠션에서 쉬어요
-   - 쓰다듬기 · 간식 · 🎾 공 던지기(Q) · 🎪 재주(친밀도가 오르면 하나씩 배워요)
+   - 쓰다듬기 · 간식 · 🎾 공 던지기(Q) · 🎪 재주(R · 친밀도가 오르면 하나씩 배워요)
    - 🍖 배부름: 놀수록 배가 고파져요. 배고프면 느리게 따라오고 재주를 안 부려요
    - 온라인 친구에게도 보이고, 친구 펫과 마주치면 서로 반겨요
    ========================================================= */
@@ -7096,6 +7123,7 @@ S.pets = save.get('pets', {}); // { dog: { n, love, hunger, c, h, nk, …Day } }
 S.petOn = save.get('petOn', null); // 지금 데리고 다니는 펫
 S.petItems = save.get('petItems', []); // 산 펫 소품 (모든 펫이 같이 써요)
 for (const [k, p] of Object.entries(S.pets)) { if (!PET_KINDS[k]) delete S.pets[k]; else { p.hunger = clamp(p.hunger ?? 80, 0, 100); p.c = clamp(p.c | 0, 0, 2); p.love = clamp(p.love | 0, 0, 100); } }
+const isTouch = () => document.body.classList.contains('touch');
 const myPet = () => (S.petOn && S.pets[S.petOn] ? S.pets[S.petOn] : null);
 const petLoveTxt = (v) => '💗'.repeat(Math.floor(v / 20)) + '🤍'.repeat(5 - Math.floor(v / 20));
 const petBar = (v) => '▮'.repeat(Math.ceil(v / 20)) + '▯'.repeat(5 - Math.ceil(v / 20));
@@ -7123,11 +7151,17 @@ function stepToward(b, tx, ty, dt, cap) {
   b.st += sp / 5; b.step = Math.floor(b.st) % 4; b.idle = 0; b.pose = '';
   return d;
 }
-function followOwner(b, ox, oy, odir, sc, dt, cap) {
+// still: 주인이 멈춰 있어요 → 펫이 자리를 잡고 주인을 바라봐요 (주인이 돌아서면 서로 마주 봐요)
+function followOwner(b, ox, oy, odir, sc, dt, cap, still = false) {
   const [vx, vy] = [[0, 1], [0, -1], [-1, 0], [1, 0]][odir] || [0, 1];
   const tx = ox - vx * 16 + (vy ? 10 : 0), ty = oy - vy * 12 + 1; // 주인 뒤 살짝 옆
-  if (b.sc !== sc || Math.hypot(tx - b.x, ty - b.y) > 220) { Object.assign(b, { x: tx, y: ty, sc, dir: odir, pose: '', trick: null }); return; } // 장면이 바뀌면 바로 옆으로
-  if (Math.hypot(tx - b.x, ty - b.y) > 6) stepToward(b, tx, ty, dt, cap);
+  if (b.sc !== sc || Math.hypot(tx - b.x, ty - b.y) > 220) { Object.assign(b, { x: tx, y: ty, sc, dir: odir, pose: '', trick: null, anchor: null }); return; } // 장면이 바뀌면 바로 옆으로
+  // 주인이 멈춘 자리(anchor)에서 거의 안 움직였으면 (제자리에서 돌아보기만 하면) 펫도 그 자리에서 주인을 바라봐요
+  if (b.anchor && Math.hypot(ox - b.anchor[0], oy - b.anchor[1]) < 20) { b.step = 0; b.dir = dirOf(ox - b.x, oy - b.y); b.idle += dt; if (b.idle > 6) b.pose = 'sit'; return; }
+  b.anchor = null;
+  const arrived = Math.hypot(tx - b.x, ty - b.y) <= 6;
+  if (arrived && still) b.anchor = [ox, oy]; // 주인 뒤에 도착했고 주인이 멈춰 있으면 자리 잡기
+  if (!arrived) stepToward(b, tx, ty, dt, cap);
   else { b.step = 0; b.idle += dt; if (b.idle > 6) b.pose = 'sit'; } // 가만히 있으면 앉아서 기다려요
 }
 const petCap = (p) => (p.hunger <= 0 ? 55 : p.hunger < 25 ? 80 : riding || player.running ? 210 : 130);
@@ -7145,7 +7179,7 @@ function updatePets(dt) {
     else if (state === 'sleep' && SC.bed && b.sc === SC) { if (stepToward(b, SC.bed.x + 18, SC.bed.y + 10, dt, 100) < 3) b.pose = 'sleep'; } // 주인이 자면 침대 옆에서 같이 자요
     else if (SC.petBed && petStill > 4 && state === 'play' && b.sc === SC) { // 쿠션에서 쉬어요
       if (stepToward(b, SC.petBed.x, SC.petBed.y, dt, 90) < 3) { b.pose = 'sleep'; if (fresh(p, 'restDay')) { p.restDay = S.dayCount; addLove(p, 2); petSay('(쿠션에서 꾸벅꾸벅) 💤', 2.4); } }
-    } else followOwner(b, player.x, player.y, player.dir, SC, dt, petCap(p));
+    } else followOwner(b, player.x, player.y, player.dir, SC, dt, petCap(p), !player.moving);
     greetPets(p);
   }
   for (const q of ON.peers.values()) {
@@ -7153,7 +7187,7 @@ function updatePets(dt) {
     if (!q.petB) q.petB = newPetBody(q.x, q.y);
     const b = q.petB; b.hop = Math.max(0, b.hop - dt); b.heart = Math.max(0, b.heart - dt);
     if (q.act === 'sleep' && b.sc === SC) { b.pose = 'sleep'; continue; }
-    followOwner(b, q.x, q.y, q.dir || 0, SC, dt, q.run || q.bike ? 210 : 130);
+    followOwner(b, q.x, q.y, q.dir || 0, SC, dt, q.run || q.bike ? 210 : 130, !q.mv);
   }
 }
 // 🤝 친구 펫과 마주치면 서로 반겨요 (각자 화면에서 그려요)
@@ -7220,6 +7254,16 @@ function petIdle(dt) {
 const petSpeaker = { get x() { return PET.x; }, get y() { return PET.y + 26; }, get hidden() { return !myPet() || PET.sc !== SC; } };
 function petSay(text, dur = 2) { const p = myPet(); if (p) say(petSpeaker, text, dur, escHtml(p.n)); }
 keyHooks.push((code) => { if (code === 'KeyQ' && state === 'play' && myPet()) { throwBall(); return true; } return false; });
+// 🎪 R: 배운 재주를 차례대로 부려요 (앉아 → 손! → 빙글빙글 …)
+let trickNext = 0;
+function quickTrick() {
+  const p = myPet();
+  if (!p) { toast('🐾 함께 다니는 펫이 없어요'); return; }
+  if (PET.sc !== SC || PET.trick) return;
+  const learned = TRICKS.filter((t) => p.love >= t.love);
+  doTrick(learned[trickNext++ % learned.length].id);
+}
+keyHooks.push((code) => { if (code === 'KeyR' && state === 'play' && myPet()) { quickTrick(); return true; } return false; });
 
 /* ---------- 그림 ---------- */
 // pd: { k, c, h, nk } · b: 움직임 (dir · step · hop · pose · trick · heart)
@@ -7400,7 +7444,7 @@ function openPetMenu() {
       const p = myPet();
       if (!p) return '모두 집에서 쉬고 있어요. 데리고 나갈 펫을 골라요.';
       const K = PET_KINDS[S.petOn], learned = TRICKS.filter((t) => p.love >= t.love).length;
-      return `💗 친밀도 ${petLoveTxt(p.love)} ${p.love}/100 · 🍖 배부름 ${petBar(p.hunger)} ${p.hunger}${p.hunger < 25 ? ' <b>배고파요!</b>' : ''}<br>${K.name} · ${K.colors[p.c][0]} · 🎪 재주 ${learned}/${TRICKS.length} · <kbd>Q</kbd> 공 던지기<br>오늘: ${p.petDay === S.dayCount ? '쓰다듬기 ✓' : '쓰다듬기 ·'} ${p.fedDay === S.dayCount ? '간식 ✓' : '간식 ·'} 공놀이 ${p.playDay === S.dayCount ? Math.min(3, p.playN || 0) : 0}/3`;
+      return `💗 친밀도 ${petLoveTxt(p.love)} ${p.love}/100 · 🍖 배부름 ${petBar(p.hunger)} ${p.hunger}${p.hunger < 25 ? ' <b>배고파요!</b>' : ''}<br>${K.name} · ${K.colors[p.c][0]} · 🎪 재주 ${learned}/${TRICKS.length}${isTouch() ? '' : ' · <kbd>Q</kbd> 공 던지기 · <kbd>R</kbd> 재주'}<br>오늘: ${p.petDay === S.dayCount ? '쓰다듬기 ✓' : '쓰다듬기 ·'} ${p.fedDay === S.dayCount ? '간식 ✓' : '간식 ·'} 공놀이 ${p.playDay === S.dayCount ? Math.min(3, p.playN || 0) : 0}/3`;
     },
     items: () => {
       const p = myPet(), list = [];
@@ -7423,8 +7467,8 @@ function openPetMenu() {
           bagAdd(food, -1); renderBar(); p.hunger = Math.min(100, p.hunger + 25); PET.hop = 0.35; persist(); sfx.pop();
           setTimeout(() => petSay(`${FOODS[food].emoji} 나눠 줘서 고마워요! 💗`), 100); return true;
         } });
-        list.push({ label: '🎾 공 던지기', right: 'Q · 바라보는 쪽으로', act: () => { setTimeout(throwBall, 120); return false; } });
-        list.push({ label: '🎪 재주 부리기', right: `${TRICKS.filter((t) => p.love >= t.love).length}/${TRICKS.length}`, act: () => { setTimeout(openTrickMenu, 0); return false; } });
+        list.push({ label: '🎾 공 던지기', right: isTouch() ? '바라보는 쪽으로' : 'Q · 바라보는 쪽으로', act: () => { setTimeout(throwBall, 120); return false; } });
+        list.push({ label: '🎪 재주 부리기', right: `${isTouch() ? '' : 'R · '}${TRICKS.filter((t) => p.love >= t.love).length}/${TRICKS.length}`, act: () => { setTimeout(openTrickMenu, 0); return false; } });
         list.push({ label: '🎨 털 색 바꾸기', right: `${PET_KINDS[S.petOn].colors[p.c][0]} → ${PET_KINDS[S.petOn].colors[(p.c + 1) % 3][0]}`, act: () => { p.c = (p.c + 1) % 3; persist(); sfx.select(); PET.hop = 0.35; return true; } });
         list.push({ label: '🎀 소품 입히기', right: [p.h, p.nk].filter(Boolean).map((id) => PET_ITEMS[id].emoji).join(' ') || (S.petItems.length ? '' : '펫 소품 가게에서 사요'), act: () => { setTimeout(openPetDress, 0); return false; } });
         list.push({ label: '✏️ 이름 바꾸기', right: escHtml(p.n), act: () => {

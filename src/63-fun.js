@@ -162,8 +162,8 @@ function photoKey(code) {
 }
 function updatePhoto(dt) {
   const sp = 160 * dt, lim = 220;
-  if (down('ArrowLeft', 'KeyA')) PH.dx -= sp; if (down('ArrowRight', 'KeyD')) PH.dx += sp;
-  if (down('ArrowUp', 'KeyW')) PH.dy -= sp; if (down('ArrowDown', 'KeyS')) PH.dy += sp;
+  if (down('ArrowLeft')) PH.dx -= sp; if (down('ArrowRight')) PH.dx += sp;
+  if (down('ArrowUp')) PH.dy -= sp; if (down('ArrowDown')) PH.dy += sp;
   PH.dx = clamp(PH.dx, -lim, lim); PH.dy = clamp(PH.dy, -lim, lim);
 }
 keyHooks.push((code) => { if (code === 'KeyP') { startPhoto(); return true; } return false; });

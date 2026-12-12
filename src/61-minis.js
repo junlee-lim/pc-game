@@ -19,8 +19,8 @@ function ballGame() {
   g.key = () => {};
   g.update = (dt) => {
     const sp = 400;
-    if (down('ArrowLeft', 'KeyA')) g.x -= sp * dt;
-    if (down('ArrowRight', 'KeyD')) g.x += sp * dt;
+    if (down('ArrowLeft')) g.x -= sp * dt;
+    if (down('ArrowRight')) g.x += sp * dt;
     g.x = clamp(g.x, 40, W - 40);
     g.vy += grav() * dt;
     if (L >= 3) g.vx += Math.sin(elapsed * 0.8) * (L - 2) * 40 * dt; // 바닷바람이 공을 밀어요
@@ -79,8 +79,8 @@ function basketGame() {
     g.time -= dt;
     if (g.time <= 0) { g.time = 0; g.finish(); return; }
     const sp = 460;
-    if (down('ArrowLeft', 'KeyA')) g.x -= sp * dt;
-    if (down('ArrowRight', 'KeyD')) g.x += sp * dt;
+    if (down('ArrowLeft')) g.x -= sp * dt;
+    if (down('ArrowRight')) g.x += sp * dt;
     g.x = clamp(g.x, 50, W - 50);
     g.flash -= dt;
     g.spawn -= dt;
@@ -151,8 +151,8 @@ function kiteGame() {
     // 가끔 돌풍
     g.gust -= dt;
     if (g.gust <= 0) { g.gust = rr(2, 4.2) / (1 + (L - 1) * 0.12); g.vy += (Math.random() < 0.5 ? -1 : 1) * rr(120, 200 + L * 30); g.msg = '휘잉~ 돌풍이다!'; }
-    if (down('ArrowUp', 'KeyW')) g.vy -= 340 * dt;
-    if (down('ArrowDown', 'KeyS')) g.vy += 340 * dt;
+    if (down('ArrowUp')) g.vy -= 340 * dt;
+    if (down('ArrowDown')) g.vy += 340 * dt;
     g.vy += 40 * dt; // 연은 살짝씩 내려와요
     g.vy *= 0.97;
     g.y = clamp(g.y + g.vy * dt, 40, 360);
@@ -242,10 +242,10 @@ function goldfishGame() {
     if (g.time <= 0) { g.time = 0; g.finish(); return; }
     g.scoop -= dt;
     const sp = 330;
-    if (down('ArrowLeft', 'KeyA')) g.x -= sp * dt;
-    if (down('ArrowRight', 'KeyD')) g.x += sp * dt;
-    if (down('ArrowUp', 'KeyW')) g.y -= sp * dt;
-    if (down('ArrowDown', 'KeyS')) g.y += sp * dt;
+    if (down('ArrowLeft')) g.x -= sp * dt;
+    if (down('ArrowRight')) g.x += sp * dt;
+    if (down('ArrowUp')) g.y -= sp * dt;
+    if (down('ArrowDown')) g.y += sp * dt;
     g.x = clamp(g.x, 50, W - 50); g.y = clamp(g.y, 50, H - 40);
     for (const f of fish) {
       if (!f.alive) continue;
@@ -336,10 +336,10 @@ function shootingGame() {
   };
   g.update = (dt) => {
     const sp = 420;
-    if (down('ArrowLeft', 'KeyA')) g.x -= sp * dt;
-    if (down('ArrowRight', 'KeyD')) g.x += sp * dt;
-    if (down('ArrowUp', 'KeyW')) g.y -= sp * dt;
-    if (down('ArrowDown', 'KeyS')) g.y += sp * dt;
+    if (down('ArrowLeft')) g.x -= sp * dt;
+    if (down('ArrowRight')) g.x += sp * dt;
+    if (down('ArrowUp')) g.y -= sp * dt;
+    if (down('ArrowDown')) g.y += sp * dt;
     g.x = clamp(g.x, 10, W - 10); g.y = clamp(g.y, 10, H - 10);
     g.flash -= dt;
     for (const t of targets) {

@@ -361,8 +361,8 @@ let decoT = 0;
 function updateDeco(dt) {
   const f = DECO.list[DECO.idx], L = S.layout[f.id], H = HOUSE_LEVELS[S.houseLv];
   let dx = 0, dy = 0;
-  if (down('ArrowLeft', 'KeyA')) dx -= 1; if (down('ArrowRight', 'KeyD')) dx += 1;
-  if (down('ArrowUp', 'KeyW')) dy -= 1; if (down('ArrowDown', 'KeyS')) dy += 1;
+  if (down('ArrowLeft')) dx -= 1; if (down('ArrowRight')) dx += 1;
+  if (down('ArrowUp')) dy -= 1; if (down('ArrowDown')) dy += 1;
   if ((dx || dy) && decoHere(L)) { L[0] = clamp(L[0] + dx * 3 * dt, -H.w / 2 + 0.6, H.w / 2 - 0.6); L[1] = clamp(L[1] + dy * 3 * dt, -H.d / 2 + 0.6, H.d / 2 - 0.6); if ((decoT -= dt) <= 0) { decoT = 0.08; rebuildMyHouse(); } }
 }
 overlayHooks.push((g) => {

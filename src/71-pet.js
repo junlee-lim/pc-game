@@ -2,7 +2,7 @@
    🐾 펫 친구
    - 잡화점 → 🐾 펫 친구 데려오기 (희귀 펫 🐲 아기 용 · 🦄 유니콘은 조건을 채우면 열려요)
    - 털 색 3가지 · 펫 소품(머리 · 목) · 내 방 🐾 펫 쿠션에서 쉬어요
-   - 쓰다듬기 · 간식 · 🎾 공 던지기(Q) · 🎪 재주(친밀도가 오르면 하나씩 배워요)
+   - 쓰다듬기 · 간식 · 🎾 공 던지기(Q) · 🎪 재주(R · 친밀도가 오르면 하나씩 배워요)
    - 🍖 배부름: 놀수록 배가 고파져요. 배고프면 느리게 따라오고 재주를 안 부려요
    - 온라인 친구에게도 보이고, 친구 펫과 마주치면 서로 반겨요
    ========================================================= */
@@ -48,6 +48,7 @@ S.pets = save.get('pets', {}); // { dog: { n, love, hunger, c, h, nk, …Day } }
 S.petOn = save.get('petOn', null); // 지금 데리고 다니는 펫
 S.petItems = save.get('petItems', []); // 산 펫 소품 (모든 펫이 같이 써요)
 for (const [k, p] of Object.entries(S.pets)) { if (!PET_KINDS[k]) delete S.pets[k]; else { p.hunger = clamp(p.hunger ?? 80, 0, 100); p.c = clamp(p.c | 0, 0, 2); p.love = clamp(p.love | 0, 0, 100); } }
+const isTouch = () => document.body.classList.contains('touch');
 const myPet = () => (S.petOn && S.pets[S.petOn] ? S.pets[S.petOn] : null);
 const petLoveTxt = (v) => '💗'.repeat(Math.floor(v / 20)) + '🤍'.repeat(5 - Math.floor(v / 20));
 const petBar = (v) => '▮'.repeat(Math.ceil(v / 20)) + '▯'.repeat(5 - Math.ceil(v / 20));
@@ -75,11 +76,17 @@ function stepToward(b, tx, ty, dt, cap) {
   b.st += sp / 5; b.step = Math.floor(b.st) % 4; b.idle = 0; b.pose = '';
   return d;
 }
-function followOwner(b, ox, oy, odir, sc, dt, cap) {
+// still: 주인이 멈춰 있어요 → 펫이 자리를 잡고 주인을 바라봐요 (주인이 돌아서면 서로 마주 봐요)
+function followOwner(b, ox, oy, odir, sc, dt, cap, still = false) {
   const [vx, vy] = [[0, 1], [0, -1], [-1, 0], [1, 0]][odir] || [0, 1];
   const tx = ox - vx * 16 + (vy ? 10 : 0), ty = oy - vy * 12 + 1; // 주인 뒤 살짝 옆
-  if (b.sc !== sc || Math.hypot(tx - b.x, ty - b.y) > 220) { Object.assign(b, { x: tx, y: ty, sc, dir: odir, pose: '', trick: null }); return; } // 장면이 바뀌면 바로 옆으로
-  if (Math.hypot(tx - b.x, ty - b.y) > 6) stepToward(b, tx, ty, dt, cap);
+  if (b.sc !== sc || Math.hypot(tx - b.x, ty - b.y) > 220) { Object.assign(b, { x: tx, y: ty, sc, dir: odir, pose: '', trick: null, anchor: null }); return; } // 장면이 바뀌면 바로 옆으로
+  // 주인이 멈춘 자리(anchor)에서 거의 안 움직였으면 (제자리에서 돌아보기만 하면) 펫도 그 자리에서 주인을 바라봐요
+  if (b.anchor && Math.hypot(ox - b.anchor[0], oy - b.anchor[1]) < 20) { b.step = 0; b.dir = dirOf(ox - b.x, oy - b.y); b.idle += dt; if (b.idle > 6) b.pose = 'sit'; return; }
+  b.anchor = null;
+  const arrived = Math.hypot(tx - b.x, ty - b.y) <= 6;
+  if (arrived && still) b.anchor = [ox, oy]; // 주인 뒤에 도착했고 주인이 멈춰 있으면 자리 잡기
+  if (!arrived) stepToward(b, tx, ty, dt, cap);
   else { b.step = 0; b.idle += dt; if (b.idle > 6) b.pose = 'sit'; } // 가만히 있으면 앉아서 기다려요
 }
 const petCap = (p) => (p.hunger <= 0 ? 55 : p.hunger < 25 ? 80 : riding || player.running ? 210 : 130);
@@ -97,7 +104,7 @@ function updatePets(dt) {
     else if (state === 'sleep' && SC.bed && b.sc === SC) { if (stepToward(b, SC.bed.x + 18, SC.bed.y + 10, dt, 100) < 3) b.pose = 'sleep'; } // 주인이 자면 침대 옆에서 같이 자요
     else if (SC.petBed && petStill > 4 && state === 'play' && b.sc === SC) { // 쿠션에서 쉬어요
       if (stepToward(b, SC.petBed.x, SC.petBed.y, dt, 90) < 3) { b.pose = 'sleep'; if (fresh(p, 'restDay')) { p.restDay = S.dayCount; addLove(p, 2); petSay('(쿠션에서 꾸벅꾸벅) 💤', 2.4); } }
-    } else followOwner(b, player.x, player.y, player.dir, SC, dt, petCap(p));
+    } else followOwner(b, player.x, player.y, player.dir, SC, dt, petCap(p), !player.moving);
     greetPets(p);
   }
   for (const q of ON.peers.values()) {
@@ -105,7 +112,7 @@ function updatePets(dt) {
     if (!q.petB) q.petB = newPetBody(q.x, q.y);
     const b = q.petB; b.hop = Math.max(0, b.hop - dt); b.heart = Math.max(0, b.heart - dt);
     if (q.act === 'sleep' && b.sc === SC) { b.pose = 'sleep'; continue; }
-    followOwner(b, q.x, q.y, q.dir || 0, SC, dt, q.run || q.bike ? 210 : 130);
+    followOwner(b, q.x, q.y, q.dir || 0, SC, dt, q.run || q.bike ? 210 : 130, !q.mv);
   }
 }
 // 🤝 친구 펫과 마주치면 서로 반겨요 (각자 화면에서 그려요)
@@ -172,6 +179,16 @@ function petIdle(dt) {
 const petSpeaker = { get x() { return PET.x; }, get y() { return PET.y + 26; }, get hidden() { return !myPet() || PET.sc !== SC; } };
 function petSay(text, dur = 2) { const p = myPet(); if (p) say(petSpeaker, text, dur, escHtml(p.n)); }
 keyHooks.push((code) => { if (code === 'KeyQ' && state === 'play' && myPet()) { throwBall(); return true; } return false; });
+// 🎪 R: 배운 재주를 차례대로 부려요 (앉아 → 손! → 빙글빙글 …)
+let trickNext = 0;
+function quickTrick() {
+  const p = myPet();
+  if (!p) { toast('🐾 함께 다니는 펫이 없어요'); return; }
+  if (PET.sc !== SC || PET.trick) return;
+  const learned = TRICKS.filter((t) => p.love >= t.love);
+  doTrick(learned[trickNext++ % learned.length].id);
+}
+keyHooks.push((code) => { if (code === 'KeyR' && state === 'play' && myPet()) { quickTrick(); return true; } return false; });
 
 /* ---------- 그림 ---------- */
 // pd: { k, c, h, nk } · b: 움직임 (dir · step · hop · pose · trick · heart)
@@ -352,7 +369,7 @@ function openPetMenu() {
       const p = myPet();
       if (!p) return '모두 집에서 쉬고 있어요. 데리고 나갈 펫을 골라요.';
       const K = PET_KINDS[S.petOn], learned = TRICKS.filter((t) => p.love >= t.love).length;
-      return `💗 친밀도 ${petLoveTxt(p.love)} ${p.love}/100 · 🍖 배부름 ${petBar(p.hunger)} ${p.hunger}${p.hunger < 25 ? ' <b>배고파요!</b>' : ''}<br>${K.name} · ${K.colors[p.c][0]} · 🎪 재주 ${learned}/${TRICKS.length} · <kbd>Q</kbd> 공 던지기<br>오늘: ${p.petDay === S.dayCount ? '쓰다듬기 ✓' : '쓰다듬기 ·'} ${p.fedDay === S.dayCount ? '간식 ✓' : '간식 ·'} 공놀이 ${p.playDay === S.dayCount ? Math.min(3, p.playN || 0) : 0}/3`;
+      return `💗 친밀도 ${petLoveTxt(p.love)} ${p.love}/100 · 🍖 배부름 ${petBar(p.hunger)} ${p.hunger}${p.hunger < 25 ? ' <b>배고파요!</b>' : ''}<br>${K.name} · ${K.colors[p.c][0]} · 🎪 재주 ${learned}/${TRICKS.length}${isTouch() ? '' : ' · <kbd>Q</kbd> 공 던지기 · <kbd>R</kbd> 재주'}<br>오늘: ${p.petDay === S.dayCount ? '쓰다듬기 ✓' : '쓰다듬기 ·'} ${p.fedDay === S.dayCount ? '간식 ✓' : '간식 ·'} 공놀이 ${p.playDay === S.dayCount ? Math.min(3, p.playN || 0) : 0}/3`;
     },
     items: () => {
       const p = myPet(), list = [];
@@ -375,8 +392,8 @@ function openPetMenu() {
           bagAdd(food, -1); renderBar(); p.hunger = Math.min(100, p.hunger + 25); PET.hop = 0.35; persist(); sfx.pop();
           setTimeout(() => petSay(`${FOODS[food].emoji} 나눠 줘서 고마워요! 💗`), 100); return true;
         } });
-        list.push({ label: '🎾 공 던지기', right: 'Q · 바라보는 쪽으로', act: () => { setTimeout(throwBall, 120); return false; } });
-        list.push({ label: '🎪 재주 부리기', right: `${TRICKS.filter((t) => p.love >= t.love).length}/${TRICKS.length}`, act: () => { setTimeout(openTrickMenu, 0); return false; } });
+        list.push({ label: '🎾 공 던지기', right: isTouch() ? '바라보는 쪽으로' : 'Q · 바라보는 쪽으로', act: () => { setTimeout(throwBall, 120); return false; } });
+        list.push({ label: '🎪 재주 부리기', right: `${isTouch() ? '' : 'R · '}${TRICKS.filter((t) => p.love >= t.love).length}/${TRICKS.length}`, act: () => { setTimeout(openTrickMenu, 0); return false; } });
         list.push({ label: '🎨 털 색 바꾸기', right: `${PET_KINDS[S.petOn].colors[p.c][0]} → ${PET_KINDS[S.petOn].colors[(p.c + 1) % 3][0]}`, act: () => { p.c = (p.c + 1) % 3; persist(); sfx.select(); PET.hop = 0.35; return true; } });
         list.push({ label: '🎀 소품 입히기', right: [p.h, p.nk].filter(Boolean).map((id) => PET_ITEMS[id].emoji).join(' ') || (S.petItems.length ? '' : '펫 소품 가게에서 사요'), act: () => { setTimeout(openPetDress, 0); return false; } });
         list.push({ label: '✏️ 이름 바꾸기', right: escHtml(p.n), act: () => {
