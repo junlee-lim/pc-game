@@ -28,6 +28,9 @@ const BAG_INFO = () => ({ ...EXTRA_BAG, ...FOODS });
 const SHOP_ITEMS = [
   ['straw', '밀짚모자', '👒', 25, 'hat'], ['ribbon', '분홍 리본', '🎀', 15, 'hat'], ['crown', '반짝 왕관', '👑', 60, 'hat'], ['flower', '꽃 머리핀', '🌼', 12, 'hat'],
   ['glasses', '동글 선글라스', '🕶️', 20, 'face'], ['balloon', '하트 풍선', '🎈', 18, 'hand'], ['parasol', '레이스 양산', '⛱️', 28, 'hand'],
+  ['foxmask', '여우 가면', '🦊', 22, 'face'], ['pandamask', '판다 가면', '🐼', 22, 'face'], ['tigermask', '호랑이 가면', '🐯', 26, 'face'],
+  ['bunnymask', '토끼 가면', '🐰', 22, 'face'], ['frogmask', '개구리 가면', '🐸', 22, 'face'], ['heromask', '영웅 눈가리개', '🦸', 18, 'face'], ['ghostmask', '유령 가면', '👻', 24, 'face'],
+  ['hahoe', '하회탈', '🎭', 32, 'face'], ['dokkaebi', '도깨비 가면', '👹', 32, 'face'], ['masquerade', '무도회 가면', '🦋', 38, 'face'],
   ['fishbag', '금붕어 봉지', '🐠', 0, 'hand'], ['starband', '별 머리띠', '⭐', 0, 'hat'], ['catmask', '고양이 가면', '🐱', 0, 'face'], ['blossom', '벚꽃 화관', '🌸', 0, 'hat'],
   ['melonhat', '수박 모자', '🍉', 0, 'hat'], ['beret', '단풍 베레모', '🍁', 0, 'hat'], ['knithat', '방울 털모자', '🧶', 0, 'hat'], ['bffheart', '단짝 하트 스티커', '💗', 0, 'face'], ['helmet', '반짝 우주 헬멧', '🧑‍🚀', 0, 'hat'],
 ].map(([id, name, emoji, price, slot]) => ({ id, name, emoji, price, slot }));

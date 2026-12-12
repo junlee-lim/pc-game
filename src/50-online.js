@@ -72,7 +72,7 @@ function refreshBadge() {
   const tail = chatHidden ? (unread ? ` · <span class="new">💬 새 메시지 ${unread}</span>` : ' · 💬 채팅 보기') : '';
   const touch = document.body.classList.contains('touch'); // 휴대폰에선 짧게 (누르면 채팅창 열고 닫기)
   const waking = () => (ON.everConnected ? (touch ? '🌐 다시 연결 중…' : '🌐 서버에 다시 연결하는 중…') : typeof wakeText === 'function' ? wakeText(touch) : '🌐 연결 중…');
-  if (touch) onBadge.innerHTML = ON.connected ? `🌐 <b>${ON.peers.size + 1}</b>명 · ${unread ? `<span class="new">💬 ${unread}</span>` : chatHidden ? '💬 채팅 보기' : '💬 채팅 접기'}` : waking();
+  if (touch) onBadge.innerHTML = ON.connected ? `🌐 <b>${ON.peers.size + 1}</b>명${unread ? ` <span class="new">💬${unread}</span>` : ''}` : waking();
   else onBadge.innerHTML = ON.connected ? `🌐 온라인 <b>${ON.peers.size + 1}</b>명 · ${escHtml(ON.name)} · <kbd>T</kbd> 채팅${tail}` : waking();
 }
 chatLog.addEventListener('mousedown', (e) => { if (chatOpen()) e.preventDefault(); });
@@ -166,10 +166,12 @@ function applyPeer(p, d) {
   }
   if (d.look) p.look = validLook(d.look);
   if (d.eq) p.eq = validEq(d.eq);
+  if ('pet' in d) p.pet = d.pet && PET_KINDS[d.pet.k] ? { k: d.pet.k, n: String(d.pet.n || '').slice(0, 8), c: clamp(d.pet.c | 0, 0, 2), h: PET_ITEMS[d.pet.h] && PET_ITEMS[d.pet.h].slot === 'h' ? d.pet.h : '', nk: PET_ITEMS[d.pet.nk] && PET_ITEMS[d.pet.nk].slot === 'nk' ? d.pet.nk : '' } : null;
 }
 // 같은 도트 마을에서, 같은 장면(바깥 '' · 같은 집)에 있을 때 보여요
 const peerVisible = (p) => !p.hid && p.isl === curIslId() && p.room === SC.roomId;
-drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p)) list.push({ y: p.y, c: p }); });
+const POSE_ACTS = ['bath', 'rest', 'ride', 'sleep']; // 온천 · 의자 · 회전목마 · 침대는 그 자리 모습으로 따로 그려요
+drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p) && !POSE_ACTS.includes(p.act)) list.push({ y: p.y, c: p }); });
 nearHooks.push((fx, fy) => {
   let best = null;
   for (const p of ON.peers.values()) { if (!peerVisible(p)) continue; const d = Math.hypot(p.x - fx, p.y - fy); if (d < 20 && (!best || d < best.d)) best = { d, label: `💬 ${p.name}님과 놀기`, action: () => openPeerMenu(p) }; }
@@ -185,7 +187,7 @@ function updatePeers(dt) {
     const vis = peerVisible(p) && state !== 'title';
     p.hidden = !vis;
     if (!vis) { p.tag.style.display = 'none'; continue; }
-    const s = toScreen(p.x, p.y - 34 - (p.look.ears === 'bunny' ? 8 : 0));
+    const s = toScreen(p.x, p.y - (p.act === 'sleep' ? 58 : 34) - (p.look.ears === 'bunny' ? 8 : 0)); // 누워 자면 베개 위로 머리가 올라가요
     const show = s.x > -50 && s.x < innerWidth + 50 && s.y > -50 && s.y < innerHeight + 50;
     p.tag.style.display = show ? '' : 'none';
     if (show) { p.tag.style.left = s.x + 'px'; p.tag.style.top = s.y + 'px'; }
@@ -310,7 +312,7 @@ function onVisitRes(m) {
 function myState() {
   const mv = Math.hypot(player.x - ON.lastX, player.y - ON.lastY) > 0.3;
   ON.lastX = player.x; ON.lastY = player.y;
-  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: S.equipped, look, act: myAct() };
+  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: S.equipped, look, act: myAct(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null };
 }
 function netSend(m) { if (ON.connected && ON.ws.readyState === 1) ON.ws.send(JSON.stringify(m)); }
 function connectOnline() {

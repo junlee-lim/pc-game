@@ -56,7 +56,7 @@ const S = {
   quest: save.get('quest', null), questDay: save.get('questDay', -1), questsDone: save.get('questsDone', 0),
   daily: save.get('daily', null),
   garden: save.get('garden', [null, null, null, null, null, null]),
-  jobDay: save.get('jobDay', -1), jobN: save.get('jobN', 0),
+  jobDay: save.get('jobDay', -1), jobN: save.get('jobN', 0), miniLv: save.get('miniLv', {}),
   fishDex: save.get('fishDex', {}), bugDex: save.get('bugDex', {}),
   bikeRented: save.get('bikeRented', false), bikeRentDay: save.get('bikeRentDay', null), bikeFee: save.get('bikeFee', 0),
 };

@@ -8,16 +8,16 @@ const FURNITURE = [
   { id: 'rug', name: '폭신 러그', emoji: '🟣', price: 20 }, { id: 'plant', name: '몬스테라 화분', emoji: '🪴', price: 15 },
   { id: 'tank', name: '금붕어 어항', emoji: '🐠', price: 35 }, { id: 'shelf', name: '책장', emoji: '📚', price: 28 },
   { id: 'lamp', name: '버섯 스탠드', emoji: '🍄', price: 22 }, { id: 'teddy', name: '커다란 곰인형', emoji: '🧸', price: 40 },
-  { id: 'radio', name: '레트로 라디오', emoji: '📻', price: 30 },
+  { id: 'radio', name: '레트로 라디오', emoji: '📻', price: 30 }, { id: 'petbed', name: '펫 쿠션', emoji: '🐾', price: 30 },
   { id: 'sakurapot', name: '벚꽃 분재', emoji: '🌸', price: 0, season: 'spring' }, { id: 'fan', name: '하늘색 선풍기', emoji: '🌀', price: 0, season: 'summer' },
   { id: 'pumpkin', name: '호박 랜턴', emoji: '🎃', price: 0, season: 'autumn' }, { id: 'xtree', name: '미니 크리스마스 트리', emoji: '🎄', price: 0, season: 'winter' },
 ];
 const HOUSE_LEVELS = [null, { w: 13, d: 9, rent: 25, name: '아담한 방' }, { w: 17, d: 11, rent: 45, name: '넓은 방', cost: 250, lv: 3 }, { w: 21, d: 13, rent: 70, name: '커다란 방', cost: 600, lv: 6 }];
 const RENT_EVERY = 5;
 // 3D 버전 기본 자리 (아담한 방 기준, 가운데에서 몇 칸)
-const FURN_DEFAULT = { rug: [0, 0.5], plant: [-5.7, 3.5], tank: [-5.8, 0.6], shelf: [0.6, -4], lamp: [-3.4, -3.9], teddy: [-3.4, -2.2], radio: [5.8, 3.5], sakurapot: [5.7, 2.1], fan: [-2.2, -3.6], pumpkin: [3.3, -3.7], xtree: [-1.8, 2.6] };
+const FURN_DEFAULT = { rug: [0, 0.5], plant: [-5.7, 3.5], tank: [-5.8, 0.6], shelf: [0.6, -4], lamp: [-3.4, -3.9], teddy: [-3.4, -2.2], radio: [5.8, 3.5], sakurapot: [5.7, 2.1], fan: [-2.2, -3.6], pumpkin: [3.3, -3.7], xtree: [-1.8, 2.6], petbed: [3.4, 1.6] };
 // [가로 칸, 막는 칸(가로, 세로)] — 러그는 바닥에 깔려요
-const FURN_SIZE = { rug: [0, 0, 0], plant: [1, 1, 1], tank: [1, 1, 2], shelf: [2, 2, 1], lamp: [1, 1, 1], teddy: [1, 1, 1], radio: [1, 1, 1], sakurapot: [1, 1, 1], fan: [1, 1, 1], pumpkin: [1, 1, 1], xtree: [1, 1, 1] };
+const FURN_SIZE = { rug: [0, 0, 0], plant: [1, 1, 1], tank: [1, 1, 2], shelf: [2, 2, 1], lamp: [1, 1, 1], teddy: [1, 1, 1], radio: [1, 1, 1], sakurapot: [1, 1, 1], fan: [1, 1, 1], pumpkin: [1, 1, 1], xtree: [1, 1, 1], petbed: [0, 0, 0] };
 
 /* ---------- 가구 · 방 물건 그림 ---------- */
 const FURN_ART = {
@@ -33,6 +33,7 @@ const FURN_ART = {
   pumpkin: () => art(20, 20, 10, 18, (g) => { shadow(g, 10, 18, 7); disc('#ff8f2c', 10, 11, 8, g, 0.8); px('#e07a1c', 6, 5, 1, 12, g); px('#e07a1c', 13, 5, 1, 12, g); px('#6a8a3c', 9, 2, 2, 3, g); px('#ffd166', 6, 9, 2, 2, g); px('#ffd166', 12, 9, 2, 2, g); px('#ffd166', 8, 13, 4, 1, g); }),
   xtree: () => art(22, 34, 11, 32, (g) => { shadow(g, 11, 32, 6); px('#ff6f6f', 7, 26, 8, 6, g); for (let i = 0; i < 3; i++) { const w = 18 - i * 5; for (let r = 0; r < 8; r++) px('#4fae6a', 11 - (w * r) / 16, 18 - i * 7 + r, (w * r) / 8 + 1, 1, g); } px('#ffd34d', 10, 1, 3, 3, g); for (let i = 0; i < 6; i++) px(['#ff6f6f', '#ffd166', '#9fd6ff'][i % 3], 6 + ((i * 7) % 11), 9 + i * 3, 2, 2, g); }),
 };
+FURN_ART.petbed = () => art(26, 18, 13, 12, (g) => { shadow(g, 13, 13, 11); disc('#c98aa0', 13, 10, 12, g, 0.55); disc('#ffd6e2', 13, 9, 10, g, 0.5); disc('#fff0f5', 13, 9, 6.5, g, 0.45); px('#e8a8bc', 11, 8, 4, 2, g); for (const [dx, dy] of [[-2, -2], [0, -3], [2, -2]]) px('#e8a8bc', 13 + dx - 1, 8 + dy, 1, 1, g); });
 const furnArt = {}, furnArtFlip = {};
 function getFurnArt(id, flip) {
   if (!furnArt[id]) furnArt[id] = FURN_ART[id]();
@@ -79,12 +80,13 @@ function buildHouseRoom(data, owner) {
   const hw = H.w / 2, hd = H.d / 2;
   // 붙박이: 침대 · 옷장 · 책상 (3D 버전과 같은 자리)
   roomPut(sc, ROOM_ART.bed, -hw + 1.5, -hd + 2.8, 2, 3);
+  sc.bed = roomPos(sc, -hw + 1.5, -hd + 2.8); // 누울 자리
   roomPut(sc, ROOM_ART.wardrobe, hw - 1.2, -hd + 1.2, 2, 1);
   roomPut(sc, ROOM_ART.desk, hw - 1.2, -hd + 5.7, 2, 1);
   const mine = !owner;
   const notMine = () => { if (mine) return false; sfx.no(); toast(`${owner.name}님 집이에요. 내 집에서 해 주세요 🏠`); return true; };
   const ip = (lx, ly) => roomPos(sc, lx, ly);
-  sc.inter.push({ ...ip(-hw + 2.8, -hd + 2.6), r: 18, label: '🛏️ 침대에서 잠자기', action: () => notMine() || sleepInBed() });
+  sc.inter.push({ ...ip(-hw + 2.8, -hd + 2.6), r: 18, get label() { const m = sleepMate(); return m ? `🛏️ ${m.name}님 옆에서 같이 자기` : mine ? '🛏️ 침대에서 잠자기' : `🛏️ ${owner.name}님 침대에서 자기`; }, action: () => sleepInBed() }); // 친구 집에서도 잘 수 있어요
   sc.inter.push({ ...ip(hw - 1.2, -hd + 2.1), r: 16, label: '👗 옷장 열기', action: () => notMine() || openCloset() });
   sc.inter.push({ ...ip(hw - 2.4, -hd + 5.5), r: 18, label: '📖 가구 카탈로그 · 집 넓히기', action: () => notMine() || openCatalog() });
   // 가구
@@ -95,6 +97,7 @@ function buildHouseRoom(data, owner) {
     const lx = clamp(+L[0] || 0, -hw + 0.6, hw - 0.6), ly = clamp(+L[1] || 0, -hd + 0.6, hd - 0.6);
     const sz = FURN_SIZE[f.id], o = roomPut(sc, getFurnArt(f.id, Math.cos(+L[2] || 0) < -0.01), lx, ly + (f.id === 'rug' ? 0 : 0.5), sz[1], sz[2]);
     o.furn = f.id;
+    if (f.id === 'petbed') { o.under = true; sc.petBed = ip(lx, ly + 0.5); } // 펫이 올라가 쉬는 쿠션 (밟고 지나갈 수 있어요)
     if (f.id === 'rug') o.under = true; // 러그는 늘 바닥에 깔려요 (다른 것보다 먼저 그려요)
     if (f.id === 'radio') sc.inter.push({ ...ip(lx, ly + 1.2), r: 14, label: '📻 라디오 켜기', action: () => { for (let i = 0; i < 8; i++) beep(pick([523, 659, 784, 880, 1047]), 0.3, 'triangle', 0.05, i * 0.18); say(player, '♪ 랄랄라~ 🎶', 2); } });
   }
@@ -111,20 +114,17 @@ function enterMyHouse() {
   goScene(sc, sc.door.x, sc.door.y - 14, 1, () => say(player, '역시 집이 최고야~ 🏠', 2.5));
 }
 const inMyHouse = () => SC.id === 'home' && !roomOwner;
+// 🏠 어디서든 바로 내 집으로 (다른 섬 · 친구 집에서도)
+function goHome() {
+  if (state !== 'play') { toast('지금은 집에 갈 수 없어요. 하던 걸 먼저 마쳐요 🙂'); return; }
+  if (inMyHouse()) { toast('🏠 벌써 집이에요!'); return; }
+  if (follower) { say(follower, '다음에 또 놀자! 👋', 2.4, follower.name); setFollower(null); }
+  roomOwner = null; enterMyHouse(); toast('🏠 집으로 슝~', 2);
+}
 function rebuildMyHouse() { if (!inMyHouse()) return; const sc = buildHouseRoom(S, null); SC = sc; player.x = clamp(player.x, T * 1.5, (sc.MW - 1.5) * T); player.y = clamp(player.y, T * 3.5, (sc.MH - 2) * T); }
 
 /* ---------- 침대 · 카탈로그 · 집 넓히기 · 월세 ---------- */
-function sleepInBed() {
-  state = 'busy'; say(player, '잘 자~ 💤', 1.5); sfx.ok();
-  fadeDir = 1;
-  fadeFn = () => {
-    const h = S.clock / 60, night = h >= 19.5 || h < 4.5;
-    advanceClockTo(night ? 7 * 60 : h < 16.5 ? 17 * 60 + 15 : 20 * 60);
-    gainHP(100, '푹 잤어요'); persist(); fadeDir = -1; state = 'play';
-    toast(night ? '☀️ 좋은 아침! 새로운 하루가 밝았어요' : h < 16.5 ? '🌇 한숨 자고 나니 노을이 지고 있어요' : '🌙 푹 자고 일어나니 밤이 되었어요', 3.2);
-    setTimeout(() => say(player, '으~ 개운하다! 🙆', 2.5), 400);
-  };
-}
+// 🛏️ 잠자기는 66-onplay.js 에 있어요 (친구와 같이 자기)
 function openCatalog() {
   sfx.ok();
   openMenu({

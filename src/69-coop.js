@@ -44,6 +44,18 @@ ONPLAY.coop = (m) => {
   switch (m.step) {
     case 'ask': {
       if (!p) return;
+      // 둘이 동시에 서로 신청했어요: 번호가 작은 쪽이 신청한 사람(host), 큰 쪽이 자기 신청을 거두고 받아요
+      if (COOP.out && COOP.out.to === m.from && !COOP.in && !COOP.game && !FC.on) {
+        if (Number(ON.id) < Number(m.from)) return; // 내 신청이 남아요 — 친구가 곧 받아 줘요
+        const myG = COOP.out.g; endCoopOut();
+        if (myG === g) { // 같은 놀이면 바로 같이 시작
+          COOP.in = { gid: m.gid, from: m.from, g, ok: true };
+          setTimeout(() => { if (COOP.in && COOP.in.gid === m.gid) COOP.in = null; }, 30000);
+          reply('ok'); toast(`${COOP_NAME[g]} · ${name}님도 같이 하재요! 바로 시작해요`, 2.5);
+          return;
+        }
+        toast(`${name}님도 동시에 신청했어요. 친구 신청을 먼저 볼게요`, 2.5); // 다른 놀이면 친구 신청 창을 띄워요
+      }
       if (state !== 'play' || coopBusy()) { reply('no'); return; }
       if (g === 'job' && jobsLeft() <= 0) { reply('nojob'); toast(`${name}님이 함께 아르바이트를 하재요. 그런데 오늘 아르바이트를 다 했어요`, 3); return; }
       COOP.in = { gid: m.gid, from: m.from, g };

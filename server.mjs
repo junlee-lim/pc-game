@@ -64,10 +64,13 @@ const cleanLook = (l) => (l && typeof l === 'object' ? {
   ears: ['bear', 'cat', 'bunny'].includes(l.ears) ? l.ears : 'bear',
   accent: Number.isInteger(l.accent) && l.accent >= 0 && l.accent <= 0xffffff ? l.accent : 0xffa3b8,
 } : null);
-const ACTS = ['hop', 'bike', 'jump', 'fish', 'ride', 'bath', 'rest', 'mini', 'photo', 'star', 'fire', 'follow'];
+const PET_IDS = ['dog', 'cat', 'chick', 'hamster', 'bunny', 'fox', 'penguin', 'dragon', 'unicorn'];
+const petItem = (v) => { const id = str(v, 12); return /^p[a-z]+$/.test(id) ? id : ''; };
+const cleanPet = (p) => (p && typeof p === 'object' && PET_IDS.includes(p.k) ? { k: p.k, n: str(p.n, 8), c: Math.max(0, Math.min(2, Math.round(num(p.c, 9)))), h: petItem(p.h), nk: petItem(p.nk) } : null);
+const ACTS = ['hop', 'bike', 'jump', 'fish', 'ride', 'bath', 'rest', 'mini', 'photo', 'star', 'fire', 'follow', 'sleep'];
 const cleanState = (m) => ({
   x: num(m.x), y: num(m.y), z: num(m.z), r: num(m.r, 100),
-  mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look),
+  mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look), pet: cleanPet(m.pet),
   act: ACTS.includes(m.act) ? m.act : '', // 지금 하는 놀이 (자전거 · 낚시 · 온천 …)
 });
 // 함께 아르바이트 화면 (신청한 사람 → 받은 사람)
@@ -105,7 +108,7 @@ const DIRECT = {
   // ✊ 가위바위보
   // 🤝 함께 하는 미니게임 (함께 아르바이트 · 낚시 대회)
   coop: (m) => ({ gid: Math.round(num(m.gid, 1e9)), g: m.g === 'fish' ? 'fish' : 'job', step: COOP_STEPS.includes(m.step) ? m.step : 'no', d: Math.round(num(m.d, 9999)), s: m.step === 'snap' || m.step === 'end' ? cleanSnap(m.s) : undefined }),
-  rps: (m) => ({ gid: Math.round(num(m.gid, 1e9)), step: ['ask', 'pick', 'res', 'no', 'poor'].includes(m.step) ? m.step : 'no', c: ['r', 'p', 's'].includes(m.c) ? m.c : '' }),
+  rps: (m) => ({ gid: Math.round(num(m.gid, 1e9)), step: ['ask', 'ok', 'pick', 'no', 'poor', 'busy'].includes(m.step) ? m.step : 'no', c: ['r', 'p', 's'].includes(m.c) ? m.c : '' }),
 };
 const pub = (p) => ({ id: p.id, name: p.name, ...p.st });
 
