@@ -21,7 +21,7 @@
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a10; font-family: 'Galmuri11', monospace; color: var(--ink); -webkit-font-smoothing: none; user-select: none; }
-    #game { position: fixed; left: 0; top: 0; image-rendering: pixelated; }
+    #game { position: fixed; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; }
     .hidden { display: none !important; }
     .panel {
       position: fixed; background: var(--paper); border: 4px solid var(--wood-dark);
@@ -178,12 +178,15 @@
     #guide .g-title b { color: var(--pink); }
     #guide .g-step small { display: block; margin-left: 22px; font-size: 11px; color: var(--ink-soft); }
     #guide .g-step.ok { color: var(--ink-soft); text-decoration: line-through; }
-    body.touch #guide { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 120px; font-size: 11px; padding: 8px 12px; min-width: 0; max-width: min(260px, 54vw); line-height: 1.5; }
+    body.touch #guide { right: auto; left: calc(8px + env(safe-area-inset-left)); top: calc(60px + env(safe-area-inset-top)); font-size: 11px; padding: 8px 12px; min-width: 0; max-width: min(260px, 54vw); line-height: 1.5; }
     body.touch #guide small { font-size: 10px; }
     #tclose { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; height: 48px; padding: 0 26px; border-radius: 12px; font-size: 17px; }
     #tclose.hidden { display: none; }
-    body.touch #help { top: 60px; left: 8px; font-size: 12px; line-height: 1.7; padding: 10px 14px; max-width: min(520px, 70vw); z-index: 30; }
+    body.touch #help { top: calc(60px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); font-size: 12px; line-height: 1.7; padding: 10px 14px; max-width: min(520px, 70vw); z-index: 30; }
     body.touch #onlineBadge { pointer-events: auto; cursor: pointer; }
+    /* 휴대폰: H 동그라미는 오른쪽 위 상태 카드와 같은 높이에 (노치 · 상태 표시줄을 피해요) · 가방은 A 버튼 위 🎒 를 써요 */
+    body.touch #helpDot { left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); width: 44px; height: 44px; }
+    body.touch #bar { display: none !important; }
     body.touch #clock { right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); padding: 6px 9px; font-size: 11px; line-height: 1.5; min-width: 0; white-space: nowrap; }
     body.touch #clock .day { font-size: 11px; }
     body.touch #clock .l2 { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
@@ -193,7 +196,7 @@
     body.touch #prompt { bottom: 78px; font-size: 13px; padding: 8px 14px; max-width: 60vw; white-space: normal; text-align: center; cursor: pointer; }
     body.touch #talk { bottom: 78px; width: min(560px, 64vw); font-size: 14px; padding: 14px 18px; }
     body.touch #place { font-size: 13px; padding: 6px 14px; top: 8px; }
-    body.touch #toast { top: 52px; font-size: 13px; padding: 8px 14px; max-width: 88vw; white-space: normal; text-align: center; }
+    body.touch #toast { top: 50%; transform: translate(-50%, -50%); z-index: 45; font-size: 13px; padding: 8px 14px; max-width: 88vw; white-space: normal; text-align: center; }
     body.touch #menu { max-height: 80vh; padding: 16px 16px 12px; touch-action: pan-y; }
     body.touch #menu li { padding: 11px 12px; }
     body.touch #menu .foot { display: none; }
@@ -202,12 +205,12 @@
     body.touch #mini canvas { width: auto; max-width: 64vw; max-height: 62vh; }
     body.touch #miniInfo { font-size: 11px; margin-top: 4px; }
     body.touch #onlineBadge { right: auto; left: calc(58px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); bottom: auto; font-size: 12px; padding: 5px 10px; }
-    body.touch #chatLog { right: auto; left: calc(8px + env(safe-area-inset-left)); top: 120px; bottom: auto; width: min(300px, 46vw); font-size: 12px; padding: 8px 10px; }
+    body.touch #chatLog { right: auto; left: calc(8px + env(safe-area-inset-left)); top: calc(64px + env(safe-area-inset-top)); bottom: auto; width: min(300px, 46vw); font-size: 12px; padding: 8px 10px; }
     body.touch #chatLog .cl-msgs { max-height: 84px; }
-    body.touch #chatLog.open { top: 120px; bottom: auto; }
+    body.touch #chatLog.open { top: calc(64px + env(safe-area-inset-top)); bottom: auto; }
     body.touch #chatLog.open .cl-msgs { max-height: 28vh; }
-    body.touch #chatInput { top: 12px; bottom: auto; width: min(520px, 70vw); }
-    body.touch #whisperTag { top: 62px; bottom: auto; }
+    body.touch #chatInput { top: auto; bottom: calc(var(--kb, 0px) + 8px); width: min(520px, 92vw); z-index: 45; font-size: 16px; }
+    body.touch #whisperTag { top: auto; bottom: calc(var(--kb, 0px) + 62px); z-index: 45; }
     body.touch #bigmap canvas { max-height: 74vh; width: auto !important; max-width: 86vw; }
     body.touch #reel { bottom: 90px; }
     body.touch #photoHint { display: none; }
@@ -220,8 +223,8 @@
       body.touch #prompt { max-width: 90vw; }
       body.touch #mini canvas { max-width: 90vw; max-height: 46vh; }
       body.touch #mini { top: 40%; }
-      body.touch #chatLog { width: min(300px, 70vw); top: 170px; }
-      body.touch #chatLog.open { top: 170px; }
+      body.touch #chatLog { width: min(300px, 70vw); top: calc(114px + env(safe-area-inset-top)); }
+      body.touch #chatLog.open { top: calc(114px + env(safe-area-inset-top)); }
       body.touch #chatInput { width: 92vw; }
     }
     @media (orientation: landscape) and (max-height: 500px) {
@@ -231,7 +234,7 @@
       .tb.mid { width: 50px; height: 50px; font-size: 19px; }
       #tbtns .tb.small { width: 38px; height: 38px; font-size: 16px; border-width: 3px; }
       body.touch #prompt, body.touch #talk { bottom: 62px; }
-      body.touch #guide { top: 112px; font-size: 10px; padding: 6px 10px; }
+      body.touch #guide { top: calc(54px + env(safe-area-inset-top)); font-size: 10px; padding: 6px 10px; }
       body.touch #guide small { display: none !important; }
     }
     #chatLog .fr[data-pid]:hover { background: #efe4ff; }
@@ -375,14 +378,21 @@ const ctx = cv.getContext('2d');
 let SCALE = 3, VW = 400, VH = 260; // 도트 한 칸 = 화면 SCALE 픽셀, VW·VH = 화면에 보이는 도트 수
 // 화면은 실제 픽셀 크기로 그리고, 도트를 SCALE 배로 키워 그려요.
 // 그래서 카메라가 도트 1칸보다 잘게(1/SCALE 칸씩) 움직일 수 있어 화면이 부드럽게 흘러요.
+// 화면 크기는 캔버스가 실제로 차지한 크기(화면 전체)로 재요.
+// 휴대폰은 주소창이 숨거나 키보드가 닫힐 때 innerHeight 가 늦게 바뀌어서 아래가 비는 일이 있었어요
+const screenW = () => cv.clientWidth || innerWidth, screenH = () => cv.clientHeight || innerHeight;
 function resize() {
-  SCALE = clamp(Math.round(Math.min(innerWidth / 420, innerHeight / 270)), 2, 5);
-  VW = innerWidth / SCALE; VH = innerHeight / SCALE;
-  cv.width = innerWidth; cv.height = innerHeight;
-  cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+  const w = screenW(), h = screenH();
+  SCALE = clamp(Math.round(Math.min(w / 420, h / 270)), 2, 5);
+  VW = w / SCALE; VH = h / SCALE;
+  cv.width = w; cv.height = h;
   ctx.imageSmoothingEnabled = false;
 }
 addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 300));
+if (window.visualViewport) visualViewport.addEventListener('resize', () => resize());
+// 크기가 바뀌었는데 알림이 안 오는 경우도 있어서, 그릴 때마다 한 번씩 확인해요
+const checkSize = () => { if ((cv.width !== screenW() || cv.height !== screenH()) && state !== 'photo') resize(); };
 resize();
 
 // 점 · 원 그리기 (도트용)
@@ -4749,7 +4759,7 @@ function startPhoto() {
 }
 function setPhotoZoom(z) {
   PH.z = clamp(z, -1, 3);
-  SCALE = Math.max(1, PH.base + PH.z); VW = innerWidth / SCALE; VH = innerHeight / SCALE;
+  SCALE = Math.max(1, PH.base + PH.z); VW = cv.width / SCALE; VH = cv.height / SCALE;
 }
 function endPhoto() {
   state = 'play'; PH.dx = PH.dy = 0;
@@ -6002,12 +6012,22 @@ if (TOUCH) {
   $('title').querySelector('.small').textContent = '왼쪽 조이스틱으로 걷고, A 버튼으로 말 걸기 · 이용하기';
   // 채팅 입력창 밖을 누르면 (글자를 안 썼으면) 채팅을 닫아요
   chatBox.addEventListener('blur', () => setTimeout(() => { if (chatOpen() && !chatBox.value.trim()) closeChat(); }, 150));
+  // ⌨️ 휴대폰 키보드가 올라오면 채팅 입력칸이 키보드 바로 위에 붙어요 (--kb = 키보드에 가려진 높이)
+  const vv = window.visualViewport;
+  const fitKeyboard = () => {
+    const kb = vv ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    document.body.style.setProperty('--kb', kb + 'px');
+    // 아이폰은 키보드가 닫힌 뒤에도 화면이 위로 밀린 채 남아서 아래가 비어 보여요 → 제자리로
+    if (!kb && !document.activeElement.matches('input, textarea') && (scrollX || scrollY)) scrollTo(0, 0);
+  };
+  if (vv) { vv.addEventListener('resize', fitKeyboard); vv.addEventListener('scroll', fitKeyboard); }
+  document.addEventListener('focusout', () => setTimeout(fitKeyboard, 300));
   // 휴대폰에선 처음에 채팅창을 접어 둬요 (온라인 표시를 누르면 펼쳐져요)
   if (save.get('chatHidden', null) === null) setChatHidden(true);
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 아래 🎒 버튼이 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")
@@ -6488,6 +6508,7 @@ function frame() {
   run('updateSeasons', () => updateSeasons(dt));
   run('updateBugs', () => updateBugs(dt));
   run('updateMinimap', () => updateMinimap(dt));
+  run('checkSize', () => checkSize());
   run('updateHUD', () => updateHUD());
   run('updateBubbles', () => updateBubbles());
 }

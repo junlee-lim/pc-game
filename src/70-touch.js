@@ -146,12 +146,22 @@ if (TOUCH) {
   $('title').querySelector('.small').textContent = '왼쪽 조이스틱으로 걷고, A 버튼으로 말 걸기 · 이용하기';
   // 채팅 입력창 밖을 누르면 (글자를 안 썼으면) 채팅을 닫아요
   chatBox.addEventListener('blur', () => setTimeout(() => { if (chatOpen() && !chatBox.value.trim()) closeChat(); }, 150));
+  // ⌨️ 휴대폰 키보드가 올라오면 채팅 입력칸이 키보드 바로 위에 붙어요 (--kb = 키보드에 가려진 높이)
+  const vv = window.visualViewport;
+  const fitKeyboard = () => {
+    const kb = vv ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    document.body.style.setProperty('--kb', kb + 'px');
+    // 아이폰은 키보드가 닫힌 뒤에도 화면이 위로 밀린 채 남아서 아래가 비어 보여요 → 제자리로
+    if (!kb && !document.activeElement.matches('input, textarea') && (scrollX || scrollY)) scrollTo(0, 0);
+  };
+  if (vv) { vv.addEventListener('resize', fitKeyboard); vv.addEventListener('scroll', fitKeyboard); }
+  document.addEventListener('focusout', () => setTimeout(fitKeyboard, 300));
   // 휴대폰에선 처음에 채팅창을 접어 둬요 (온라인 표시를 누르면 펼쳐져요)
   if (save.get('chatHidden', null) === null) setChatHidden(true);
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 아래 🎒 버튼이 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")

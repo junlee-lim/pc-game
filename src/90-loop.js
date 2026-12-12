@@ -38,6 +38,7 @@ function frame() {
   run('updateSeasons', () => updateSeasons(dt));
   run('updateBugs', () => updateBugs(dt));
   run('updateMinimap', () => updateMinimap(dt));
+  run('checkSize', () => checkSize());
   run('updateHUD', () => updateHUD());
   run('updateBubbles', () => updateBubbles());
 }
