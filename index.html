@@ -2593,7 +2593,7 @@ keyHooks.push((code) => { if (code === 'KeyK') { openFriendBook(null); return tr
               동물 친구 집 (같이 놀기는 48b-hangout.js) · 🌐 온라인 친구 집
    가구 자리는 3D 버전과 같은 저장(layout: 방 가운데에서 몇 칸 [x, y, 회전, 보관])을 써요.
    ========================================================= */
-for (const [k, d] of [['furniture', []], ['layout', {}], ['houseLv', 1], ['rentDue', null], ['homeStyle', {}], ['floor2', false]]) if (S[k] === undefined) S[k] = save.get(k, d);
+for (const [k, d] of [['furniture', []], ['layout', {}], ['houseLv', 1], ['rentDue', null], ['homeStyle', {}], ['floor2', false], ['styleOwned', []]]) if (S[k] === undefined) S[k] = save.get(k, d);
 const FURNITURE = [
   { id: 'rug', name: '폭신 러그', emoji: '🟣', price: 20 }, { id: 'plant', name: '몬스테라 화분', emoji: '🪴', price: 15 },
   { id: 'tank', name: '금붕어 어항', emoji: '🐠', price: 35 }, { id: 'shelf', name: '책장', emoji: '📚', price: 28 },
@@ -2637,6 +2637,11 @@ function homeStyleOf(st) {
   return out;
 }
 S.homeStyle = homeStyleOf(S.homeStyle);
+// 🪙 스타일 값: 처음 한 번 사면 그다음부턴 언제든 무료로 바꿔요 (기본 스타일은 처음부터 있어요 · 벽지 · 바닥은 1층 · 2층 같이 써요)
+const HS_PRICE = { wall: 30, wallPat: 20, floor: 40, floorCol: 25, bed: 15, bedPat: 10, frame: 30, wardrobe: 25, table: 20 };
+const styleOwned = (key, id) => id === HS_DEFAULT[key] || id === HS_DEFAULT.up[key] || S.styleOwned.includes(`${key}:${id}`);
+// 지금 쓰고 있는 스타일은 산 것으로 쳐요 (코인을 받기 전에 바꿔 둔 것)
+for (const st of [S.homeStyle, S.homeStyle.up]) for (const [k, id] of Object.entries(st)) if (k !== 'up' && !styleOwned(k, id)) S.styleOwned.push(`${k}:${id}`);
 // 스타일에 맞춘 침대 · 옷장 · 탁자 그림 (한 번 그린 건 기억해 둬요)
 const styleArtCache = {};
 const styleArt = (key, fn) => styleArtCache[key] || (styleArtCache[key] = fn());
@@ -2874,7 +2879,7 @@ function openHomeStyle() {
   const row = (label, key, sub) => ({ label, right: nm(key, (sub ? rs() : S.homeStyle)[key]), act: () => { setTimeout(() => openStylePick(label, key, sub), 0); return false; } });
   openMenu({
     title: `🎨 집 꾸미기${up ? ' · 2층' : ' · 1층'}`,
-    desc: () => '고르면 바로 바뀌어요. 놀러 온 친구에게도 그대로 보여요 (무료)' + (S.floor2 ? `<br>${up ? '1층' : '2층'} 벽지 · 바닥은 ${up ? '1층 책상의 카탈로그' : '2층 페인트 통'}에서 바꿔요` : ''),
+    desc: () => `처음 고르는 스타일은 코인으로 사고, 한 번 산 건 언제든 무료로 바꿔요. 놀러 온 친구에게도 그대로 보여요<br>내 코인 🪙${S.coins}` + (S.floor2 ? `<br>${up ? '1층' : '2층'} 벽지 · 바닥은 ${up ? '1층 책상의 카탈로그' : '2층 페인트 통'}에서 바꿔요` : ''),
     items: () => [
       row('🧱 벽지 색', 'wall', true), row('🧱 벽지 무늬', 'wallPat', true), row('🪵 바닥 재질', 'floor', true), row('🪵 바닥 색', 'floorCol', true),
       ...(up ? [] : [row('🛏️ 이불 색', 'bed'), row('🛏️ 이불 무늬', 'bedPat'), row('🛏️ 침대 틀', 'frame'), row('👗 옷장 색', 'wardrobe'), row('🍵 탁자', 'table')]),
@@ -2886,9 +2891,20 @@ function openStylePick(title, key, sub) {
   const tgt = () => (sub && SC.floor === 1 ? S.homeStyle.up : S.homeStyle);
   const col = (r) => (key === 'wall' ? swatch(r[2]) + swatch(r[3]) : key === 'floorCol' ? swatch(r[2]) : key === 'bed' ? swatch(r[2]) + swatch(r[3]) : key === 'frame' ? swatch(r[3]) : key === 'wardrobe' ? swatch(r[3]) : key === 'table' ? swatch(r[4] || r[2]) : '');
   openMenu({
-    title: `🎨 ${title}`, desc: () => '고르면 바로 바뀌어요. 마음에 들 때까지 골라 보세요!',
+    title: `🎨 ${title}`, desc: () => `새 스타일은 🪙${HS_PRICE[key]} · 한 번 산 건 무료로 다시 골라요<br>내 코인 🪙${S.coins}`,
     items: () => [
-      ...HS[key].map((r) => ({ label: col(r) + r[1], right: tgt()[key] === r[0] ? '✅ 지금' : '', act: () => { tgt()[key] = r[0]; persist(); rebuildMyHouse(); sfx.select(); return true; } })),
+      ...HS[key].map((r) => {
+        const own = styleOwned(key, r[0]), cur = tgt()[key] === r[0];
+        return { label: col(r) + r[1], right: cur ? '✅ 지금' : own ? '갖고 있어요' : `🪙${HS_PRICE[key]}`, dim: !own && S.coins < HS_PRICE[key], act: () => {
+          if (cur) return true;
+          if (!own) {
+            if (S.coins < HS_PRICE[key]) { sfx.no(); toast(`코인이 ${HS_PRICE[key] - S.coins}개 더 필요해요 🪙`); return true; }
+            S.coins -= HS_PRICE[key]; S.styleOwned.push(`${key}:${r[0]}`); sfx.coin(); renderBar();
+            toast(`🎨 ${r[1]} ${title.replace(/^\S+\s/, '')}을(를) 샀어요! 이제 언제든 무료로 바꿀 수 있어요`, 2.8);
+          } else sfx.select();
+          tgt()[key] = r[0]; persist(); rebuildMyHouse(); return true;
+        } };
+      }),
       { label: '◀ 뒤로 가기', act: () => { setTimeout(openHomeStyle, 0); return false; } },
     ],
   });
