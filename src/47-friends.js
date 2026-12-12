@@ -118,6 +118,7 @@ function giveGiftTo(n, key) {
   S.giftDay[n.name] = S.dayCount;
   let pts, line;
   if (key === info.fav) { pts = 5; S.favKnown[n.name] = true; if (firstToday) S.favGiftDay[n.name] = S.dayCount; line = `꺄아! ${bagName(key)}! 내가 세상에서 제일 좋아하는 거야!! 💖`; sfx.fanfare(); }
+  else if (key === 'bouquet') { pts = 5; line = `우와, ${bagName(key)}! 향기 좋다… 나 주는 거야? 최고야! 💐`; sfx.fanfare(); }
   else if (key === info.dislike) { pts = 1; line = `아… ${bagName(key)}… 고, 고마워… (별로 안 좋아하나 봐요)`; sfx.select(); }
   else { pts = seasonal ? 4 : 3; line = seasonal ? `${bagName(key)}! 여기선 쉽게 못 보는 거잖아! 고마워 ✨` : `${bagName(key)}? 나 주는 거야? 고마워~ 💕`; sfx.ding(); }
   if (!firstToday) { pts = 0; line += ' (오늘 벌써 선물 받았는데…! 내일 또 줘~)'; }

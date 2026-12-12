@@ -23,6 +23,7 @@ function makeIsland(def) {
     solidI[y][x] = false;
   }
   const sc = { id: def.id, islId: 'px:' + def.id, roomId: '', outdoor: true, island: true, sky: !!def.sky, warm: !!def.warm, name: `${def.emoji} ${def.name}`, MW: IW, MH: IH, solid: solidI, tiles: tilesI, ground: null, tall: [], inter: [], zones: [], lamps: [], objs: [], bg: def.sky ? '#9fd6ff' : PAL.sea, cx, cy };
+  if (def.grass) sc.mapGrass = def.grass[0][0]; // 미니맵 땅 색
   const ctxI = {
     sc, atI,
     setT: (x, y, k) => { if (tilesI[y]) tilesI[y][x] = k; },
@@ -136,7 +137,8 @@ const ISL_DEFS = {
     } });
     // 코코의 주스 가게 · 코코넛 바위 · 비치볼
     hangSign(I.put(ART.stall('#ffd166', ['#7a4a20', '#ffffff', '#7a4a20']), 20, 15, 8, 16), '코코 주스', 5, I.anim); I.block(19, 15, 21, 15); I.reserve(18, 13, 22, 17);
-    resident(I, 22, 15, { color: 0xffe0b8, ears: 'bunny', accent: 0xff9f8f }, '코코', // 가게 옆에 서 있어요 (뒤에 있으면 지붕에 얼굴이 가려져요) ['어서 와~ 여긴 언제나 따뜻한 섬이야! 🌴', '야자수 아래 떨어진 코코넛은 마음껏 주워 가!', '모래성은 파도가 밤마다 쓸어 가. 매일 새로 쌓아 봐!'],
+    // 코코는 가게 옆에 서 있어요 (뒤에 있으면 지붕에 얼굴이 가려져요)
+    resident(I, 22, 15, { color: 0xffe0b8, ears: 'bunny', accent: 0xff9f8f }, '코코', ['어서 와~ 여긴 언제나 따뜻한 섬이야! 🌴', '야자수 아래 떨어진 코코넛은 마음껏 주워 가!', '모래성은 파도가 밤마다 쓸어 가. 매일 새로 쌓아 봐!'],
       () => sellMenu('🥥 코코의 주스 가게', '갓 딴 코코넛으로 만든 주스예요!', () => [foodItem('coconut'), packItem('coconut'), sellItem('coco', 2)]), { hat: 'flower' });
     I.put(ART.rockBig(), 28, 26); I.block(28, 26); I.reserve(27, 25, 29, 27);
     I.act({ x: 28 * T + 8, y: 27.4 * T, r: 18, label: '🥥 코코넛 깨서 주스 만들기 (🥥1)', action: () => craftMenu('🥥 코코넛 깨기', { coco: 1 }, 'coconut') });
@@ -283,11 +285,11 @@ const curIslId = () => (SC.outdoor ? SC.islId : 'px:main');
 
 /* ---------- 🚤 통통배 ---------- */
 // 다른 섬으로 가는 뱃삯이에요. 포근섬(집)으로 돌아가는 배는 공짜라 어디서든 집에 갈 수 있어요
-const FARE = { palm: 5, mush: 5, berry: 6, star: 8, sea: 10, sky: 12 };
+const FARE = { palm: 5, mush: 5, berry: 6, star: 8, sea: 10, sky: 12, garden: 6, light: 6, bamboo: 7, candy: 7, fossil: 8, oasis: 8, snow: 9, ghost: 9 };
 const fareOf = (id) => (id === 'main' ? 0 : FARE[id] || 5);
 function openFerry(fromId) {
   sfx.ok();
-  const dests = [['main', '🌼', '포근섬', '집이 있는 섬'], ...['palm', 'mush', 'star', 'berry', 'sea'].map((id) => [id, ISL_DEFS[id].emoji, ISL_DEFS[id].name, ISL_DEFS[id].desc])].filter((d) => d[0] !== fromId);
+  const dests = [['main', '🌼', '포근섬', '집이 있는 섬'], ...Object.keys(ISL_DEFS).filter((id) => !ISL_DEFS[id].sky).map((id) => [id, ISL_DEFS[id].emoji, ISL_DEFS[id].name, ISL_DEFS[id].desc])].filter((d) => d[0] !== fromId);
   openMenu({
     title: '🚤 통통배 선착장',
     desc: () => `어느 섬으로 갈까요? 다른 섬은 뱃삯을 내요. 포근섬으로 돌아가는 배는 공짜예요!<br>내 코인 🪙 ${S.coins}`,

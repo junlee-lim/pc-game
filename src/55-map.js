@@ -4,10 +4,11 @@
    ========================================================= */
 const MM = { px: 3 }; // 미니맵 한 칸 = 3픽셀
 const TILE_COLOR = { [G.CLOUD]: '#f4f9ff', [G.VOID]: '#9fd6ff', [G.MEADOW]: '#a8dc8a', [G.GRASS]: '#6fbf4a', [G.DIRT]: '#d9a066', [G.STONE]: '#d8d1c1', [G.SEA]: '#3f93d4', [G.FARM]: '#8a5530', [G.SAND]: '#f0d9a0', [G.LAKE]: '#4fa8dc', [G.DECK]: '#c98a52', [G.SPRING]: '#7fd0d8' };
+// 섬마다 땅 색이 달라요 (sc.mapGrass: 눈 · 과자 · 모래…)
 function mapBase(k, sc = OUTDOOR) { // k: 한 칸이 몇 픽셀인지, sc: 바깥 장면 (포근섬 · 다른 섬)
   const tl = sc.tiles, W = sc.MW, H = sc.MH;
   const [c, g] = makeCanvas(W * k, H * k);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.fillStyle = TILE_COLOR[tl[y][x]] || '#6fbf4a'; g.fillRect(x * k, y * k, k, k); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.fillStyle = (tl[y][x] === G.GRASS && sc.mapGrass) || TILE_COLOR[tl[y][x]] || '#6fbf4a'; g.fillRect(x * k, y * k, k, k); }
   for (const o of sc.objs || []) {
     if (!o.img || o.flat) continue;
     const w = o.img.width, h = o.img.height, x = (o.x / T) * k, y = (o.y / T) * k;
