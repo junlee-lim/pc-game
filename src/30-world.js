@@ -12,8 +12,9 @@ function move(c, dx, dy, sp, dt) {
   const nx = c.x + dx * sp * dt, ny = c.y + dy * sp * dt;
   const ok = (x, y) => free(x - 5, y - 3) && free(x + 5, y - 3) && free(x - 5, y) && free(x + 5, y);
   let moved = false;
-  if (ok(nx, c.y)) { c.x = nx; moved = true; }
-  if (ok(c.x, ny)) { c.y = ny; moved = true; }
+  const stuck = !ok(c.x, c.y); // 어쩌다 물건 안에 끼었으면 어느 쪽으로든 걸어 나올 수 있게
+  if (stuck || ok(nx, c.y)) { c.x = nx; moved = true; }
+  if (stuck || ok(c.x, ny)) { c.y = ny; moved = true; }
   c.st += dt * sp / 9; c.step = Math.floor(c.st) % 4;
   return moved;
 }

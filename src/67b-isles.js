@@ -231,7 +231,7 @@ function openDance(fresh = true) {
       : [...['⬆️ 위로 붕', '⬇️ 아래로 붕', '⬅️ 왼쪽으로 붕', '➡️ 오른쪽으로 붕'].map((label, d) => ({ label, act: () => {
         DANCE.got.push(d); beep([523, 392, 440, 587][d], 0.15, 'triangle', 0.06);
         doPose('dance', { lock: false, dir: [1, 0, 2, 3][d], dur: 0.35 });
-        if (DANCE.seq[DANCE.got.length - 1] !== d) { sfx.no(); toast('🐝 앗, 춤이 틀렸어요! 처음부터 다시 봐요', 2.4); setTimeout(() => openDance(true), 0); return false; }
+        if (DANCE.seq[DANCE.got.length - 1] !== d) { isleMark('danceMiss'); sfx.no(); toast('🐝 앗, 춤이 틀렸어요! 꿀벌 아가씨가 지쳤대요… 내일 다시 춰요', 3); say(player, '아앗, 스텝이 꼬였다… 내일 다시 도전! 🐝', 2.4); return false; } // 한 번이라도 틀리면 오늘은 끝
         if (DANCE.got.length < DANCE.seq.length) return true;
         if (DANCE.round < 3) { sfx.ding(); toast(`🐝 붕붕~ 잘했어요! 다음 판은 ${DANCE.round + 3}동작!`, 2.2); DANCE.round++; setTimeout(() => openDance(false), 0); return false; }
         sfx.fanfare();
@@ -256,7 +256,10 @@ ISL_DEFS.garden = { id: 'garden', name: '꽃정원섬', emoji: '🌺', seed: 43,
   // 🐝 꿀벌 춤 무대 (꽃 아치 아래)
   I.put(ART.flowerBed(true), 33, 14); I.put(ART.flowerBed(true), 37, 14); I.block(33, 14); I.block(37, 14); I.reserve(31, 11, 39, 17);
   I.anim(35 * T + 8, 14 * T + 6, (g, x, y, t) => { const bx = x + Math.sin(t * 3) * 10, by = y - 14 + Math.sin(t * 6) * 4; disc('#ffd84a', bx, by, 3, g); px('#2b1a12', bx - 1, by - 1, 1, 3, g); px('#ffffff', bx - 2, by - 5, 2, 2, g); px('#ffffff', bx + 1, by - 5, 2, 2, g); });
-  I.act({ x: 35 * T + 8, y: 15.2 * T, r: 20, label: '🐝 꿀벌 춤 따라 하기', action: () => { sfx.ok(); openDance(true); } });
+  I.act({ x: 35 * T + 8, y: 15.2 * T, r: 20, get label() { return isleToday('danceMiss') ? '🐝 꿀벌 춤 따라 하기 (오늘은 끝 · 내일 다시)' : '🐝 꿀벌 춤 따라 하기'; }, action: () => {
+    if (isleToday('danceMiss')) { sfx.no(); say(player, '꿀벌 아가씨: "붕… 오늘은 날개가 지쳤어요. 내일 다시 춰요!" 🐝', 2.6); return; }
+    sfx.ok(); openDance(true);
+  } });
   // 춤 따라 하는 동안 캐릭터도 그 방향으로 콩콩 뛰어요
   I.zone('🐝 꿀벌 꽃집', 14, 11, 21, 16); I.zone('🌷 꽃밭', 10, 17, 22, 25); I.zone('🐝 꿀벌 춤 무대', 31, 11, 39, 17);
 }, fill(I) { fillWith(I, 47, (x, y) => { const o = I.put(ART.flower(pick(['#ff6b8a', '#ffffff', '#ffd84a', '#b48cff', '#ff9f43'])), x, y); o.flat = true; I.reserve(x, y, x, y); }, 40); fillWith(I, 49, (x, y) => { I.put(ART.tree('apple'), x, y); I.block(x, y); I.reserve(x - 1, y - 1, x + 1, y); }, 5); } };
