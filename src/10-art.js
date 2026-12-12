@@ -256,75 +256,102 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
   else if (hat) { px('#5d8fd6', x - 6, hy - 10, 12, 5, g); px('#3f6db0', x - 7, hy - 6, 14, 2, g); px('#ffffff', x - 1, hy - 12, 2, 2, g); }
 }
 
-/* ---------- 🎭 가면 · 얼굴 소품 (선글라스는 위에서 따로) ---------- */
-const MASKS = {
-  catmask: { base: '#fffaf2', ear: '#ff8fb1', mark: '#e0435a', eye: '#2b1a12' },
-  foxmask: { base: '#fffaf2', ear: '#ff8f3d', mark: '#d9455f', eye: '#2b1a12' },
-  pandamask: { base: '#ffffff', ear: '#2b2b33', mark: '#2b2b33', eye: '#ffffff' },
-  tigermask: { base: '#ffb347', ear: '#ff9a1f', mark: '#3b2a25', eye: '#2b1a12' },
+/* ---------- 🎭 가면 · 얼굴 소품 (선글라스는 위에서 따로) ----------
+   얼굴 모양에 맞춘 동글동글한 가면이에요. 테두리를 한 줄 둘러서 얼굴과 또렷하게 구분돼요 */
+const mOval = (g, x, hy, fill, line) => { disc(line, x, hy + 1, 6.5, g, 0.78); disc(fill, x, hy + 1, 5.5, g, 0.74); };
+const mHappy = (g, ex, y, c) => { px(c, ex - 1, y, 1, 1, g); px(c, ex, y - 1, 1, 1, g); px(c, ex + 1, y, 1, 1, g); }; // ^ 웃는 눈
+const mEar = (g, ex, y, s, fill, line, inner) => { // 세모 귀 (s: -1 왼쪽 · 1 오른쪽)
+  px(line, ex - 1, y - 1, 3, 3, g); px(line, ex + (s < 0 ? -1 : 1), y - 3, 1, 2, g);
+  px(fill, ex, y, 1, 1, g); px(inner || fill, ex, y - 1, 1, 1, g);
 };
-const MASK_TIE = { heromask: '#2b2b33', masquerade: '#7a3ad6', frogmask: '#3f8a3a' };
+const MASK_TIE = { catmask: '#e0435a', foxmask: '#d9455f', pandamask: '#2b2b33', tigermask: '#3b2a25', bunnymask: '#ff8fb1', frogmask: '#3f8a3a', heromask: '#2b2b33', ghostmask: '#9aa6d6', hahoe: '#8a3a2a', dokkaebi: '#2b1a12', masquerade: '#7a3ad6' };
 const MASK_DRAW = {
+  catmask: (g, x, hy) => {
+    mEar(g, x - 5, hy - 4, -1, '#fffaf2', '#c9a98a', '#ff8fb1'); mEar(g, x + 5, hy - 4, 1, '#fffaf2', '#c9a98a', '#ff8fb1');
+    mOval(g, x, hy, '#fffaf2', '#c9a98a');
+    mHappy(g, x - 3, hy, '#2b1a12'); mHappy(g, x + 3, hy, '#2b1a12');
+    px('#e0435a', x - 6, hy + 1, 2, 1, g); px('#e0435a', x + 5, hy + 1, 2, 1, g); px('#e0435a', x - 6, hy + 3, 2, 1, g); px('#e0435a', x + 5, hy + 3, 2, 1, g); // 수염 무늬
+    px('#ff8fb1', x, hy + 2, 1, 1, g); px('#2b1a12', x - 1, hy + 3, 1, 1, g); px('#2b1a12', x + 1, hy + 3, 1, 1, g);
+  },
+  foxmask: (g, x, hy) => {
+    mEar(g, x - 5, hy - 4, -1, '#ff8f3d', '#a8461c', '#2b1a12'); mEar(g, x + 5, hy - 4, 1, '#ff8f3d', '#a8461c', '#2b1a12');
+    mOval(g, x, hy, '#ff9a4a', '#a8461c');
+    disc('#fffaf2', x, hy + 3, 3.4, g, 0.6); px('#fffaf2', x - 5, hy + 2, 2, 2, g); px('#fffaf2', x + 4, hy + 2, 2, 2, g); // 하얀 볼 · 주둥이
+    px('#2b1a12', x - 4, hy - 1, 2, 1, g); px('#2b1a12', x + 3, hy - 1, 2, 1, g); px('#2b1a12', x - 5, hy - 2, 1, 1, g); px('#2b1a12', x + 5, hy - 2, 1, 1, g); // 가늘게 웃는 눈
+    px('#d9455f', x, hy - 4, 1, 2, g); px('#2b1a12', x, hy + 2, 1, 1, g);
+  },
+  pandamask: (g, x, hy) => {
+    disc('#2b2b33', x - 5, hy - 4, 2, g); disc('#2b2b33', x + 5, hy - 4, 2, g);
+    mOval(g, x, hy, '#ffffff', '#9aa0aa');
+    for (const s of [-1, 1]) { disc('#2b2b33', x + s * 3, hy, 1.6, g, 1.2); px('#ffffff', x + s * 3, hy - 1, 1, 1, g); } // 눈 무늬
+    px('#2b2b33', x - 1, hy + 2, 3, 1, g); px('#2b2b33', x, hy + 3, 1, 1, g); px('#ff9fb0', x - 5, hy + 3, 1, 1, g); px('#ff9fb0', x + 5, hy + 3, 1, 1, g);
+  },
+  tigermask: (g, x, hy) => {
+    disc('#a8461c', x - 5, hy - 4, 2, g); disc('#a8461c', x + 5, hy - 4, 2, g); px('#fff3d6', x - 5, hy - 4, 1, 1, g); px('#fff3d6', x + 5, hy - 4, 1, 1, g);
+    mOval(g, x, hy, '#ffb347', '#a8461c');
+    px('#3b2a25', x - 1, hy - 3, 3, 1, g); px('#3b2a25', x, hy - 2, 1, 1, g); // 이마 王 무늬
+    for (const s of [-1, 1]) { px('#3b2a25', x + s * 5 - (s < 0 ? 0 : 0), hy - 1, 1, 1, g); px('#3b2a25', x + s * 5, hy + 2, 1, 1, g); }
+    disc('#fff3d6', x, hy + 3, 3, g, 0.5);
+    px('#2b1a12', x - 3, hy - 1, 2, 2, g); px('#2b1a12', x + 2, hy - 1, 2, 2, g); px('#ffffff', x - 3, hy - 1, 1, 1, g); px('#ffffff', x + 2, hy - 1, 1, 1, g);
+    px('#2b1a12', x - 1, hy + 2, 2, 1, g);
+  },
   bunnymask: (g, x, hy) => {
-    for (const e of [-4, 2]) { px('#fffaf2', x + e, hy - 11, 2, 7, g); px('#ffb4c8', x + e + (e < 0 ? 1 : 0), hy - 10, 1, 5, g); }
-    px('#fffaf2', x - 7, hy - 4, 14, 7, g); px('#fffaf2', x - 6, hy + 3, 12, 1, g);
-    for (const ex of [x - 4, x + 3]) { px('#2b1a12', ex, hy - 1, 2, 2, g); px('#ffb4c8', ex - (ex < x ? 2 : -2), hy + 1, 2, 1, g); }
-    px('#ff8fb1', x - 1, hy + 1, 2, 1, g); px('#c8a0a8', x, hy + 2, 1, 1, g);
+    for (const s of [-1, 1]) { px('#c9a98a', x + s * 3 - 1, hy - 12, 3, 9, g); px('#fffaf2', x + s * 3, hy - 11, 1, 8, g); px('#ffb4c8', x + s * 3, hy - 10, 1, 5, g); }
+    mOval(g, x, hy, '#fffaf2', '#c9a98a');
+    px('#2b1a12', x - 3, hy - 1, 1, 2, g); px('#2b1a12', x + 3, hy - 1, 1, 2, g);
+    px('#ffb4c8', x - 5, hy + 2, 2, 1, g); px('#ffb4c8', x + 4, hy + 2, 2, 1, g);
+    px('#ff8fb1', x, hy + 2, 1, 1, g); px('#c8a0a8', x - 1, hy + 3, 1, 1, g); px('#c8a0a8', x + 1, hy + 3, 1, 1, g);
   },
   frogmask: (g, x, hy) => {
-    px('#7fd36a', x - 7, hy - 3, 14, 7, g);
-    for (const ex of [x - 4, x + 4]) { disc('#7fd36a', ex, hy - 4, 2.6, g); disc('#ffffff', ex, hy - 4, 1.8, g); px('#2b1a12', ex, hy - 4, 1, 1, g); }
-    px('#3f8a3a', x - 4, hy + 2, 8, 1, g); px('#3f8a3a', x - 5, hy + 1, 1, 1, g); px('#3f8a3a', x + 4, hy + 1, 1, 1, g);
-    px('#ff9fb0', x - 6, hy, 2, 1, g); px('#ff9fb0', x + 4, hy, 2, 1, g);
+    mOval(g, x, hy, '#8fe07a', '#3f8a3a');
+    for (const s of [-1, 1]) { disc('#3f8a3a', x + s * 4, hy - 4, 3, g); disc('#8fe07a', x + s * 4, hy - 4, 2.2, g); disc('#ffffff', x + s * 4, hy - 4, 1.2, g); px('#2b1a12', x + s * 4, hy - 4, 1, 2, g); } // 툭 튀어나온 동그란 눈
+    px('#2b1a12', x - 3, hy + 2, 7, 1, g); px('#2b1a12', x - 4, hy + 1, 1, 1, g); px('#2b1a12', x + 4, hy + 1, 1, 1, g); // 활짝 웃는 입
+    px('#ff9fb0', x - 5, hy + 2, 1, 1, g); px('#ff9fb0', x + 5, hy + 2, 1, 1, g);
   },
-  heromask: (g, x, hy) => { px('#2b2b33', x - 7, hy - 3, 14, 4, g); for (const ex of [x - 4, x + 2]) { px('#ffffff', ex, hy - 2, 3, 2, g); px('#2b1a12', ex + 1, hy - 2, 1, 2, g); } px('#2b2b33', x + 6, hy - 2, 2, 1, g); px('#2b2b33', x + 7, hy - 1, 2, 1, g); },
+  heromask: (g, x, hy) => { // 영웅 눈가리개: 눈 둘레를 감싸는 띠 + 옆으로 날리는 끈
+    px('#2b2b33', x - 6, hy - 2, 13, 3, g); px('#2b2b33', x - 5, hy - 3, 4, 1, g); px('#2b2b33', x + 2, hy - 3, 4, 1, g); px('#2b2b33', x - 5, hy + 1, 3, 1, g); px('#2b2b33', x + 3, hy + 1, 3, 1, g);
+    px('#4a4a5a', x - 5, hy - 3, 2, 1, g); px('#4a4a5a', x + 2, hy - 3, 2, 1, g); // 반짝
+    for (const ex of [x - 4, x + 3]) { px('#ffffff', ex, hy - 1, 2, 1, g); px('#2b1a12', ex + (ex < x ? 1 : 0), hy - 1, 1, 1, g); }
+    px('#2b2b33', x + 7, hy - 1, 2, 1, g); px('#2b2b33', x + 8, hy, 2, 1, g); px('#2b2b33', x + 9, hy + 1, 1, 1, g);
+  },
   ghostmask: (g, x, hy) => {
-    px('#f6f8ff', x - 7, hy - 5, 14, 9, g); px('#f6f8ff', x - 6, hy + 4, 3, 1, g); px('#f6f8ff', x - 1, hy + 4, 3, 1, g); px('#f6f8ff', x + 4, hy + 4, 2, 1, g);
-    for (const ex of [x - 4, x + 2]) px('#2b2b38', ex, hy - 3, 2, 3, g);
-    px('#2b2b38', x - 1, hy + 1, 2, 2, g); px('#c8d0f0', x - 7, hy - 5, 1, 9, g);
+    disc('#c8d0f0', x, hy, 6.5, g, 0.85); disc('#f6f8ff', x, hy, 5.5, g, 0.82);
+    for (let i = 0; i < 4; i++) { px('#c8d0f0', x - 6 + i * 3, hy + 5, 3, 1, g); px('#f6f8ff', x - 5 + i * 3, hy + 5, 1, 1, g); } // 물결 아랫단
+    for (const s of [-1, 1]) { disc('#2b2b38', x + s * 3, hy - 1, 1.2, g, 1.4); px('#ffffff', x + s * 3 - (s < 0 ? 0 : 0), hy - 2, 1, 1, g); }
+    disc('#2b2b38', x, hy + 3, 1, g); px('#9fc4ff', x - 5, hy + 1, 1, 1, g); px('#9fc4ff', x + 5, hy + 1, 1, 1, g);
   },
   hahoe: (g, x, hy) => { // 웃는 하회탈
-    px('#f0d5a0', x - 7, hy - 5, 14, 10, g); px('#f0d5a0', x - 5, hy + 5, 10, 1, g); px('#d8b880', x - 7, hy + 3, 14, 1, g);
-    for (const ex of [x - 5, x + 2]) { px('#5b3a22', ex, hy - 3, 3, 1, g); px('#5b3a22', ex, hy - 1, 1, 1, g); px('#5b3a22', ex + 1, hy - 2, 1, 1, g); px('#5b3a22', ex + 2, hy - 1, 1, 1, g); } // 반달 눈
-    px('#c87a5a', x - 6, hy + 1, 2, 1, g); px('#c87a5a', x + 4, hy + 1, 2, 1, g);
-    px('#5b3a22', x - 4, hy + 2, 8, 1, g); px('#5b3a22', x - 5, hy + 1, 1, 1, g); px('#5b3a22', x + 4, hy + 1, 1, 1, g); px('#8a3a2a', x - 2, hy + 3, 4, 1, g); // 크게 웃는 입
+    disc('#a8804a', x, hy + 1, 6.5, g, 0.85); disc('#f0d5a0', x, hy + 1, 5.5, g, 0.82);
+    px('#5b3a22', x - 4, hy - 4, 3, 1, g); px('#5b3a22', x + 2, hy - 4, 3, 1, g); // 눈썹
+    mHappy(g, x - 3, hy - 1, '#5b3a22'); mHappy(g, x + 3, hy - 1, '#5b3a22'); px('#5b3a22', x - 5, hy, 1, 1, g); px('#5b3a22', x + 5, hy, 1, 1, g);
+    px('#e8a080', x - 5, hy + 2, 2, 1, g); px('#e8a080', x + 4, hy + 2, 2, 1, g);
+    px('#5b3a22', x - 3, hy + 3, 7, 1, g); px('#5b3a22', x - 4, hy + 2, 1, 1, g); px('#5b3a22', x + 4, hy + 2, 1, 1, g); px('#8a3a2a', x - 1, hy + 4, 3, 1, g); // 크게 웃는 입
   },
   dokkaebi: (g, x, hy) => {
-    px('#ffd84a', x - 6, hy - 9, 2, 4, g); px('#ffd84a', x + 4, hy - 9, 2, 4, g); px('#fff3b0', x - 6, hy - 10, 1, 1, g); px('#fff3b0', x + 5, hy - 10, 1, 1, g); // 뿔
-    px('#e0435a', x - 7, hy - 5, 14, 9, g); px('#b02a40', x - 7, hy - 5, 14, 1, g);
-    for (const ex of [x - 5, x + 2]) { px('#ffffff', ex, hy - 2, 3, 2, g); px('#2b1a12', ex + 1, hy - 2, 1, 2, g); px('#2b1a12', ex - (ex < x ? 0 : 0), hy - 4, 3, 1, g); }
-    px('#2b1a12', x - 4, hy + 1, 8, 2, g); px('#ffffff', x - 3, hy + 1, 1, 2, g); px('#ffffff', x + 2, hy + 1, 1, 2, g); // 송곳니
+    for (const s of [-1, 1]) { px('#c99a1a', x + s * 4 - 1, hy - 8, 3, 3, g); px('#ffd84a', x + s * 4, hy - 9, 1, 4, g); px('#fff3b0', x + s * 4, hy - 10, 1, 1, g); } // 뿔
+    mOval(g, x, hy, '#e8505a', '#8a2a3a');
+    px('#2b1a12', x - 5, hy - 3, 3, 1, g); px('#2b1a12', x + 3, hy - 3, 3, 1, g); // 굵은 눈썹
+    for (const s of [-1, 1]) { px('#ffffff', x + s * 3 - 1, hy - 1, 3, 2, g); px('#2b1a12', x + s * 3, hy - 1, 1, 2, g); }
+    px('#2b1a12', x - 3, hy + 2, 7, 2, g); px('#ffffff', x - 2, hy + 2, 1, 1, g); px('#ffffff', x + 2, hy + 2, 1, 1, g); // 송곳니
   },
-  masquerade: (g, x, hy) => {
-    px('#ffd84a', x - 8, hy - 4, 16, 5, g); px('#7a3ad6', x - 7, hy - 3, 14, 3, g); px('#9a5ae6', x - 7, hy - 3, 14, 1, g);
-    for (const ex of [x - 4, x + 2]) { px('#2b1a12', ex, hy - 2, 3, 1, g); }
-    px('#ff8fb1', x + 6, hy - 8, 2, 4, g); px('#ffb4c8', x + 7, hy - 11, 2, 4, g); px('#ff6b9a', x + 5, hy - 6, 1, 2, g); // 깃털
-    px('#9fd6ff', x - 1, hy - 4, 2, 1, g); // 보석
+  masquerade: (g, x, hy) => { // 나비 모양 무도회 가면
+    for (const s of [-1, 1]) { disc('#e9b54a', x + s * 3, hy - 1, 3.2, g, 0.75); disc('#7a3ad6', x + s * 3, hy - 1, 2.4, g, 0.7); px('#b48aff', x + s * 3 - (s < 0 ? 1 : 0), hy - 3, 2, 1, g); px('#2b1a12', x + s * 3, hy - 1, 1, 1, g); }
+    px('#e9b54a', x - 1, hy - 2, 3, 2, g); px('#9fd6ff', x, hy - 2, 1, 1, g); // 보석
+    px('#ff8fb1', x + 6, hy - 7, 2, 4, g); px('#ffb4c8', x + 7, hy - 10, 2, 4, g); px('#ff6b9a', x + 6, hy - 4, 1, 1, g); // 깃털
   },
 };
 function drawFaceItem(g, x, hy, id, dir) {
   if (id === 'bffheart') { if (dir === 0 || dir === 3) { px('#ff6b9a', x + 3, hy + 1, 2, 2, g); px('#ff6b9a', x + 5, hy + 1, 2, 2, g); px('#ff6b9a', x + 4, hy + 3, 2, 1, g); } else if (dir === 2) { px('#ff6b9a', x - 7, hy + 1, 2, 2, g); px('#ff6b9a', x - 5, hy + 1, 2, 2, g); px('#ff6b9a', x - 6, hy + 3, 2, 1, g); } return; }
-  if (MASK_DRAW[id]) { // 새 가면들: 앞모습을 그리고, 옆모습은 보이는 반쪽만 잘라서 보여요
-    if (dir === 1) { px(MASK_TIE[id] || '#d9455f', x - 7, hy - 1, 14, 1, g); px(MASK_TIE[id] || '#d9455f', x - 1, hy - 2, 2, 3, g); return; }
-    const s = dir === 2 ? -1 : dir === 3 ? 1 : 0;
-    if (s) { g.save(); g.beginPath(); g.rect(s > 0 ? x - 2 : x - 12, hy - 14, 14, 24); g.clip(); }
-    MASK_DRAW[id](g, x, hy);
-    if (s) g.restore();
-    return;
-  }
-  const M = MASKS[id]; if (!M) return;
-  if (dir === 1) { px('#d9455f', x - 7, hy - 1, 14, 1, g); px(M.base, x - 2, hy - 3, 4, 3, g); return; } // 뒤에서 보면 끈 매듭만
+  if (!MASK_DRAW[id]) return;
+  const tie = MASK_TIE[id] || '#d9455f';
+  if (dir === 1) { px(tie, x - 7, hy, 14, 1, g); px(tie, x - 1, hy - 1, 3, 3, g); px(tie, x - 2, hy + 2, 1, 2, g); px(tie, x + 1, hy + 2, 1, 2, g); return; } // 뒤에서 보면 끈 매듭만
   const s = dir === 2 ? -1 : dir === 3 ? 1 : 0;
-  const L = s > 0 ? x - 2 : s < 0 ? x - 7 : x - 7, W = s ? 9 : 14; // 옆모습은 얼굴 반쪽만 덮어요
-  px(M.base, L, hy - 4, W, 7, g); px(M.base, L + 1, hy + 3, W - 2, 1, g);
-  // 귀 (가면 위쪽 모서리)
-  for (const e of s ? [s > 0 ? x + 4 : x - 6] : [x - 7, x + 5]) { px(M.ear, e, hy - 6, 2, 2, g); px(M.ear, e + (e < x ? 0 : 0), hy - 7, 1, 1, g); }
-  const eyes = s ? [x + s * 4 - (s < 0 ? 1 : 0)] : [x - 4, x + 3];
-  if (id === 'pandamask') for (const ex of eyes) { px(M.mark, ex - 1, hy - 2, 3, 3, g); px(M.eye, ex, hy - 1, 1, 1, g); }
-  else for (const ex of eyes) { px(M.eye, ex - 1, hy - 1, 3, 1, g); px(M.eye, ex, hy - 2, 1, 1, g); } // 웃는 눈 구멍
-  if (id === 'catmask') { for (const ex of eyes) { px(M.mark, ex - (ex < x ? 3 : -2), hy + 1, 2, 1, g); px(M.mark, ex - (ex < x ? 3 : -2), hy + 2, 2, 1, g); } if (!s) px(M.ear, x, hy + 1, 1, 1, g); }
-  if (id === 'foxmask') { for (const ex of eyes) px(M.mark, ex - (ex < x ? 1 : -1), hy - 4, 2, 1, g); if (!s) { px(M.mark, x, hy - 4, 1, 2, g); px('#2b1a12', x, hy + 2, 1, 1, g); } }
-  if (id === 'tigermask') { px(M.mark, L, hy - 2, 2, 1, g); px(M.mark, L + W - 2, hy - 2, 2, 1, g); px(M.mark, L, hy + 1, 2, 1, g); px(M.mark, L + W - 2, hy + 1, 2, 1, g); if (!s) { px(M.mark, x - 1, hy - 4, 2, 2, g); px('#fff3d6', x - 2, hy + 1, 4, 2, g); px('#2b1a12', x, hy + 1, 1, 1, g); } }
+  if (s) { // 옆모습: 얼굴 쪽 반을 보여주고, 뒤로 끈이 지나가요
+    px(tie, s > 0 ? x - 7 : x, hy, 7, 1, g);
+    g.save(); g.beginPath(); g.rect(s > 0 ? x - 1 : x - 13, hy - 14, 14, 24); g.clip();
+    MASK_DRAW[id](g, x + s * 2, hy); g.restore(); return;
+  }
+  MASK_DRAW[id](g, x, hy);
 }
 
 /* ---------- 🚲 자전거 ---------- */

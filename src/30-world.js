@@ -46,7 +46,11 @@ const JOY = { on: false, x: 0, y: 0, m: 0 };
 function updatePlayer(dt) {
   let dx = 0, dy = 0;
   const joy = state === 'play' && JOY.on && JOY.m > 0.2;
-  if (joy) { dx = JOY.x; dy = JOY.y; }
+  if (joy) { // 손가락이 조금 비뚤어져도 똑바로 걷게: 거의 가로(세로)로 밀면 가로(세로)로만 움직여요
+    dx = JOY.x; dy = JOY.y;
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (ay < ax * 0.4) dy = 0; else if (ax < ay * 0.4) dx = 0;
+  }
   else if (state === 'play') {
     if (down('KeyW', 'ArrowUp')) dy -= 1; if (down('KeyS', 'ArrowDown')) dy += 1;
     if (down('KeyA', 'ArrowLeft')) dx -= 1; if (down('KeyD', 'ArrowRight')) dx += 1;
@@ -117,11 +121,26 @@ let saveT = 5;
 /* ---------- 그리기 ---------- */
 const LAMPS = objects.filter((o) => o.img && o.img.height === 34).map((o) => [o.x, o.y - 30]);
 OUTDOOR.lamps = LAMPS;
+// 카메라가 캐릭터를 딱 붙어 따라가면 조금만 움직여도 화면이 흔들려서 멀미가 나요.
+// 그래서 화면 가운데에 '여유 칸'을 두고, 캐릭터가 그 밖으로 나갈 때만 부드럽게 따라가요 (휴대폰은 여유를 더 크게)
+const CAM = { x: 0, y: 0, sc: null, t: 0 };
+function camFollow(x, y, snap) {
+  const now = performance.now(), dt = Math.min(0.05, (now - (CAM.t || now)) / 1000); CAM.t = now;
+  if (snap || CAM.sc !== SC || Math.hypot(x - CAM.x, y - CAM.y) > 160) { CAM.x = x; CAM.y = y; CAM.sc = SC; return [x, y]; } // 장소를 옮기거나 순간이동하면 바로 맞춰요
+  const touch = document.body.classList.contains('touch'), dzx = touch ? 28 : 12, dzy = touch ? 22 : 8;
+  let tx = CAM.x, ty = CAM.y;
+  if (x - tx > dzx) tx = x - dzx; else if (tx - x > dzx) tx = x + dzx;
+  if (y - ty > dzy) ty = y - dzy; else if (ty - y > dzy) ty = y + dzy;
+  const k = 1 - Math.exp(-dt * 10);
+  CAM.x += (tx - CAM.x) * k; CAM.y += (ty - CAM.y) * k;
+  return [CAM.x, CAM.y];
+}
 function render() {
   // 카메라: 플레이어를 그대로 따라가요 (화면 픽셀 단위라 부드러워요). 지도 밖은 안 보이게
   const WW = SC.MW * T, WH = SC.MH * T;
   // 방이 화면보다 작으면 가운데에 둬요
-  const fx = player.x + (state === 'photo' ? PH.dx : 0), fy = player.y + (state === 'photo' ? PH.dy : 0); // 사진 모드에선 화면을 옮길 수 있어요
+  const [cfx, cfy] = camFollow(player.x, player.y, state === 'photo');
+  const fx = cfx + (state === 'photo' ? PH.dx : 0), fy = cfy + (state === 'photo' ? PH.dy : 0); // 사진 모드에선 화면을 옮길 수 있어요
   const cxw = WW <= VW ? (WW - VW) / 2 : clamp(fx - VW / 2, 0, WW - VW), cyw = WH <= VH ? (WH - VH) / 2 : clamp(fy - 16 - VH / 2, 0, WH - VH);
   const ox = Math.round(cxw * SCALE), oy = Math.round(cyw * SCALE);
   camX = ox / SCALE; camY = oy / SCALE;
