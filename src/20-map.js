@@ -75,7 +75,7 @@ interact({ x: (CX - 3) * T + 8, y: (CY - 3.6) * T, r: 18, label: '📮 우체통
 interact({ x: (CX + 3) * T, y: (CY - 3.6) * T, r: 20, label: '📋 오늘의 할 일 게시판', action: () => openDaily() });
 // 자전거 대여소 (광장 북서쪽, 3D 버전과 같은 자리)
 hangSign(put(ART.bikeStand(), 32, 25, 8, 14), '자전거 대여소', 3); block(30, 24, 33, 25); reserve(29, 22, 34, 27);
-interact({ x: 32 * T + 8, y: 26.4 * T, r: 22, get label() { return S.bikeRented ? (bikeOverdue() >= 2 ? '🚲 자전거 반납하기 (⚠️ 연체 중)' : '🚲 자전거 반납하기') : '🚲 자전거 빌리기 (하루 무료)'; }, action: () => bikeStand() });
+interact({ x: 32 * T + 8, y: 26.4 * T, r: 22, get label() { return bikeLabel(); }, action: () => bikeStand() });
 zones.push({ name: '🚲 자전거 대여소', x0: 29, y0: 22, x1: 34, y1: 26 });
 zones.push({ name: '⛲ 마을 광장', x0: CX - 7, y0: CY - 7, x1: CX + 7, y1: CY + 7 });
 
@@ -171,8 +171,8 @@ interact({ x: 15 * T, y: 47.6 * T, r: 24, label: '♨️ 온천에 몸 담그기
 zones.push({ name: '♨️ 포근 온천', x0: 10, y0: 40, x1: 20, y1: 49 });
 
 // 축제 놀이터 (남동)
-put(ART.tent('#e0435a'), 54, 41, 8, 14); block(53, 40, 55, 41);
-put(ART.tent('#8f6bd6'), 63, 41, 8, 14); block(62, 40, 64, 41);
+hangSign(put(ART.tent('#e0435a'), 54, 41, 8, 14), '금붕어 뜨기', 12); block(53, 40, 55, 41);
+hangSign(put(ART.tent('#8f6bd6'), 63, 41, 8, 14), '코르크 사격', 12); block(62, 40, 64, 41);
 put(ART.balloons(), 52, 46); put(ART.balloons(), 65, 45);
 interact({ x: 54 * T + 8, y: 42.6 * T, r: 20, label: '🐠 금붕어 뜨기 한 판 (🪙4)', action: () => askMini('goldfish') });
 interact({ x: 63 * T + 8, y: 42.6 * T, r: 20, label: '🎯 코르크 사격 한 판 (🪙4)', action: () => askMini('shooting') });

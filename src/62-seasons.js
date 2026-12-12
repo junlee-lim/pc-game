@@ -57,7 +57,7 @@ screenHooks.unshift((g) => {
 let snowmanObj = null;
 {
   const bx = 34, by = 36;
-  const o = put(ART.stall('#c3a6ff', ['#ffffff', '#ffd166', '#ffc4d8']), bx, by, 8, 16); hangSign(o, () => seasonNow().event, 5); block(bx - 1, by, bx + 1, by);
+  const o = put(ART.stall('#c3a6ff', ['#ffffff', '#ffd166', '#ffc4d8']), bx, by, 8, 16); hangSign(o, () => seasonNow().event, 5, (x, y, fn) => { const a = { x, y, anim: fn }; OUTDOOR.tall.push(a); return a; }); // 여긴 지도가 다 만들어진 뒤라 바로 장면에 넣어요 block(bx - 1, by, bx + 1, by);
   OUTDOOR.tall.includes(o) || OUTDOOR.tall.push(o);
   const intr = interact({ x: bx * T + 8, y: (by + 1.6) * T, r: 20, get label() { const se = seasonNow(); return `${se.emoji} ${se.event} 부스`; }, action: () => openEventBooth() });
   zones.push({ name: '🗓️ 계절 축제', x0: bx - 2, y0: by - 2, x1: bx + 2, y1: by + 1 });

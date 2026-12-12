@@ -5,14 +5,14 @@ let hudKey = '';
 function updateHUD() {
   const se = SEASONS[S.season] || SEASONS[1];
   const now = performance.now(), pop = [xpPop && now < xpPop.until ? xpPop.text : '', HP.pop && now < HP.pop.until ? HP.pop.text : ''].filter(Boolean).join(' · ');
-  const hp = Math.ceil(S.hp), key = `${S.season}|${S.seasonDay}|${clockText()}|${S.coins}|${S.level}|${S.xp}|${hp}|${pop}`;
+  const hp = Math.ceil(S.hp), key = `${S.season}|${S.seasonDay}|${clockText()}|${S.timeStop ? 1 : 0}|${S.coins}|${S.level}|${S.xp}|${hp}|${pop}|${petHudKey()}`;
   placeBag();
   if (key !== hudKey) {
     hudKey = key;
     const xpW = Math.min(100, (S.xp / xpNeed(S.level)) * 100), sky = nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️', hpCls = hp <= 0 ? 'zero' : hp <= 30 ? 'low' : '';
     if (document.body.classList.contains('touch')) // 휴대폰: 두 줄로 작게
-      $('clock').innerHTML = `<div class="l1"><span class="day">${se[1]}${se[0]} ${S.seasonDay}일</span> ${sky}${clockText()} 🪙<span class="coin">${S.coins}</span></div><div class="l2"><span class="lv">⭐${S.level}</span><span class="xpbar"><i style="width:${xpW}%"></i></span><span class="hpl">💪</span><span class="hpbar ${hpCls}"><i style="width:${hp}%"></i></span></div><span class="xppop">${pop}</span>`;
-    else $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}</span> <span class="xpbar"><i style="width:${Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><br><span class="hpl">💪 체력</span> <span class="hpbar ${hp <= 0 ? 'zero' : hp <= 30 ? 'low' : ''}" title="체력 ${hp}/100"><i style="width:${hp}%"></i></span><span class="xppop">${pop}</span>`;
+      $('clock').innerHTML = `<div class="l1"><span class="day">${se[1]}${se[0]} ${S.seasonDay}일</span> ${sky}${clockText()}${S.timeStop ? '⏸️' : ''} 🪙<span class="coin">${S.coins}</span></div><div class="l2"><span class="lv">⭐${S.level}</span><span class="xpbar"><i style="width:${xpW}%"></i></span><span class="hpl">💪</span><span class="hpbar ${hpCls}"><i style="width:${hp}%"></i></span>${petHud(true)}</div><span class="xppop">${pop}</span>`;
+    else $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}${S.timeStop ? '⏸️' : ''}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}</span> <span class="xpbar"><i style="width:${Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><br><span class="hpl">💪 체력</span> <span class="hpbar ${hp <= 0 ? 'zero' : hp <= 30 ? 'low' : ''}" title="체력 ${hp}/100"><i style="width:${hp}%"></i></span>${petHud(false)}<span class="xppop">${pop}</span>`;
   }
   // 상호작용 안내
   const pr = $('prompt');
@@ -56,7 +56,8 @@ function placeBag() {
 function useBagItem(it) {
   if (it.wear) { S.equipped[it.wear.slot] = it.wear.id; persist(); sfx.select(); say(player, `${it.emoji} 어때? 잘 어울리지?`, 2.4); renderBar(); return; } // 소품 쓰기 (쓰던 건 가방으로)
   if (!(S.bag[it.k] > 0)) return;
-  bagAdd(it.k, -1); eatHP(it.k); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
+  const home = homemadeN(it.k) > 0; if (home) S.homemade[it.k] = homemadeN(it.k) - 1; // 직접 만든 것부터 먹어요
+  bagAdd(it.k, -1); eatHP(it.k, home); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
   if (FOODS[it.k]) daily('eat');
 }
 function openBag() {
@@ -66,7 +67,7 @@ function openBag() {
     title: '🎒 내 가방',
     desc: () => (barItems().length ? '먹을 것을 고르면 먹고, 소품을 고르면 머리 · 얼굴 · 손에 써요.' : '가방이 텅 비어 있어요. 먹자골목에서 음식을 사 보세요!'),
     items: () => [
-      ...barItems().map((it) => ({ label: `${it.emoji} ${escHtml(it.name)}`, right: it.wear ? '소품 · 쓰기' : `${it.n}개 · 먹기`, act: () => { useBagItem(it); return true; } })),
+      ...barItems().map((it) => ({ label: `${it.emoji} ${escHtml(it.name)}`, right: it.wear ? '소품 · 쓰기' : `${it.n}개${homemadeN(it.k) ? ` (🧑‍🍳 손수 ${homemadeN(it.k)})` : ''} · 먹기`, act: () => { useBagItem(it); return true; } })),
       { label: '닫기', act: () => false },
     ],
   });
@@ -103,7 +104,7 @@ let talk = null;
 function showTalk() {
   $('talk').classList.remove('hidden');
   $('talkWho').textContent = talk.n.name;
-  $('talkHearts').textContent = hearts(talk.n.name);
+  $('talkHearts').textContent = FRIEND_INFO[talk.n.name] ? hearts(talk.n.name) : ''; // 할머니 · 책 · 도마뱀은 하트 없이
   $('talkLine').textContent = talk.lines[talk.i];
   sfx.talk();
 }
@@ -119,7 +120,7 @@ function openMenu(m) {
   menu = { index: 0, ...m, prev: state };
   state = 'menu';
   $('menu').classList.toggle('side', !!m.side);
-  renderMenu(); $('menu').classList.remove('hidden');
+  $('menu').classList.remove('hidden'); renderMenu();
 }
 function closeMenu() {
   if (!menu) return;
@@ -132,13 +133,26 @@ function renderMenu() {
   const items = menu.items();
   menu.index = clamp(menu.index, 0, items.length - 1);
   $('menu').innerHTML = `<h2>${menu.title}</h2>${menu.desc ? `<p class="desc">${menu.desc()}</p>` : ''}<ul>${items.map((it, i) => `<li class="${i === menu.index ? 'sel' : ''} ${it.dim ? 'dim' : ''}"><span>${i === menu.index ? '▶ ' : ''}${it.label}</span><span class="right">${it.right || ''}</span></li>`).join('')}</ul><div class="foot"><kbd>↑</kbd><kbd>↓</kbd> 고르기 · <kbd>Enter</kbd> 선택 · <kbd>Esc</kbd> 닫기</div>`;
+  fitMenu();
 }
+// 📏 메뉴가 화면보다 길면 글씨 · 칸을 촘촘하게 줄여서 스크롤(슬라이드)이 안 생기게 해요
+function fitMenu() {
+  const el = $('menu'), over = () => el.scrollHeight > el.clientHeight + 1;
+  el.classList.remove('compact', 'tight', 'cols');
+  if (over()) el.classList.add('compact');
+  if (over()) el.classList.add('tight');
+  const n = menu.items().length;
+  if (over() && n > 5) { el.classList.add('cols'); el.querySelector('ul').style.gridTemplateRows = `repeat(${Math.ceil(n / 2)}, auto)`; } // 그래도 길면 두 줄로 나란히 (위→아래, 왼쪽 줄 다음 오른쪽 줄)
+  const sel = el.querySelector('li.sel'); if (sel && over()) sel.scrollIntoView({ block: 'nearest' }); // 그래도 길면 고른 줄이 보이게
+}
+addEventListener('resize', () => { if (menu) fitMenu(); });
+
 function menuKey(code) {
   const items = menu.items(), it = items[menu.index];
-  if (code === 'ArrowUp' || code === 'KeyW') { menu.index = (menu.index - 1 + items.length) % items.length; sfx.select(); renderMenu(); }
-  else if (code === 'ArrowDown' || code === 'KeyS') { menu.index = (menu.index + 1) % items.length; sfx.select(); renderMenu(); }
-  else if ((code === 'ArrowLeft' || code === 'KeyA') && it.prev) { it.prev(); sfx.select(); renderMenu(); }
-  else if ((code === 'ArrowRight' || code === 'KeyD') && it.next) { it.next(); sfx.select(); renderMenu(); }
+  if (code === 'ArrowUp') { menu.index = (menu.index - 1 + items.length) % items.length; sfx.select(); renderMenu(); }
+  else if (code === 'ArrowDown') { menu.index = (menu.index + 1) % items.length; sfx.select(); renderMenu(); }
+  else if ((code === 'ArrowLeft') && it.prev) { it.prev(); sfx.select(); renderMenu(); }
+  else if ((code === 'ArrowRight') && it.next) { it.next(); sfx.select(); renderMenu(); }
   else if (code === 'Enter' || code === 'Space' || code === 'KeyE') { const keep = it.act(); if (keep && menu) renderMenu(); else closeMenu(); }
   else if (code === 'Escape') closeMenu();
 }
@@ -161,15 +175,30 @@ function buyFood(k) {
 
 /* ---------- 낮잠 ---------- */
 // 낮 → 노을 → 밤 → 아침 순서로 다음 때까지 자요 (3D 버전과 같아요)
+// 낮잠 자는 동안은 해먹에 가로로 누운 모습으로 그려요
+const HAMMOCK = { x: 14 * T + 8, y: 27 * T + 14 }; // 해먹 그림의 발밑 기준점 (20-map.js 와 같아요)
+let napping = false;
+function drawNapper(g, lk = look, eq = myEq()) {
+  const cx = HAMMOCK.x, cy = HAMMOCK.y - 15; // 해먹 천 가운데
+  g.save(); g.translate(cx, cy); g.rotate(-Math.PI / 2); // 머리가 왼쪽으로 가게 눕혀요
+  drawCritter(g, 0, 9, lk, 0, 0, 0, eq);
+  g.restore();
+  for (let i = 0; i < 26; i++) { const yy = cy - 4 + Math.sin((i / 26) * Math.PI) * 2; px(i % 6 < 3 ? '#ff8fb1' : '#fff3d6', cx - 4 + i, yy, 1, 8, g); px('#d96a8f', cx - 4 + i, yy + 8, 1, 1, g); } // 이불처럼 덮인 해먹 천
+  const t = elapsed;
+  for (let k = 0; k < 3; k++) { const ph = (t * 0.6 + k / 3) % 1; g.globalAlpha = 1 - ph; g.fillStyle = '#ffffff'; g.font = `${5 + k * 2}px sans-serif`; g.fillText('z', cx - 12 + ph * 6 + k * 3, cy - 8 - ph * 14 - k * 3); }
+  g.globalAlpha = 1;
+}
+drawHooks.push((list) => { if (napping && SC === OUTDOOR) list.push({ y: HAMMOCK.y + 1, draw: drawNapper }); });
 function napHammock() {
   state = 'busy'; sfx.ok(); say(player, '하암… 쿨쿨 💤', 2.2);
+  napping = true; player.hide = true; riding = false;
   const h = S.clock / 60;
   const target = h >= 6.5 && h < 16.5 ? 17 * 60 + 15 : h >= 16.5 && h < 19.5 ? 20 * 60 : 7 * 60;
   const total = (((target - S.clock) % 1440) + 1440) % 1440;
   let done = 0;
   const id = setInterval(() => {
     const stepMin = Math.min(total / 30, total - done); done += stepMin; advanceClock(stepMin);
-    if (done >= total - 0.01) { clearInterval(id); state = 'play'; toast(target === 7 * 60 ? '🌅 상쾌한 아침이 밝았어요' : target === 20 * 60 ? '🌙 별이 반짝이는 밤이 되었어요' : '🌇 어느새 노을이 지고 있어요', 3); persist(); }
+    if (done >= total - 0.01) { clearInterval(id); state = 'play'; napping = false; player.hide = false; toast(target === 7 * 60 ? '🌅 상쾌한 아침이 밝았어요' : target === 20 * 60 ? '🌙 별이 반짝이는 밤이 되었어요' : '🌇 어느새 노을이 지고 있어요', 3); persist(); }
   }, 50);
 }
 
@@ -243,6 +272,7 @@ function openPauseMenu() {
       { label: '📒 친구 수첩', right: 'K', act: () => { setTimeout(() => openFriendBook(openPauseMenu), 0); return false; } },
       { label: '📸 사진 찍기', right: 'P', act: () => { setTimeout(startPhoto, 0); return false; } },
       { label: '⚙️ 설정', right: '소리 · 저장 코드 · 설치', act: () => { setTimeout(openSettings, 0); return false; } },
+      { label: S.timeStop ? '▶️ 시간 다시 흐르게' : '⏸️ 시간 멈추기', right: S.timeStop ? '지금 멈춰 있어요' : '돌아다녀도 시계가 그대로', act: () => { S.timeStop = !S.timeStop; persist(); sfx.select(); toast(S.timeStop ? '⏸️ 시간을 멈췄어요. 해 · 달 · 하루가 그대로예요 (Esc 메뉴에서 다시 흐르게)' : '▶️ 시간이 다시 흘러요', 3); renderBar(); return true; } },
       { label: '🚪 처음 화면으로', right: '저장하고 나가기', act: () => { setTimeout(goTitle, 0); return false; } },
       { label: '닫기', act: () => false },
     ],
@@ -267,7 +297,7 @@ function openSettings() {
 }
 
 /* ---------- 도움말 ---------- */
-$('help').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>Space</kbd> 점프 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>I</kbd> 또는 <kbd>F</kbd> 🎒 가방 열기(먹기 · 쓰기) · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩(🌐 온라인 친구와 노는 법) · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
+$('help').innerHTML = '<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>Space</kbd> 점프 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>I</kbd> 또는 <kbd>F</kbd> 🎒 가방 열기(먹기 · 쓰기) · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩(🌐 온라인 친구와 노는 법) · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><kbd>Q</kbd> 🎾 펫 공 던지기 · <kbd>R</kbd> 🎪 펫 재주 · 메뉴를 열면 시간이 멈춰요 (Esc → ⏸️ 시간 멈추기로 계속 멈출 수도 있어요)<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
 // 안내를 접으면 그 자리에 작은 동그라미 H 가 남아요 (누르거나 H 키로 다시 펼쳐요)
 const helpDot = document.createElement('button');
 helpDot.id = 'helpDot'; helpDot.className = 'hidden'; helpDot.type = 'button'; helpDot.title = '조작 안내 펼치기 (H)'; helpDot.textContent = 'H';

@@ -84,16 +84,20 @@ const needsText = (needs) => Object.entries(needs).map(([k, n]) => `${EXTRA_BAG[
 function craftMenu(title, needs, foodKey) {
   const f = FOODS[foodKey];
   openMenu({
-    title, desc: () => `재료: ${needsText(needs)} · 가방: ${Object.keys(needs).map((k) => `${EXTRA_BAG[k].emoji}×${S.bag[k] || 0}`).join(' ')}<br>${f.emoji} ${f.name}`,
+    title, desc: () => `재료: ${needsText(needs)} · 가방: ${Object.keys(needs).map((k) => `${EXTRA_BAG[k].emoji}×${S.bag[k] || 0}`).join(' ')}<br>${f.emoji} ${f.name} · 직접 만들면 체력이 더 차요 (❤️ +${HOMEMADE_HP})`,
     items: () => [
-      { label: '만들어서 바로 먹기', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); eatHP(foodKey); sfx.coin(); say(player, f.line || `${f.emoji} 냠냠!`, 2.6); daily('eat'); daily('craft'); addXP(3, '요리'); renderBar(); return false; } },
-      { label: '만들어서 가방에 담기 🎒', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); bagAdd(foodKey); sfx.ok(); toast(`${f.emoji} ${f.name}을(를) 만들어 가방에 담았어요`); daily('craft'); addXP(3, '요리'); renderBar(); return true; } },
+      { label: '만들어서 바로 먹기', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); eatHP(foodKey, true); sfx.coin(); say(player, f.line || `${f.emoji} 냠냠!`, 2.6); daily('eat'); daily('craft'); addXP(3, '요리'); renderBar(); return false; } },
+      { label: '만들어서 가방에 담기 🎒', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); S.homemade[foodKey] = homemadeN(foodKey) + 1; bagAdd(foodKey); sfx.ok(); toast(`${f.emoji} 손수 만든 ${f.name}을(를) 가방에 담았어요 (먹으면 체력 +${HOMEMADE_HP} 더)`); daily('craft'); addXP(3, '요리'); renderBar(); return true; } },
       { label: '그만두기', act: () => false },
     ],
   });
 }
 // 줍는 곳: 다시 생길 때까지 숨어 있어요 (art 두 개: 있을 때 · 없을 때(선택))
+// 🌱 섬 특산물이 다시 자라는 시간은 GROW_MUL 배 (예: 버섯 45초 × 6 = 4분 30초)
+const GROW_MUL = 6;
+const waitText = (t) => { t = Math.ceil(t); return t >= 60 ? `${Math.floor(t / 60)}분${t % 60 ? ` ${t % 60}초` : ''}` : `${t}초`; };
 function pickSpot(I, a, tx, ty, key, label, respawn = 40, amount = () => 1, emptyArt = null) {
+  respawn *= GROW_MUL;
   const o = I.put(a, tx, ty); I.block(tx, ty);
   const st = { t: 0 };
   if (emptyArt) { o.full = a; o.empty = emptyArt; }
@@ -132,7 +136,7 @@ const ISL_DEFS = {
     } });
     // 코코의 주스 가게 · 코코넛 바위 · 비치볼
     hangSign(I.put(ART.stall('#ffd166', ['#7a4a20', '#ffffff', '#7a4a20']), 20, 15, 8, 16), '코코 주스', 5, I.anim); I.block(19, 15, 21, 15); I.reserve(18, 13, 22, 17);
-    resident(I, 20, 14, { color: 0xffe0b8, ears: 'bunny', accent: 0xff9f8f }, '코코', ['어서 와~ 여긴 언제나 따뜻한 섬이야! 🌴', '야자수 아래 떨어진 코코넛은 마음껏 주워 가!', '모래성은 파도가 밤마다 쓸어 가. 매일 새로 쌓아 봐!'],
+    resident(I, 22, 15, { color: 0xffe0b8, ears: 'bunny', accent: 0xff9f8f }, '코코', // 가게 옆에 서 있어요 (뒤에 있으면 지붕에 얼굴이 가려져요) ['어서 와~ 여긴 언제나 따뜻한 섬이야! 🌴', '야자수 아래 떨어진 코코넛은 마음껏 주워 가!', '모래성은 파도가 밤마다 쓸어 가. 매일 새로 쌓아 봐!'],
       () => sellMenu('🥥 코코의 주스 가게', '갓 딴 코코넛으로 만든 주스예요!', () => [foodItem('coconut'), packItem('coconut'), sellItem('coco', 2)]), { hat: 'flower' });
     I.put(ART.rockBig(), 28, 26); I.block(28, 26); I.reserve(27, 25, 29, 27);
     I.act({ x: 28 * T + 8, y: 27.4 * T, r: 18, label: '🥥 코코넛 깨서 주스 만들기 (🥥1)', action: () => craftMenu('🥥 코코넛 깨기', { coco: 1 }, 'coconut') });
@@ -148,6 +152,7 @@ const ISL_DEFS = {
     resident(I, 29, 19, { color: 0xc69a6b, ears: 'bear', accent: 0xffd6b0 }, '부엉 할머니', ['호호, 버섯숲에 온 걸 환영한단다 🍄', '밤이 되면 버섯들이 반짝반짝 빛나지~', '작은 버섯을 따 오면 내가 사 주마. 수프도 끓여 줄게!'],
       () => sellMenu('🍲 부엉 할머니의 오두막', '"따끈한 수프 한 그릇 하고 가렴~"', () => [foodItem('soup'), packItem('soup'), sellItem('mushroom', 2)]), { face: 'glasses' });
     sc.lamps.push([26 * T + 8, 17 * T - 10]);
+    I.act({ x: 26 * T + 8, y: 18.3 * T, r: 14, label: '🚪 부엉 할머니네 들어가기', action: () => enterOwlHut() }); // 60b-owl.js
     I.put(ART.cauldron(), 22, 20); I.block(22, 20);
     I.anim(22 * T + 8, 20 * T + 6, (g, x, y, t) => { for (let i = 0; i < 3; i++) { const p = (t * 0.5 + i / 3) % 1; g.globalAlpha = 0.6 * (1 - p); disc('#ffffff', x + Math.sin(t * 2 + i) * 3, y - 12 - p * 16, 2 + p * 2, g); } g.globalAlpha = 1; });
     I.act({ x: 22 * T + 8, y: 21.4 * T, r: 18, label: '🍲 버섯 수프 끓이기 (🍄3)', action: () => craftMenu('🍲 큰 솥에 버섯 수프 끓이기', { mushroom: 3 }, 'soup') });
@@ -181,7 +186,7 @@ const ISL_DEFS = {
     hangSign(I.put(ART.stall('#c3a6ff', ['#ffd34d', '#e8b46a', '#ffffff']), 15, 22, 8, 16), '별빛 기념품', 5, I.anim); I.block(14, 22, 16, 22); I.reserve(12, 20, 18, 25);
     I.act({ x: 15 * T + 8, y: 23.6 * T, r: 20, label: '🎁 별빛 기념품 가게 둘러보기', action: () => openSouvenirShop() });
     I.put(ART.rocket(), 38, 13, 8, 14); I.block(37, 12, 39, 13); I.reserve(35, 8, 41, 16);
-    I.act({ x: 38 * T + 8, y: 14.6 * T, r: 22, label: '🚀 우주선 타고 하늘섬 가기', action: () => flyRocket('sky') });
+    I.act({ x: 38 * T + 8, y: 14.6 * T, r: 22, label: `🚀 우주선 타고 하늘섬 가기 (🪙${fareOf('sky')})`, action: () => flyRocket('sky') });
     I.zone('🔭 별빛 천문대', 20, 4, 32, 14); I.zone('🌠 소원 벤치', 33, 20, 37, 24); I.zone('🎁 기념품 가게', 12, 20, 18, 25); I.zone('🚀 우주선 발사대', 35, 8, 41, 16);
   }, fill(I) { seed = 23; I.rand((x, y) => { I.put(ART.tree(rnd() < 0.5 ? 'pine' : 'apple'), x, y); I.block(x, y); I.reserve(x - 1, y - 1, x + 1, y); }, 9); I.rand((x, y) => { const o = I.put(ART.flower(pick(['#ffffff', '#b48cff', '#ffd84a'])), x, y); o.flat = true; I.reserve(x, y, x, y); }, 14); } },
 
@@ -196,9 +201,9 @@ const ISL_DEFS = {
     I.anim(37 * T + 8, 12 * T + 14, (g, x, y, t) => drawWindmill(g, q(x), q(y), t)); I.block(37, 11, 37, 12); I.reserve(35, 8, 39, 14);
     let milkT = 0; milkTimers.push(() => milkT);
     I.put(ART.cow(), 17, 14); I.block(16, 14, 18, 14);
-    I.act({ x: 17 * T + 8, y: 15.4 * T, r: 20, get label() { return milkT > 0 ? `🐮 음매가 쉬는 중이에요 (${Math.ceil(milkT)}초)` : '🐮 젖소 음매에게서 우유 짜기'; }, action: () => {
+    I.act({ x: 17 * T + 8, y: 15.4 * T, r: 20, get label() { return milkT > 0 ? `🐮 음매가 쉬는 중이에요 (${waitText(milkT)})` : '🐮 젖소 음매에게서 우유 짜기'; }, action: () => {
       if (milkT > 0) { say(player, '음매가 조금 쉬어야 한대~ 🐮', 1.8); return; }
-      milkT = 30; bagAdd('milk'); renderBar(); beep(180, 0.6, 'sawtooth', 0.04); say(player, '🥛 신선한 우유 한 병! "음매~"', 2);
+      milkT = 30 * GROW_MUL; bagAdd('milk'); renderBar(); beep(180, 0.6, 'sawtooth', 0.04); say(player, '🥛 신선한 우유 한 병! "음매~"', 2);
     } });
     milkTick.push((dt) => { milkT = Math.max(0, milkT - dt); });
     resident(I, 30, 14, { color: 0xffe0b8, ears: 'bear', accent: 0xff8fb1 }, '딸기 아저씨', ['허허, 딸기섬에 잘 왔구나! 🍓', '밭에서 빨갛게 익은 딸기는 마음대로 따 가렴. 금방 또 열려!', '딸기 3개를 가져오면 달콤한 잼을 만들어 주마~'],
@@ -232,9 +237,9 @@ const ISL_DEFS = {
     I.act({ x: 31 * T + 8, y: 28.4 * T, r: 18, label: '🛠️ 기념품으로 하늘섬 꾸미기 (F)', action: () => startSkyDeco() });
     let sheepT = 0; milkTick.push((dt) => { sheepT = Math.max(0, sheepT - dt); });
     const sh = I.put(ART.sheep(), 18, 9); I.block(17, 9, 19, 9); I.reserve(15, 7, 21, 11);
-    I.act({ x: 18 * T + 8, y: 10.4 * T, r: 20, get label() { return sheepT > 0 ? `🐑 몽글이 털이 다시 자라는 중 (${Math.ceil(sheepT)}초)` : '🐑 구름 양 몽글이 털 깎기'; }, action: () => {
+    I.act({ x: 18 * T + 8, y: 10.4 * T, r: 20, get label() { return sheepT > 0 ? `🐑 몽글이 털이 다시 자라는 중 (${waitText(sheepT)})` : '🐑 구름 양 몽글이 털 깎기'; }, action: () => {
       if (sheepT > 0) { say(player, '털이 아직 덜 자랐어~ 조금만 기다리자 🐑', 2); return; }
-      sheepT = 40; bagAdd('fluff', 2); renderBar(); beep(330, 0.3, 'triangle', 0.06); say(player, '☁️ 몽실몽실 구름 솜 2개! "메에~"', 2.2);
+      sheepT = 40 * GROW_MUL; bagAdd('fluff', 2); renderBar(); beep(330, 0.3, 'triangle', 0.06); say(player, '☁️ 몽실몽실 구름 솜 2개! "메에~"', 2.2);
     } });
     I.put(ART.candyMachine(), 33, 10); I.block(33, 10); I.reserve(31, 8, 35, 12);
     I.act({ x: 33 * T + 8, y: 11.4 * T, r: 18, label: '🍭 구름 솜사탕 만들기 (☁️2)', action: () => craftMenu('🍭 구름 솜사탕 기계', { fluff: 2 }, 'cloudcandy') });
@@ -277,10 +282,24 @@ OUTDOOR.arrive = { x: CX * T + 8, y: 54 * T };
 const curIslId = () => (SC.outdoor ? SC.islId : 'px:main');
 
 /* ---------- 🚤 통통배 ---------- */
+// 다른 섬으로 가는 뱃삯이에요. 포근섬(집)으로 돌아가는 배는 공짜라 어디서든 집에 갈 수 있어요
+const FARE = { palm: 5, mush: 5, berry: 6, star: 8, sea: 10, sky: 12 };
+const fareOf = (id) => (id === 'main' ? 0 : FARE[id] || 5);
 function openFerry(fromId) {
   sfx.ok();
   const dests = [['main', '🌼', '포근섬', '집이 있는 섬'], ...['palm', 'mush', 'star', 'berry', 'sea'].map((id) => [id, ISL_DEFS[id].emoji, ISL_DEFS[id].name, ISL_DEFS[id].desc])].filter((d) => d[0] !== fromId);
-  openMenu({ title: '🚤 통통배 선착장', desc: () => '어느 섬으로 갈까요? 배는 공짜예요!', items: () => [...dests.map(([id, e, n, d]) => ({ label: `${e} ${n}`, act: () => { setTimeout(() => travelTo(id), 0); return false; } })), { label: '그만두기', act: () => false }] });
+  openMenu({
+    title: '🚤 통통배 선착장',
+    desc: () => `어느 섬으로 갈까요? 다른 섬은 뱃삯을 내요. 포근섬으로 돌아가는 배는 공짜예요!<br>내 코인 🪙 ${S.coins}`,
+    items: () => [...dests.map(([id, e, n]) => {
+      const f = fareOf(id);
+      return { label: `${e} ${n}`, right: f ? `🪙${f}` : '공짜', dim: S.coins < f, act: () => {
+        if (S.coins < f) { sfx.no(); toast(`🪙 뱃삯 ${f}개가 모자라요`); return true; }
+        if (f) { S.coins -= f; persist(); renderBar(); sfx.coin(); }
+        setTimeout(() => travelTo(id), 0); return false;
+      } };
+    }), { label: '그만두기', act: () => false }],
+  });
 }
 function travelTo(id, how = 'boat') {
   if (riding) riding = false;
@@ -299,6 +318,11 @@ for (const it of interactables) if (it.label && it.label.startsWith('🚤 통통
 
 /* ---------- 🚀 우주선 ---------- */
 function flyRocket(to) {
+  const f = to === 'sky' ? fareOf('sky') : 0; // 하늘섬에서 돌아오는 길은 공짜 (갇히지 않게)
+  if (f) {
+    if (S.coins < f) { sfx.no(); toast(`🪙 우주선 연료비 ${f}개가 모자라요`); return; }
+    S.coins -= f; persist(); renderBar(); toast(`🚀 연료비 🪙${f}을 냈어요`, 1.6);
+  }
   sfx.ok(); state = 'busy';
   let n = 3;
   const tick = () => { if (n > 0) { toast(`🚀 ${n}…`, 0.9); beep(440, 0.12, 'square', 0.05); n--; setTimeout(tick, 700); } else { toast('🚀 발사!', 1.2); for (let i = 0; i < 6; i++) beep(120 + i * 60, 0.25, 'sawtooth', 0.04, i * 0.12); state = 'play'; travelTo(to, 'rocket'); } };
@@ -340,7 +364,7 @@ function skyDecoKey(code) {
 function updateSkyDeco(dt) {
   const v = SD.list[SD.idx], L = S.skyLayout[v.id];
   let dx = 0, dy = 0;
-  if (down('ArrowLeft', 'KeyA')) dx -= 1; if (down('ArrowRight', 'KeyD')) dx += 1; if (down('ArrowUp', 'KeyW')) dy -= 1; if (down('ArrowDown', 'KeyS')) dy += 1;
+  if (down('ArrowLeft')) dx -= 1; if (down('ArrowRight')) dx += 1; if (down('ArrowUp')) dy -= 1; if (down('ArrowDown')) dy += 1;
   if (dx || dy) { L[0] = clamp(L[0] + dx * 4 * dt, -17, 17); L[1] = clamp(L[1] + dy * 4 * dt, -11, 11); refreshSky(); }
 }
 overlayHooks.push((g) => { if (state !== 'skydeco') return; const o = skyObjs[SD.list[SD.idx].id]; g.strokeStyle = '#ff6f91'; g.lineWidth = 1; g.beginPath(); g.ellipse(o.x, o.y - 2, 12 + Math.sin(elapsed * 6) * 1.5, 6, 0, 0, Math.PI * 2); g.stroke(); });
@@ -454,7 +478,7 @@ function updateStars(dt) {
   SG.t += dt;
   if (!SG.announced && SG.t > 2.4) {
     SG.announced = true; const c = SG.c;
-    if (!S.stars[c.id]) { S.stars[c.id] = 1; S.coins += 3; persist(); addXP(10, '별자리'); sfx.fanfare(); toast(`✨ 새 별자리 발견! ${c.emoji} ${c.name} (+3🪙)`, 3.4); }
+    if (!S.stars[c.id]) { S.stars[c.id] = 1; persist(); addXP(10, '별자리'); sfx.fanfare(); toast(`✨ 새 별자리 발견! ${c.emoji} ${c.name}`, 3.4); }
     else { sfx.ding(); toast(`${c.emoji} ${c.name}… 또 만났네! 반가워`, 2.6); }
   }
 }
@@ -501,7 +525,8 @@ screenHooks.push((g) => {
 const WISH_MAX = 3, WISH = { next: 1.2, stars: [] };
 const wishToday = () => (S.wishDay === dayKey() ? S.wishN : 0);
 function startWish() {
-  if (needNight(startWish)) return;
+  // 🌠 소원은 진짜 밤에만 (기다리기로 건너뛸 수 없어요)
+  if (todNow() < 1.5) { sfx.no(); openMenu({ title: '🌙 아직 밤이 아니에요', desc: () => `별똥별은 밤에만 떨어져요. 지금은 ${clockText()}이에요.<br>밤(저녁 7시쯤부터)이 되면 다시 와서 소원을 빌어요 🌠`, items: () => [{ label: '알겠어요', act: () => false }] }); return; }
   state = 'wish'; WISH.next = 1.2; WISH.stars = [];
   wishMsg();
 }

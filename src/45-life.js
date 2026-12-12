@@ -191,19 +191,22 @@ function plotLabel(i) {
   if (!p) return '🌱 빈 밭 — 씨앗 심기';
   const c = cropOf(p);
   if (!c) return '🌱 밭';
-  if (p.stage >= c.days) return `${c.emoji} ${c.name} 수확하기!`;
-  if (p.water === S.dayCount) return `${c.emoji} ${c.name} 자라는 중 (오늘 물 줬어요 · ${c.days - p.stage}일 남음)`;
-  return `💧 ${c.emoji} ${c.name}에 물 주기 (${c.days - p.stage}일 남음)`;
+  if (p.rot) return `🗑️ 썩은 ${c.name} 치우기`;
+  const w = p.wilt ? '🥀 시든 ' : '';
+  if (p.stage >= c.days) return `${w}${c.emoji} ${c.name} 수확하기!${p.season === c.season && !p.wilt ? ' 🌟' : ''}`;
+  if (p.water === S.dayCount) return `${w}${c.emoji} ${c.name} 자라는 중 (오늘 물 줬어요 · ${c.days - p.stage}일 남음)`;
+  return `💧 ${w}${c.emoji} ${c.name}에 물 주기 (${c.days - p.stage}일 남음${p.dry ? ` · ${p.dry}일째 목말라요!` : ''})`;
 }
 function plotAction(i) {
   const p = S.garden[i];
   if (!p) return openSeedMenu(i);
   const c = cropOf(p);
+  if (p.rot) { S.garden[i] = null; persist(); sfx.select(); say(player, `썩은 ${c.name}을(를) 치웠어… 다음엔 매일 물 주자 🥲`, 2.6); return; }
   if (p.stage >= c.days) {
-    const n = Math.random() < 0.3 ? 2 : 1;
+    const fresh = p.season === c.season && !p.wilt, n = p.wilt ? 1 : (Math.random() < 0.3 ? 2 : 1) * (fresh ? 2 : 1);
     bagAdd(c.id, n); S.garden[i] = null; persist(); sfx.fanfare(); renderBar();
-    say(player, `${c.emoji} ${c.name} ${n}개 수확! 직접 키우니까 뿌듯해~`, 2.6);
-    addXP(8 + c.days * 2, '수확'); daily('harvest');
+    say(player, p.wilt ? `${c.emoji} ${c.name} ${n}개 수확… 시들어서 조금밖에 못 땄어 🥀` : `${c.emoji} ${c.name} ${n}개 수확!${fresh ? ' 제철이라 주렁주렁~ 🌟' : ' 직접 키우니까 뿌듯해~'}`, 2.6);
+    addXP(p.wilt ? 4 + c.days : 8 + c.days * 2, '수확'); daily('harvest');
     return;
   }
   if (p.water === S.dayCount) { say(player, '오늘은 벌써 물을 줬어. 내일 또 주자 💧', 2); return; }
@@ -214,14 +217,14 @@ function openSeedMenu(i) {
   sfx.ok();
   openMenu({
     title: '🌱 어떤 씨앗을 심을까요?',
-    desc: () => `매일 물을 주면 하루에 한 단계씩 자라요. 다 자라면 선착장 앞 🧺 특산물 가게에 팔 수 있어요.<br>내 코인 🪙 ${S.coins} · 레벨 ${S.level}`,
+    desc: () => `매일 물을 주면 하루에 한 단계씩 자라요. 다 자라면 선착장 앞 🧺 특산물 가게에 팔 수 있어요.<br>🌟 <b>제철</b> 작물을 심으면 수확이 두 배! 지금은 ${SEASONS[S.season][1]} ${SEASONS[S.season][0]}이에요.<br>내 코인 🪙 ${S.coins} · 레벨 ${S.level}`,
     items: () => [
       ...CROPS.map((c) => ({
-        label: `${c.emoji} ${c.name} 씨앗`, right: S.level < c.lv ? `🔒 Lv.${c.lv}` : `🪙${c.seed} · ${c.days}일 · 판매 🪙${c.sell}`, dim: S.level < c.lv || S.coins < c.seed,
+        label: `${c.emoji} ${c.name} 씨앗${c.season === S.season ? ' 🌟제철' : ''}`, right: S.level < c.lv ? `🔒 Lv.${c.lv}` : `🪙${c.seed} · ${c.days}일 · 판매 🪙${c.sell}`, dim: S.level < c.lv || S.coins < c.seed,
         act: () => {
           if (S.level < c.lv) { sfx.no(); toast(`레벨 ${c.lv}이 되면 심을 수 있어요 ⭐`); return true; }
           if (S.coins < c.seed) { sfx.no(); toast('코인이 모자라요 🪙'); return true; }
-          S.coins -= c.seed; S.garden[i] = { crop: c.id, stage: 0, water: S.dayCount }; persist(); sfx.ok(); plotSplash[i] = 1;
+          S.coins -= c.seed; S.garden[i] = { crop: c.id, stage: 0, water: S.dayCount, season: S.season }; persist(); sfx.ok(); plotSplash[i] = 1;
           toast(`${c.emoji} ${c.name} 씨앗을 심고 물도 줬어요! 내일부터 매일 물을 주세요 💧`, 3.4); daily('water');
           return false;
         },
@@ -231,9 +234,19 @@ function openSeedMenu(i) {
   });
 }
 NEW_DAY_HOOKS.push(() => {
-  let grew = 0, thirsty = 0;
-  for (const p of S.garden) { if (!p) continue; const c = cropOf(p); if (!c || p.stage >= c.days) continue; if (p.water === S.dayCount - 1) { p.stage++; grew++; } else thirsty++; }
-  if (grew || thirsty) setTimeout(() => toast(grew ? `🌱 텃밭 작물이 쑥 자랐어요!${thirsty ? ' (물을 못 받은 작물은 그대로예요)' : ''}` : '🌱 텃밭 작물이 목말라해요. 물을 주세요 💧', 3.2), 5000);
+  // 물을 준 작물은 한 단계 자라요. 이틀 연속 못 받으면 시들어서(🥀) 수확이 1개로 줄고, 사흘이면 썩어서 버려야 해요
+  let grew = 0, thirsty = 0, wilted = 0, rotted = 0;
+  for (const p of S.garden) {
+    if (!p || p.rot) continue; const c = cropOf(p); if (!c || p.stage >= c.days) continue; // 다 자란 건 물이 필요 없어요
+    if (p.water === S.dayCount - 1) { p.stage++; p.dry = 0; grew++; continue; }
+    p.dry = (p.dry || 0) + 1;
+    if (p.dry >= 3) { p.rot = true; rotted++; } else if (p.dry >= 2) { if (!p.wilt) wilted++; p.wilt = true; } else thirsty++;
+  }
+  const msg = rotted ? `🤢 물을 사흘 못 받은 작물 ${rotted}개가 썩어 버렸어요… 텃밭에서 치워 주세요`
+    : wilted ? `🥀 이틀째 물을 못 받은 작물 ${wilted}개가 시들었어요! 수확이 줄어요. 내일도 못 받으면 썩어요`
+    : grew ? `🌱 텃밭 작물이 쑥 자랐어요!${thirsty ? ' (물을 못 받은 작물은 그대로 · 내일도 안 주면 시들어요)' : ''}`
+    : thirsty ? '🌱 텃밭 작물이 목말라해요. 오늘도 안 주면 시들어요 💧' : '';
+  if (msg) setTimeout(() => toast(msg, 4), 5000);
 });
 const plotSplash = [0, 0, 0, 0, 0, 0];
 // 밭 한 칸 그리기 (x, y = 왼쪽 위, 28×26)
@@ -242,12 +255,15 @@ function drawPlot(g, i, x, y, t) {
   px('#5a3018', x, y, 28, 26, g);
   px(wet ? '#6e4024' : '#8a5530', x + 1, y + 1, 26, 24, g);
   for (let r = 4; r < 24; r += 6) { px(wet ? '#5a331d' : '#6e4024', x + 2, y + r, 24, 2, g); px(wet ? '#7e4c2c' : '#a56a3e', x + 2, y + r + 2, 24, 1, g); }
-  if (c) {
-    const k = Math.min(1, (p.stage + 1) / (c.days + 1)), ripe = p.stage >= c.days;
+  if (c && p.rot) { // 썩은 작물: 갈색으로 쓰러져 있어요
+    for (const [ox, oy] of [[7, 9], [20, 9], [7, 20], [20, 20]]) { px('#5b4a2a', x + ox - 3, y + oy - 2, 7, 2, g); px('#3d3220', x + ox - 1, y + oy - 3, 3, 1, g); px('#7a8a3a', x + ox + 2, y + oy - 3, 1, 1, g); }
+  } else if (c) {
+    const k = Math.min(1, (p.stage + 1) / (c.days + 1)), ripe = p.stage >= c.days, W = p.wilt;
     for (const [ox, oy] of [[7, 9], [20, 9], [7, 20], [20, 20]]) {
       const h = 2 + Math.round(k * 7), bx = x + ox, by = y + oy;
-      px('#3f9a3a', bx, by - h, 1, h, g); px('#58b947', bx - 2, by - h + 1, 2, 1, g); px('#58b947', bx + 1, by - h + 2, 2, 1, g);
-      if (k > 0.5) { px('#4fa83f', bx - 3, by - h + 3, 3, 2, g); px('#4fa83f', bx + 1, by - h + 4, 3, 2, g); }
+      const g1 = W ? '#9a8a3a' : '#3f9a3a', g2 = W ? '#b8a248' : '#58b947', g3 = W ? '#a89040' : '#4fa83f'; // 시들면 누렇게
+      px(g1, bx, by - h, 1, h, g); px(g2, bx - 2, by - h + (W ? 2 : 1), 2, 1, g); px(g2, bx + 1, by - h + (W ? 3 : 2), 2, 1, g);
+      if (k > 0.5) { px(g3, bx - 3, by - h + (W ? 5 : 3), 3, 2, g); px(g3, bx + 1, by - h + (W ? 6 : 4), 3, 2, g); }
       if (ripe) { const bob = Math.sin(t * 3 + i + ox) > 0 ? 0 : 1; disc(c.color, bx, by - h - 1 + bob, 2, g); px('#ffffff', bx - 1, by - h - 2 + bob, 1, 1, g); }
     }
   }
@@ -266,30 +282,39 @@ function pickMelon() {
   say(player, '🍉 우와, 수박이다! 시원하겠다~', 2.6); addXP(5, '수박 찾기');
 }
 
-/* ---------- 🚲 자전거 대여소 (3D 버전과 같은 규칙) ---------- */
-// 빌린 날 · 다음 날까지는 무료, 그 뒤로는 반납할 때까지 하루마다 연체료 🪙3
+/* ---------- 🚲 자전거 대여소 ---------- */
+// 빌릴 때 🪙10. 빌린 날 · 다음 날까지 반납하면 끝.
+// 그 뒤로는 하루마다 연체료 🪙3이 쌓이고, 반납할 때 내요. 늦은 날만큼 다시 빌릴 수 없어요.
 let riding = false;
-const BIKE_LATE_FEE = 3;
+const BIKE_RENT = 10, BIKE_LATE_FEE = 3;
+if (S.bikeBanUntil == null) S.bikeBanUntil = save.get('bikeBanUntil', 0);
 const bikeOverdue = () => (S.bikeRented ? S.dayCount - (S.bikeRentDay ?? S.dayCount) : 0);
+const bikeLateDays = () => Math.max(0, bikeOverdue() - 1); // 반납 기한(다음 날)을 넘긴 날 수
+const bikeBanLeft = () => Math.max(0, (S.bikeBanUntil || 0) - S.dayCount);
+const bikeLabel = () => S.bikeRented ? (bikeLateDays() > 0 ? `🚲 자전거 반납하기 (⚠️ 연체료 🪙${bikeLateDays() * BIKE_LATE_FEE})` : '🚲 자전거 반납하기')
+  : bikeBanLeft() > 0 ? `🚲 연체로 대여 금지 (${bikeBanLeft()}일 남음)` : `🚲 자전거 빌리기 (🪙${BIKE_RENT})`;
 function bikeStand() {
   if (!S.bikeRented) {
-    S.bikeRented = true; S.bikeRentDay = S.dayCount; S.bikeFee = 0; persist();
-    riding = true; sfx.ding();
-    toast('🚲 자전거를 빌렸어요! B 키로 타고 내릴 수 있어요. 내일까지 반납해 주세요~', 4.5);
+    if (bikeBanLeft() > 0) { sfx.no(); toast(`🚫 지난번 반납이 늦어서 ${bikeBanLeft()}일 동안은 빌릴 수 없어요`, 3.5); return; }
+    if (S.coins < BIKE_RENT) { sfx.no(); toast(`🪙 대여료 ${BIKE_RENT}개가 모자라요`); return; }
+    S.coins -= BIKE_RENT; S.bikeRented = true; S.bikeRentDay = S.dayCount; S.bikeFee = 0; persist(); renderBar();
+    riding = true; sfx.coin();
+    toast(`🚲 🪙${BIKE_RENT}을 내고 자전거를 빌렸어요! B 키로 타고 내릴 수 있어요. 내일까지 반납해 주세요~`, 4.5);
     return;
   }
-  const fee = S.bikeFee, late = bikeOverdue();
-  S.bikeRented = false; S.bikeRentDay = null; S.bikeFee = 0; persist();
-  riding = false; sfx.ding();
-  if (fee > 0) toast(`자전거를 반납했어요. 연체료는 모두 🪙${fee}개였어요. 다음엔 제때 반납해요~`, 4);
-  else if (late >= 1) toast('제때 반납해 줘서 고마워요! 또 타러 와요~ 🚲', 3);
-  else toast('자전거를 반납했어요. 또 타러 와요~');
+  const late = bikeLateDays(), fee = late * BIKE_LATE_FEE, paid = Math.min(fee, Math.max(0, S.coins));
+  S.coins -= paid; S.bikeRented = false; S.bikeRentDay = null; S.bikeFee = 0;
+  if (late > 0) S.bikeBanUntil = S.dayCount + late;
+  persist(); renderBar();
+  riding = false;
+  if (late > 0) { sfx.no(); toast(`자전거를 반납했어요. ${late}일 늦어서 연체료 🪙${paid}${paid < fee ? ` (모자란 ${fee - paid}개는 봐줬어요)` : ''}을 냈어요. ${late}일 동안은 빌릴 수 없어요 🚫`, 5); }
+  else { sfx.ding(); toast('제때 반납해 줘서 고마워요! 또 타러 와요~ 🚲', 3); }
 }
 NEW_DAY_HOOKS.push(() => {
   if (!S.bikeRented) return;
-  const d = bikeOverdue();
+  const d = bikeOverdue(), late = bikeLateDays();
   if (d === 1) setTimeout(() => toast('🚲 자전거를 빌린 지 하루가 지났어요! 오늘 광장 옆 대여소에 반납해 주세요', 4.5), 3200);
-  else if (d >= 2) { S.coins -= BIKE_LATE_FEE; S.bikeFee += BIKE_LATE_FEE; persist(); setTimeout(() => { sfx.no(); toast(`🚲 자전거 반납이 늦었어요… 연체료 🪙${BIKE_LATE_FEE}개가 빠져나갔어요 (반납할 때까지 매일)`, 5); }, 3200); }
+  else if (late > 0) setTimeout(() => { sfx.no(); toast(`🚲 자전거 반납이 ${late}일 늦었어요… 연체료가 🪙${late * BIKE_LATE_FEE}개 쌓였어요. 늦은 날만큼 다시 못 빌려요!`, 5); }, 3200);
 });
 keyHooks.push((code) => {
   if (code !== 'KeyB') return false;

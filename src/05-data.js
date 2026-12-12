@@ -9,14 +9,17 @@ const FOODS = {
   mochi: { name: '딸기 찹쌀떡', emoji: '🍓', price: 8, line: '말랑말랑 새콤달콤~ 봄 맛이야! 🌸' },
   hwachae: { name: '수박 화채', emoji: '🍉', price: 8, line: '시원하고 달콤해~ 여름 최고! 🌻' },
   goguma: { name: '군고구마', emoji: '🍠', price: 8, line: '앗 뜨거! 호호~ 달달하다 🍂' },
-  coconut: { name: '코코넛 주스', emoji: '🥥', price: 6, line: '쪼옥~ 달콤하고 시원해! 🌴' },
-  soup: { name: '숲 버섯 수프', emoji: '🍲', price: 9, line: '후~ 후~ 숲 향기가 나! 🍄' },
-  berrymilk: { name: '딸기 우유', emoji: '🍼', price: 6, line: '달콤해~ 콧수염이 생겼어! 🍓' },
+  coconut: { name: '코코넛 주스', emoji: '🥥', price: 9, hp: 28, line: '쪼옥~ 달콤하고 시원해! 🌴' },
+  soup: { name: '숲 버섯 수프', emoji: '🍲', price: 13, hp: 37, line: '후~ 후~ 숲 향기가 나! 🍄' },
+  berrymilk: { name: '딸기 우유', emoji: '🍼', price: 9, hp: 28, line: '달콤해~ 콧수염이 생겼어! 🍓' },
   tanghulu: { name: '딸기 탕후루', emoji: '🍡', price: 6, line: '와삭! 달콤새콤해~ 🍓' },
   parfait: { name: '딸기 파르페', emoji: '🍨', price: 12, line: '한 숟갈 한 숟갈이 행복해~ 💕' },
   cloudcandy: { name: '구름 솜사탕', emoji: '🍭', price: 0, line: '입에 넣자마자 스르르~ 몸이 가벼워져! ☁️' },
   cocoa: { name: '마시멜로 코코아', emoji: '☕', price: 8, line: '몸이 사르르 녹는다~ ⛄' },
 };
+// 🧑‍🍳 만들 수도 · 살 수도 있는 음식(코코넛 주스 · 버섯 수프 · 딸기 우유): 사 먹으면 비싸고, 직접 만들면 재료만 들고 체력이 더 차요
+// hp: 먹으면 차는 체력 (값과 따로) · HOMEMADE_HP: 직접 만든 것은 이만큼 더
+const HOMEMADE_HP = 15;
 const EXTRA_BAG = {
   melon: { name: '수박', emoji: '🍉' }, coco: { name: '코코넛', emoji: '🥥' }, mushroom: { name: '숲 버섯', emoji: '🍄' },
   berry: { name: '딸기', emoji: '🍓' }, jam: { name: '딸기 잼', emoji: '🫙' }, milk: { name: '신선한 우유', emoji: '🥛' },
@@ -35,12 +38,14 @@ const SHOP_ITEMS = [
   ['melonhat', '수박 모자', '🍉', 0, 'hat'], ['beret', '단풍 베레모', '🍁', 0, 'hat'], ['knithat', '방울 털모자', '🧶', 0, 'hat'], ['bffheart', '단짝 하트 스티커', '💗', 0, 'face'], ['helmet', '반짝 우주 헬멧', '🧑‍🚀', 0, 'hat'],
 ].map(([id, name, emoji, price, slot]) => ({ id, name, emoji, price, slot }));
 
-/* ---------- 텃밭 작물 · 특산물 값 (3D 버전과 같아요) ---------- */
+/* ---------- 텃밭 작물 · 특산물 값 ---------- */
+// 씨앗 값은 판 값의 절반이 넘어요. 하루에 버는 돈은 작물마다 비슷하고,
+// 제철(season: 0봄 1여름 2가을 3겨울)에 심으면 수확이 두 배라서 철마다 심을 게 달라져요
 const CROPS = [
-  { id: 'carrot', name: '당근', emoji: '🥕', seed: 6, days: 2, sell: 20, lv: 1, color: '#ff9f43' },
-  { id: 'tomato', name: '토마토', emoji: '🍅', seed: 10, days: 3, sell: 34, lv: 2, color: '#ff4d4d' },
-  { id: 'corn', name: '옥수수', emoji: '🌽', seed: 14, days: 4, sell: 50, lv: 4, color: '#ffd23f' },
-  { id: 'gourd', name: '호박', emoji: '🎃', seed: 20, days: 5, sell: 78, lv: 6, color: '#ff8f2c' },
+  { id: 'carrot', name: '당근', emoji: '🥕', seed: 12, days: 2, sell: 20, lv: 1, color: '#ff9f43', season: 3 },
+  { id: 'tomato', name: '토마토', emoji: '🍅', seed: 20, days: 3, sell: 34, lv: 2, color: '#ff4d4d', season: 0 },
+  { id: 'corn', name: '옥수수', emoji: '🌽', seed: 32, days: 4, sell: 50, lv: 4, color: '#ffd23f', season: 1 },
+  { id: 'gourd', name: '호박', emoji: '🎃', seed: 54, days: 5, sell: 78, lv: 6, color: '#ff8f2c', season: 2 },
 ];
 const MARKET_PRICE = { coco: 3, mushroom: 3, berry: 3, milk: 3, jam: 11, cake: 18, fluff: 5, melon: 5, ...Object.fromEntries(CROPS.map((c) => [c.id, c.sell])) };
 
@@ -122,5 +127,5 @@ const WHERE = {
   jelly: ['🫧 바닷속 섬 거북 할아버지 가게', '🫧 바닷속 섬'], miyeok: ['🫧 바닷속 섬 거북 할아버지 가게에서 끓이기 (미역 2개)', '🫧 바닷속 섬'],
   pearl: ['🫧 바닷속 섬 조개 열기 · 보물상자', '🫧 바닷속 섬'], seaweed: ['🫧 바닷속 섬에서 따기', '🫧 바닷속 섬'],
 };
-for (const c of CROPS) WHERE[c.id] = [`🌱 내 집 옆 텃밭에서 키우기 (씨앗 🪙${c.seed}${c.lv > 1 ? ` · Lv.${c.lv}부터` : ''})`, '🌱 텃밭'];
+for (const c of CROPS) WHERE[c.id] = [`🌱 내 집 옆 텃밭에서 키우기 (씨앗 🪙${c.seed} · 제철 ${['봄', '여름', '가을', '겨울'][c.season]}${c.lv > 1 ? ` · Lv.${c.lv}부터` : ''})`, '🌱 텃밭'];
 const whereText = (k, short = false) => (WHERE[k] ? WHERE[k][short ? 1 : 0] : '');

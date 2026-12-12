@@ -52,8 +52,8 @@ function updatePlayer(dt) {
     if (ay < ax * 0.4) dy = 0; else if (ax < ay * 0.4) dx = 0;
   }
   else if (state === 'play') {
-    if (down('KeyW', 'ArrowUp')) dy -= 1; if (down('KeyS', 'ArrowDown')) dy += 1;
-    if (down('KeyA', 'ArrowLeft')) dx -= 1; if (down('KeyD', 'ArrowRight')) dx += 1;
+    if (down('ArrowUp')) dy -= 1; if (down('ArrowDown')) dy += 1;
+    if (down('ArrowLeft')) dx -= 1; if (down('ArrowRight')) dx += 1;
   }
   player.moving = !!(dx || dy);
   player.running = (down('ShiftLeft', 'ShiftRight') || (joy && JOY.m > 0.92)) && !hpTired(); // 체력이 바닥나면 못 달려요 · 조이스틱은 끝까지 밀어야 달려요
@@ -110,7 +110,7 @@ const advanceClockTo = (min) => advanceClock((((min - S.clock) % 1440) + 1440) %
 const CLOCK_PAUSED = new Set(['title', 'menu', 'mini', 'busy', 'bigmap', 'skydeco', 'photo', 'savecode']);
 function updateClock(dt) {
   if (CLOCK_PAUSED.has(state)) return;
-  advanceClock(dt * 0.4); // 현실 1초 = 마을 0.4분 → 하루 1시간
+  if (!S.timeStop) advanceClock(dt * 0.4); // ⏸️ 시간 멈추기 (Esc 메뉴) // 현실 1초 = 마을 0.4분 → 하루 1시간
   if ((saveT -= dt) <= 0) { saveT = 5; persist(); } // 5초마다 저장
 }
 // 창을 닫거나 · 다른 탭으로 옮기거나 · 휴대폰에서 앱을 내릴 때도 바로 저장해요

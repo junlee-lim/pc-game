@@ -62,7 +62,7 @@ const S = {
 };
 S.clock = ((S.clock % 1440) + 1440) % 1440; // 예전 2D 버전이 1440 을 넘겨 저장했을 수 있어요
 function persist() { for (const k of Object.keys(S)) save.set(k, k === 'clock' ? Math.round(S.clock) : S[k]); }
-const bagAdd = (k, n = 1) => { S.bag[k] = Math.max(0, (S.bag[k] || 0) + n); if (!S.bag[k]) delete S.bag[k]; persist(); };
+const bagAdd = (k, n = 1) => { S.bag[k] = Math.max(0, (S.bag[k] || 0) + n); if (!S.bag[k]) delete S.bag[k]; if (S.homemade && S.homemade[k] > (S.bag[k] || 0)) S.homemade[k] = S.bag[k] || 0; persist(); }; // 직접 만든 음식 개수도 가방보다 많지 않게
 
 // 3D 버전에서 쓰던 0xRRGGBB 숫자 색 → CSS 색, 밝게/어둡게
 const css = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);

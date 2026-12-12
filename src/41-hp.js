@@ -57,4 +57,8 @@ function gainHP(n, why = '') {
   if (got > 0) HP.pop = { text: `❤️ +${got}${why ? ' · ' + why : ''}`, until: performance.now() + 1800 };
 }
 // 먹은 것에 따라 차는 양: 비싼 음식일수록 많이 (재료는 조금)
-const eatHP = (k) => { const f = FOODS[k]; gainHP(f ? clamp(10 + f.price * 3, 12, 40) : 8, '냠냠'); };
+// homemade: 직접 만든 음식은 체력이 더 차요 (HOMEMADE_HP)
+const eatHP = (k, homemade = false) => { const f = FOODS[k]; const base = f ? f.hp ?? clamp(10 + f.price * 3, 12, 40) : 8; gainHP(base + (homemade ? HOMEMADE_HP : 0), homemade ? '손수 만든 맛' : '냠냠'); };
+// 가방 속 직접 만든 음식 개수 (가방에 있는 개수보다 많을 수 없어요)
+if (!S.homemade) S.homemade = save.get('homemade', {});
+const homemadeN = (k) => Math.min(S.homemade[k] || 0, S.bag[k] || 0);
