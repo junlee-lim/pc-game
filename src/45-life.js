@@ -6,17 +6,20 @@
 /* ---------- ⭐ 레벨 ---------- */
 function addXP(n, why = '') {
   if (!n) return;
+  if (S.level >= MAX_LEVEL) { S.level = MAX_LEVEL; S.xp = 0; xpPop = { text: `+${n} XP · ⭐ 최고 레벨`, until: performance.now() + 1800 }; return; }
   S.xp += n;
-  while (S.xp >= xpNeed(S.level)) {
+  while (S.level < MAX_LEVEL && S.xp >= xpNeed(S.level)) {
     S.xp -= xpNeed(S.level); S.level++;
     const lv = S.level, reward = lv * 10;
     S.coins += reward;
     setTimeout(() => { sfx.fanfare(); toast(`⭐ 레벨 ${lv}! 축하 보상 🪙${reward}${LEVEL_UNLOCKS[lv] ? ` · 새로 열림: ${LEVEL_UNLOCKS[lv]}` : ''}`, 4.5); say(player, `레벨 ${lv}! 야호~ ⭐`, 2.4); }, 500);
   }
+  if (S.level >= MAX_LEVEL) { S.xp = 0; setTimeout(() => { sfx.fanfare(); toast(`🏆 최고 레벨 ${MAX_LEVEL} 달성! 포근 마을의 전설이 되었어요 ✨`, 6); }, 5000); }
   persist();
   xpPop = { text: `+${n} XP${why ? ' · ' + why : ''}`, until: performance.now() + 1800 };
 }
 let xpPop = null;
+if (S.level > MAX_LEVEL) { S.level = MAX_LEVEL; S.xp = 0; }
 
 /* ---------- 📋 오늘의 할 일 ----------
    레벨에 맞춰 골라요: 처음엔 쉬운 것만, 레벨이 오를수록 목표가 많아지고 새 할 일이 열려요.

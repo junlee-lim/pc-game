@@ -554,6 +554,7 @@ const MARKET_PRICE = { coco: 3, mushroom: 3, berry: 3, milk: 3, jam: 11, cake: 1
 
 /* ---------- 레벨 · 오늘의 할 일 (3D 버전과 같은 목록) ---------- */
 const xpNeed = (lv) => 30 + lv * 20;
+const MAX_LEVEL = 100; // ⭐ 최고 레벨
 const LEVEL_UNLOCKS = { 2: '🍅 토마토 씨앗', 3: '🔨 집 넓히기 1단계', 4: '🌽 옥수수 씨앗', 5: '🧑‍🍳 아르바이트 하루 3번', 6: '🔨 집 넓히기 2단계 · 🎃 호박 씨앗' };
 // 오늘의 할 일: 레벨이 오를수록 목표가 많아지고 (ns: 단계별 개수), 어려운 할 일이 새로 열려요 (lv: 등장 레벨)
 // 단계: Lv.1~2 · Lv.3~4 · Lv.5~7 · Lv.8~ ({n} 자리에 개수가 들어가요)
@@ -1672,10 +1673,10 @@ function updateHUD() {
   placeBag();
   if (key !== hudKey) {
     hudKey = key;
-    const xpW = Math.min(100, (S.xp / xpNeed(S.level)) * 100), sky = nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️', hpCls = hp <= 0 ? 'zero' : hp <= 30 ? 'low' : '';
+    const xpW = S.level >= MAX_LEVEL ? 100 : Math.min(100, (S.xp / xpNeed(S.level)) * 100), sky = nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️', hpCls = hp <= 0 ? 'zero' : hp <= 30 ? 'low' : '';
     if (document.body.classList.contains('touch')) // 휴대폰: 두 줄로 작게
-      $('clock').innerHTML = `<div class="l1"><span class="day">${se[1]}${se[0]} ${S.seasonDay}일</span> ${sky}${clockText()} 🪙<span class="coin">${S.coins}</span></div><div class="l2"><span class="lv">⭐${S.level}</span><span class="xpbar"><i style="width:${xpW}%"></i></span><span class="hpl">💪</span><span class="hpbar ${hpCls}"><i style="width:${hp}%"></i></span>${petHud(true)}</div><span class="xppop">${pop}</span>`;
-    else $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}</span> <span class="xpbar"><i style="width:${Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><br><span class="hpl">💪 체력</span> <span class="hpbar ${hp <= 0 ? 'zero' : hp <= 30 ? 'low' : ''}" title="체력 ${hp}/100"><i style="width:${hp}%"></i></span>${petHud(false)}<span class="xppop">${pop}</span>`;
+      $('clock').innerHTML = `<div class="l1"><span class="day">${se[1]}${se[0]} ${S.seasonDay}일</span> ${sky}${clockText()} 🪙<span class="coin">${S.coins}</span></div><div class="l2"><span class="lv">⭐${S.level >= MAX_LEVEL ? 'MAX' : S.level}</span><span class="xpbar"><i style="width:${xpW}%"></i></span><span class="hpl">💪</span><span class="hpbar ${hpCls}"><i style="width:${hp}%"></i></span>${petHud(true)}</div><span class="xppop">${pop}</span>`;
+    else $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}${S.level >= MAX_LEVEL ? ' (최고)' : ''}</span> <span class="xpbar"><i style="width:${S.level >= MAX_LEVEL ? 100 : Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><br><span class="hpl">💪 체력</span> <span class="hpbar ${hp <= 0 ? 'zero' : hp <= 30 ? 'low' : ''}" title="체력 ${hp}/100"><i style="width:${hp}%"></i></span>${petHud(false)}<span class="xppop">${pop}</span>`;
   }
   // 상호작용 안내
   const pr = $('prompt');
@@ -2131,17 +2132,20 @@ const homemadeN = (k) => Math.min(S.homemade[k] || 0, S.bag[k] || 0);
 /* ---------- ⭐ 레벨 ---------- */
 function addXP(n, why = '') {
   if (!n) return;
+  if (S.level >= MAX_LEVEL) { S.level = MAX_LEVEL; S.xp = 0; xpPop = { text: `+${n} XP · ⭐ 최고 레벨`, until: performance.now() + 1800 }; return; }
   S.xp += n;
-  while (S.xp >= xpNeed(S.level)) {
+  while (S.level < MAX_LEVEL && S.xp >= xpNeed(S.level)) {
     S.xp -= xpNeed(S.level); S.level++;
     const lv = S.level, reward = lv * 10;
     S.coins += reward;
     setTimeout(() => { sfx.fanfare(); toast(`⭐ 레벨 ${lv}! 축하 보상 🪙${reward}${LEVEL_UNLOCKS[lv] ? ` · 새로 열림: ${LEVEL_UNLOCKS[lv]}` : ''}`, 4.5); say(player, `레벨 ${lv}! 야호~ ⭐`, 2.4); }, 500);
   }
+  if (S.level >= MAX_LEVEL) { S.xp = 0; setTimeout(() => { sfx.fanfare(); toast(`🏆 최고 레벨 ${MAX_LEVEL} 달성! 포근 마을의 전설이 되었어요 ✨`, 6); }, 5000); }
   persist();
   xpPop = { text: `+${n} XP${why ? ' · ' + why : ''}`, until: performance.now() + 1800 };
 }
 let xpPop = null;
+if (S.level > MAX_LEVEL) { S.level = MAX_LEVEL; S.xp = 0; }
 
 /* ---------- 📋 오늘의 할 일 ----------
    레벨에 맞춰 골라요: 처음엔 쉬운 것만, 레벨이 오를수록 목표가 많아지고 새 할 일이 열려요.
