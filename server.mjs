@@ -64,10 +64,11 @@ const cleanLook = (l) => (l && typeof l === 'object' ? {
   ears: ['bear', 'cat', 'bunny'].includes(l.ears) ? l.ears : 'bear',
   accent: Number.isInteger(l.accent) && l.accent >= 0 && l.accent <= 0xffffff ? l.accent : 0xffa3b8,
 } : null);
+const cleanPet = (p) => (p && typeof p === 'object' && ['dog', 'cat', 'chick', 'hamster'].includes(p.k) ? { k: p.k, n: str(p.n, 8) } : null);
 const ACTS = ['hop', 'bike', 'jump', 'fish', 'ride', 'bath', 'rest', 'mini', 'photo', 'star', 'fire', 'follow', 'sleep'];
 const cleanState = (m) => ({
   x: num(m.x), y: num(m.y), z: num(m.z), r: num(m.r, 100),
-  mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look),
+  mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look), pet: cleanPet(m.pet),
   act: ACTS.includes(m.act) ? m.act : '', // 지금 하는 놀이 (자전거 · 낚시 · 온천 …)
 });
 // 함께 아르바이트 화면 (신청한 사람 → 받은 사람)

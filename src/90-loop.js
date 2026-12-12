@@ -20,6 +20,7 @@ function frame() {
   run('updateHP', () => updateHP(dt));
   run('findNear', () => findNear());
   run('updateOnline', () => updateOnline(dt));
+  run('updatePets', () => { updatePets(dt); petIdle(dt); });
   run('updateFade', () => updateFade(dt));
   run('render', () => render());
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;

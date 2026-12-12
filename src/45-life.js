@@ -140,6 +140,7 @@ function openShop() {
           },
         };
       }),
+      { label: '🐾 펫 친구 데려오기', right: Object.keys(S.pets).length ? `${Object.keys(S.pets).length}마리` : '🪙40~', act: () => { setTimeout(openPetShop, 0); return false; } },
       { label: '나가기', act: () => false },
     ],
   });
