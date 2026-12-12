@@ -64,7 +64,9 @@ const cleanLook = (l) => (l && typeof l === 'object' ? {
   ears: ['bear', 'cat', 'bunny'].includes(l.ears) ? l.ears : 'bear',
   accent: Number.isInteger(l.accent) && l.accent >= 0 && l.accent <= 0xffffff ? l.accent : 0xffa3b8,
 } : null);
-const cleanPet = (p) => (p && typeof p === 'object' && ['dog', 'cat', 'chick', 'hamster'].includes(p.k) ? { k: p.k, n: str(p.n, 8) } : null);
+const PET_IDS = ['dog', 'cat', 'chick', 'hamster', 'bunny', 'fox', 'penguin', 'dragon', 'unicorn'];
+const petItem = (v) => { const id = str(v, 12); return /^p[a-z]+$/.test(id) ? id : ''; };
+const cleanPet = (p) => (p && typeof p === 'object' && PET_IDS.includes(p.k) ? { k: p.k, n: str(p.n, 8), c: Math.max(0, Math.min(2, Math.round(num(p.c, 9)))), h: petItem(p.h), nk: petItem(p.nk) } : null);
 const ACTS = ['hop', 'bike', 'jump', 'fish', 'ride', 'bath', 'rest', 'mini', 'photo', 'star', 'fire', 'follow', 'sleep'];
 const cleanState = (m) => ({
   x: num(m.x), y: num(m.y), z: num(m.z), r: num(m.r, 100),
