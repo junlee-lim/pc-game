@@ -1480,6 +1480,7 @@ const nearHooks = []; // (fx, fy) → { d, label, action } (온라인 친구 등
 /* ---------- 하루 시간 · 밤 ---------- */
 // 마을 시계: 현실 1초 = 마을 0.4분 (하루가 현실 1시간)
 const clockText = () => { const m = Math.floor(S.clock) % 1440, h = Math.floor(m / 60), mm = Math.floor((m % 60) / 10) * 10; return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(mm).padStart(2, '0')}`; };
+const SEASON_DAYS = 30; // 계절마다 30일 · 1년 120일
 const SEASONS = [['봄', '🌸'], ['여름', '🌻'], ['가을', '🍁'], ['겨울', '⛄']];
 function nightAmount() { const h = (S.clock % 1440) / 60; if (h >= 20 || h < 5) return 1; if (h >= 18) return (h - 18) / 2; if (h < 7) return 1 - (h - 5) / 2; return 0; }
 function sunsetAmount() { const h = (S.clock % 1440) / 60; return h >= 16.5 && h < 19.5 ? Math.sin(((h - 16.5) / 3) * Math.PI) : 0; }
@@ -1487,7 +1488,7 @@ function sunsetAmount() { const h = (S.clock % 1440) / 60; return h >= 16.5 && h
 const NEW_DAY_HOOKS = [];
 function newDay() {
   S.dayCount++; S.seasonDay++;
-  if (S.seasonDay > 3) { S.seasonDay = 1; S.season = (S.season + 1) % 4; const se = SEASONS[S.season]; toast(`${se[1]} ${se[0]}이 왔어요!`, 3.5); }
+  if (S.seasonDay > SEASON_DAYS) { S.seasonDay = 1; S.season = (S.season + 1) % 4; const se = SEASONS[S.season]; toast(`${se[1]} ${se[0]}이 왔어요!`, 3.5); }
   else toast(`🌅 ${SEASONS[S.season][0]} ${S.seasonDay}일째 아침이에요`, 2.6);
   for (const h of NEW_DAY_HOOKS) h();
   persist();
@@ -2500,7 +2501,7 @@ const FRIEND_INFO = {
     ['너랑 있으면 마음이 말랑말랑해져~', '같이 해먹에 누워 있고 싶다…'],
     ['서두르지 않아도 넌 이미 최고의 친구야.', '오늘도 내 옆에 있어 줘서 고마워~ 🍉'] ] },
 };
-const FRIEND_BDAY = { 모모: [0, 2], 콩이: [1, 3], 보리: [2, 1], 솜이: [3, 2], 두부: [1, 1] }; // [계절, 날]
+const FRIEND_BDAY = { 모모: [0, 14], 콩이: [1, 23], 보리: [2, 7], 솜이: [3, 18], 두부: [1, 5] }; // [계절, 날]
 const bdayText = (name) => { const [s, d] = FRIEND_BDAY[name]; return `${SEASONS[s][1]} ${SEASONS[s][0]} ${d}일`; };
 const isBirthday = (name) => { const b = FRIEND_BDAY[name]; return !!b && b[0] === S.season && b[1] === S.seasonDay; };
 for (const k of ['favKnown', 'giftDay', 'bdayGift', 'visited', 'friendGain']) if (!S[k]) S[k] = save.get(k, {});
@@ -2772,7 +2773,7 @@ function openDressLook(n, key, title, list) {
 /* =========================================================
    🎂 내 생일 (진짜 생일 + 마을 생일)
    - 진짜 생일(월 · 일): 기기 날짜가 내 생일이면 마을 모두가 축하해 줘요 (1년에 한 번)
-   - 마을 생일(계절 · 날): 마을 달력은 12일이 1년이라 자주 돌아와요
+   - 마을 생일(계절 · 날): 마을 달력은 계절마다 30일 · 1년 120일이에요
    - 생일엔 동물 친구에게 말을 걸면 축하해 주고 선물(코인 · 간식)을 줘요 (친구마다 하루 한 번)
    - 생일엔 내 캐릭터가 고깔모자를 쓰고, 진짜 생일엔 색종이 가루가 흩날려요
    - 처음 시작할 때 고르고, 내 모습 바꾸기(🎂 내 생일)에서 언제든 바꿀 수 있어요
@@ -2797,12 +2798,12 @@ function openMyBdayMenu(first = false, then = null) {
   openMenu({
     side: true,
     title: first ? '🎂 생일이 언제예요?' : '🎂 내 생일',
-    desc: () => `<kbd>←</kbd><kbd>→</kbd> 로 바꿔 보세요<br>🗓️ <b>진짜 생일</b>: 그날이 되면 마을 모두가 축하해 줘요<br>🌸 <b>마을 생일</b>: 마을 달력(12일이 1년)에서 돌아올 때마다 친구들이 선물을 줘요`,
+    desc: () => `<kbd>←</kbd><kbd>→</kbd> 로 바꿔 보세요<br>🗓️ <b>진짜 생일</b>: 그날이 되면 마을 모두가 축하해 줘요<br>🌸 <b>마을 생일</b>: 마을 달력(계절마다 30일)에서 돌아올 때마다 친구들이 선물을 줘요`,
     items: () => [
       row('🗓️ 진짜 생일 · 월', () => `${cur.m}월`, (d) => { cur.m = wrap(cur.m + d, 1, 12); fixDay(); }),
       row('🗓️ 진짜 생일 · 일', () => `${cur.d}일`, (d) => { cur.d = wrap(cur.d + d, 1, MONTH_DAYS[cur.m - 1]); }),
       row('🌸 마을 생일 · 계절', () => `${SEASONS[cur.gs][1]} ${SEASONS[cur.gs][0]}`, (d) => { cur.gs = (cur.gs + d + 4) % 4; }),
-      row('🌸 마을 생일 · 날', () => `${cur.gd}일`, (d) => { cur.gd = wrap(cur.gd + d, 1, 3); }),
+      row('🌸 마을 생일 · 날', () => `${cur.gd}일`, (d) => { cur.gd = wrap(cur.gd + d, 1, SEASON_DAYS); }),
       { label: '✅ 이걸로 할래요', act: () => { done = true; S.myBday = { ...cur }; persist(); sfx.ok(); toast(`🎂 내 생일: ${myBdayText()}`, 3); return false; } },
       { label: first ? '나중에 정할래요' : '◀ 뒤로 가기', act: () => false },
     ],
@@ -5223,7 +5224,7 @@ function openEventBooth() {
   sfx.ok();
   openMenu({
     title: `${se.emoji} ${se.event}`,
-    desc: () => `오늘은 <b>${se.name} ${S.seasonDay}일째</b> (하루가 ${3 - S.seasonDay + 1}번 더 지나면 다음 계절)<br>마을에 떠 있는 ${se.token.emoji} ${se.token.name}을(를) 모아 한정 상품과 바꿔요!<br>내 ${se.token.name} ${se.token.emoji} ${tokenCount()} · 코인 🪙 ${S.coins}`,
+    desc: () => `오늘은 <b>${se.name} ${S.seasonDay}일째</b> (하루가 ${SEASON_DAYS - S.seasonDay + 1}번 더 지나면 다음 계절)<br>마을에 떠 있는 ${se.token.emoji} ${se.token.name}을(를) 모아 한정 상품과 바꿔요!<br>내 ${se.token.name} ${se.token.emoji} ${tokenCount()} · 코인 🪙 ${S.coins}`,
     items: () => [
       { label: `${food.emoji} ${food.name} 사 먹기`, right: `🪙 ${food.price}`, dim: S.coins < food.price, act: () => { eatNow(se.food); return false; } },
       { label: `${food.emoji} 포장해서 가방에 넣기 🎒`, right: `🪙 ${food.price}`, dim: S.coins < food.price, act: () => { if (S.coins < food.price) { sfx.no(); return true; } S.coins -= food.price; bagAdd(se.food); renderBar(); sfx.ok(); toast(`${food.emoji} ${food.name}을(를) 포장했어요! 친구들이 아주 좋아할 거예요`); return true; } },

@@ -86,6 +86,7 @@ const nearHooks = []; // (fx, fy) → { d, label, action } (온라인 친구 등
 /* ---------- 하루 시간 · 밤 ---------- */
 // 마을 시계: 현실 1초 = 마을 0.4분 (하루가 현실 1시간)
 const clockText = () => { const m = Math.floor(S.clock) % 1440, h = Math.floor(m / 60), mm = Math.floor((m % 60) / 10) * 10; return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(mm).padStart(2, '0')}`; };
+const SEASON_DAYS = 30; // 계절마다 30일 · 1년 120일
 const SEASONS = [['봄', '🌸'], ['여름', '🌻'], ['가을', '🍁'], ['겨울', '⛄']];
 function nightAmount() { const h = (S.clock % 1440) / 60; if (h >= 20 || h < 5) return 1; if (h >= 18) return (h - 18) / 2; if (h < 7) return 1 - (h - 5) / 2; return 0; }
 function sunsetAmount() { const h = (S.clock % 1440) / 60; return h >= 16.5 && h < 19.5 ? Math.sin(((h - 16.5) / 3) * Math.PI) : 0; }
@@ -93,7 +94,7 @@ function sunsetAmount() { const h = (S.clock % 1440) / 60; return h >= 16.5 && h
 const NEW_DAY_HOOKS = [];
 function newDay() {
   S.dayCount++; S.seasonDay++;
-  if (S.seasonDay > 3) { S.seasonDay = 1; S.season = (S.season + 1) % 4; const se = SEASONS[S.season]; toast(`${se[1]} ${se[0]}이 왔어요!`, 3.5); }
+  if (S.seasonDay > SEASON_DAYS) { S.seasonDay = 1; S.season = (S.season + 1) % 4; const se = SEASONS[S.season]; toast(`${se[1]} ${se[0]}이 왔어요!`, 3.5); }
   else toast(`🌅 ${SEASONS[S.season][0]} ${S.seasonDay}일째 아침이에요`, 2.6);
   for (const h of NEW_DAY_HOOKS) h();
   persist();
