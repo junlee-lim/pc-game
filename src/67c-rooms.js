@@ -320,7 +320,16 @@ milkTick.push((dt) => { if (WHEEL.t > 0) WHEEL.t = Math.max(0, WHEEL.t - dt); })
 defRoom('candy', { isl: 'candy', name: '🍭 과자 집', out: { x: 24 * T + 8, y: 14 * T + 10 }, hint: '오븐에서 레시피대로 과자를 구워요',
   room: { w: 10, d: 7, wall: '#ffd8e8', stripe: '#ffb4c8', wallPat: 'heart', floor: 'check', floorColor: '#f4c890', accent: '#ff8fb1' },
   // 바깥 '과자 집 꾸미기'는 문 옆으로 비켜요
-  fix(I) { const it = I.sc.inter.find((o) => o.x === 24 * T + 8 && o.y === 14.6 * T); if (it) { it.x = 27 * T + 4; it.y = 14.4 * T; } },
+  fix(I) {
+    const it = I.sc.inter.find((o) => o.x === 24 * T + 8 && o.y === 14.6 * T); if (!it) return;
+    it.x = 21 * T + 2; it.y = 14.4 * T; // 집 왼쪽: 🍬 알사탕 바구니 앞에서 꾸며요
+    I.anim(21 * T + 2, 14 * T + 4, (g, x, y, t) => { // 알사탕 바구니 + 반짝
+      x = q(x); y = q(y); shadow(g, x, y, 7);
+      px('#c98a52', x - 6, y - 7, 12, 7, g); px('#a86a3a', x - 6, y - 7, 12, 1, g); px('#a86a3a', x - 2, y - 7, 1, 7, g); px('#a86a3a', x + 2, y - 7, 1, 7, g);
+      for (const [dx, c] of [[-4, '#ff6b8a'], [0, '#7fd3ff'], [4, '#ffd84a'], [-2, '#8fe08a'], [2, '#c8b0ff']]) disc(c, x + dx, y - 8 - (Math.abs(dx) === 2 ? 2 : 0), 2, g);
+      if (Math.sin(t * 3) > 0.6) px('#ffffff', x + 4, y - 13, 1, 1, g);
+    });
+  },
   build(sc) {
     roomDraw(sc, 0, -2.4, (g, x, y, t) => drawOven(g, x, y, t), 3);
     roomAct(sc, 0, -1.2, '🧁 오븐으로 과자 굽기', () => openBaking());
