@@ -45,7 +45,7 @@ const http = createServer(async (req, res) => {
   }
 });
 
-const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 2048 });
+const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 16384 }); // ☁️ 하늘섬 구경 답장에 그림(20×20)이 들어가서 16KB까지
 const players = new Map(); // ws → { id, name, st, lastChat }
 let nextId = 1;
 
@@ -111,6 +111,19 @@ const cleanHouse = (h) => {
     style: cleanStyle(h.style), // 🎨 벽지 · 바닥 · 침대 · 옷장 · 탁자
   };
 };
+// ☁️ 하늘섬 구경: 기념품 이름 · 자리 · 내가 그린 그림(20×20칸 = 16색 글자 400개)
+const cleanSky = (h) => {
+  if (!h || typeof h !== 'object') return null;
+  const layout = {};
+  if (h.layout && typeof h.layout === 'object') for (const [k, v] of Object.entries(h.layout).slice(0, 60)) {
+    if (id20(k) && Array.isArray(v)) layout[k] = [num(v[0], 30), num(v[1], 30), num(v[2], 20), !!v[3]];
+  }
+  return {
+    items: Array.isArray(h.items) ? h.items.slice(0, 60).map(id20).filter(Boolean) : [],
+    layout,
+    art: Array.isArray(h.art) ? h.art.slice(0, 24).filter((a) => a && typeof a === 'object' && id20(a.id) && typeof a.px === 'string' && /^[0-9a-f]{400}$/i.test(a.px)).map((a) => ({ id: id20(a.id), name: str(a.name, 10), px: a.px })) : [],
+  };
+};
 // 🎨 집 꾸미기: 정해진 이름만 짧게 (자세한 검사는 게임 쪽에서 한 번 더 해요)
 const STYLE_KEYS = ['wall', 'wallPat', 'floor', 'floorCol', 'bed', 'bedPat', 'frame', 'wardrobe', 'table'];
 function cleanStyle(st) {
@@ -126,6 +139,8 @@ const DIRECT = {
   visit: () => ({}),
   whisper: (m) => ({ text: str(m.text, 60) }),
   visitres: (m) => ({ ok: !!m.ok, why: str(m.why, 40), house: m.ok ? cleanHouse(m.house) : null }),
+  skyvisit: () => ({}),
+  skyres: (m) => ({ ok: !!m.ok, why: str(m.why, 40), sky: m.ok ? cleanSky(m.sky) : null }),
   // ✊ 가위바위보
   // 🤝 함께 하는 미니게임 (함께 아르바이트 · 낚시 대회)
   coop: (m) => ({ gid: Math.round(num(m.gid, 1e9)), g: m.g === 'fish' ? 'fish' : 'job', step: COOP_STEPS.includes(m.step) ? m.step : 'no', d: Math.round(num(m.d, 9999)), s: m.step === 'snap' || m.step === 'end' ? cleanSnap(m.s) : undefined }),
@@ -186,6 +201,7 @@ wss.on('connection', (ws) => {
         // 받을 사람이 없으면 바로 실패로 알려 줘요
         if (m.t === 'gift') send(ws, { t: 'giftres', from: m.to, gid: DIRECT.gift(m).gid, ok: false, why: 'gone' });
         if (m.t === 'visit') send(ws, { t: 'visitres', from: m.to, ok: false, why: 'gone' });
+        if (m.t === 'skyvisit') send(ws, { t: 'skyres', from: m.to, ok: false, why: 'gone' });
         if (m.t === 'whisper') send(ws, { t: 'whisperfail', from: m.to });
         if (m.t === 'rps' || m.t === 'coop' || m.t === 'hang') send(ws, { t: 'gone', from: m.to });
         return;

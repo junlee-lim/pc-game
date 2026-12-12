@@ -213,6 +213,7 @@ function openOnlineGuide(back) {
       + '🎣 <b>낚시 대회</b> — 2분 동안 각자 🎣 선착장 끝에서 낚아요. 점수 = 물고기 값 + 1 (장화 0점), 이기면 🏆<br><br>'
       + '🎁 <b>선물하기</b> — 가방의 음식 · 소품을 줄 수 있어요<br>'
       + '🏡 <b>집에 놀러 가기</b> — 친구가 꾸민 집 그대로 구경해요 (친구가 문을 닫아 두면 못 가요)<br>'
+      + '☁️ <b>하늘섬 구경 가기</b> — 친구가 놓은 기념품과 친구가 그린 그림이 있는 하늘섬으로 가요 (구경만 · 🚀 우주선이나 돌아가기 표지판으로 나와요)<br>'
       + '🍵 <b>탁자에서 같이 놀기</b> — 친구 집에 놀러 가서 방 가운데 탁자 앞에서 ' + E + ' → 차 마시기 · 간식 나눠 먹기 · 주사위 말판 놀이 · 노래 부르기<br>'
       + '🚶 <b>따라가기</b> — 친구 뒤를 졸졸 따라 걸어요 (내가 움직이면 멈춰요)<br>'
       + `💬 <b>채팅</b> — ${document.body.classList.contains('touch') ? '💬 버튼' : '<kbd>T</kbd>'} · 채팅창에서 친구 이름을 누르면 🤫 귓속말`,
@@ -227,7 +228,7 @@ function openPeerMenu(p) {
     items: () => [
       { label: '🎮 같이 놀기', right: '가위바위보 · 아르바이트 · 낚시 대회', act: () => { setTimeout(() => openMenu({ title: `🎮 ${escHtml(p.name)}님과 같이 놀기`, items: () => [...games, { label: '◀ 뒤로', act: () => { setTimeout(() => openPeerMenu(p), 0); return false; } }] }), 0); return false; } },
       { label: '🎁 선물하기', right: '음식 · 소품', act: () => { setTimeout(() => openGiftMenu(p), 0); return false; } },
-      ...(SC.outdoor ? [{ label: `🏡 집에 놀러 가기`, act: () => { requestVisit(p); return false; } }] : []),
+      ...(SC.outdoor ? [{ label: `🏡 집에 놀러 가기`, act: () => { requestVisit(p); return false; } }, { label: '☁️ 하늘섬 구경 가기', right: '친구가 꾸민 기념품 · 그림', act: () => { requestSkyVisit(p); return false; } }] : []),
       { label: '👋 인사 · 🤫 귓속말', act: () => { setTimeout(() => openMenu({ title: `💬 ${escHtml(p.name)}`, items: () => [
         { label: '👋 인사하기', act: () => { say(player, '안녕~ 👋', 2.5); netSend({ t: 'emo', e: '👋' }); return false; } },
         { label: '🤫 귓속말 보내기', act: () => { setTimeout(() => openChat('', p.id), 0); return false; } },
@@ -342,6 +343,8 @@ function connectOnline() {
     else if (m.t === 'giftres') onGiftRes(m);
     else if (m.t === 'visit') onVisit(m);
     else if (m.t === 'visitres') onVisitRes(m);
+    else if (m.t === 'skyvisit') onSkyVisit(m);
+    else if (m.t === 'skyres') onSkyRes(m);
     else if (ONPLAY[m.t]) ONPLAY[m.t](m);
     else if (m.t === 'full') toast('🌐 서버가 꽉 찼어요. 잠시 뒤에 다시 들어올게요', 3);
     refreshBadge();

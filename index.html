@@ -4310,6 +4310,7 @@ function openOnlineGuide(back) {
       + '🎣 <b>낚시 대회</b> — 2분 동안 각자 🎣 선착장 끝에서 낚아요. 점수 = 물고기 값 + 1 (장화 0점), 이기면 🏆<br><br>'
       + '🎁 <b>선물하기</b> — 가방의 음식 · 소품을 줄 수 있어요<br>'
       + '🏡 <b>집에 놀러 가기</b> — 친구가 꾸민 집 그대로 구경해요 (친구가 문을 닫아 두면 못 가요)<br>'
+      + '☁️ <b>하늘섬 구경 가기</b> — 친구가 놓은 기념품과 친구가 그린 그림이 있는 하늘섬으로 가요 (구경만 · 🚀 우주선이나 돌아가기 표지판으로 나와요)<br>'
       + '🍵 <b>탁자에서 같이 놀기</b> — 친구 집에 놀러 가서 방 가운데 탁자 앞에서 ' + E + ' → 차 마시기 · 간식 나눠 먹기 · 주사위 말판 놀이 · 노래 부르기<br>'
       + '🚶 <b>따라가기</b> — 친구 뒤를 졸졸 따라 걸어요 (내가 움직이면 멈춰요)<br>'
       + `💬 <b>채팅</b> — ${document.body.classList.contains('touch') ? '💬 버튼' : '<kbd>T</kbd>'} · 채팅창에서 친구 이름을 누르면 🤫 귓속말`,
@@ -4324,7 +4325,7 @@ function openPeerMenu(p) {
     items: () => [
       { label: '🎮 같이 놀기', right: '가위바위보 · 아르바이트 · 낚시 대회', act: () => { setTimeout(() => openMenu({ title: `🎮 ${escHtml(p.name)}님과 같이 놀기`, items: () => [...games, { label: '◀ 뒤로', act: () => { setTimeout(() => openPeerMenu(p), 0); return false; } }] }), 0); return false; } },
       { label: '🎁 선물하기', right: '음식 · 소품', act: () => { setTimeout(() => openGiftMenu(p), 0); return false; } },
-      ...(SC.outdoor ? [{ label: `🏡 집에 놀러 가기`, act: () => { requestVisit(p); return false; } }] : []),
+      ...(SC.outdoor ? [{ label: `🏡 집에 놀러 가기`, act: () => { requestVisit(p); return false; } }, { label: '☁️ 하늘섬 구경 가기', right: '친구가 꾸민 기념품 · 그림', act: () => { requestSkyVisit(p); return false; } }] : []),
       { label: '👋 인사 · 🤫 귓속말', act: () => { setTimeout(() => openMenu({ title: `💬 ${escHtml(p.name)}`, items: () => [
         { label: '👋 인사하기', act: () => { say(player, '안녕~ 👋', 2.5); netSend({ t: 'emo', e: '👋' }); return false; } },
         { label: '🤫 귓속말 보내기', act: () => { setTimeout(() => openChat('', p.id), 0); return false; } },
@@ -4439,6 +4440,8 @@ function connectOnline() {
     else if (m.t === 'giftres') onGiftRes(m);
     else if (m.t === 'visit') onVisit(m);
     else if (m.t === 'visitres') onVisitRes(m);
+    else if (m.t === 'skyvisit') onSkyVisit(m);
+    else if (m.t === 'skyres') onSkyRes(m);
     else if (ONPLAY[m.t]) ONPLAY[m.t](m);
     else if (m.t === 'full') toast('🌐 서버가 꽉 찼어요. 잠시 뒤에 다시 들어올게요', 3);
     refreshBadge();
@@ -5024,13 +5027,18 @@ SOUVENIRS.forEach((v, i) => (v.slot = SKY_SLOTS[i % SKY_SLOTS.length]));
 const skyObjs = {};
 const skyAll = () => [...SOUVENIRS, ...myArtSouvenirs()]; // 가게 기념품 + 내가 그린 기념품 (60c-myart.js)
 const skyLayout = (id) => S.skyLayout[id] || [...(skyAll().find((v) => v.id === id) || { slot: [0, 0] }).slot, 0, 0];
+let SKYV = null; // ☁️ 친구 하늘섬 구경 중이면 친구 기념품 · 그림으로 보여요 (67h-skyvisit.js)
+const skyPlace = (o, sc, L) => { o.x = (sc.cx + clamp(+L[0] || 0, -17, 17)) * T; o.y = (sc.cy + clamp(+L[1] || 0, -11, 11)) * T + 8; };
 function refreshSky(sc = ISL_SCENES.sky) {
+  if (!sc) return;
+  const V = SKYV;
   for (const v of skyAll()) {
     const o = skyObjs[v.id]; if (!o) continue;
-    const L = skyLayout(v.id);
-    o.x = (sc.cx + clamp(+L[0] || 0, -17, 17)) * T; o.y = (sc.cy + clamp(+L[1] || 0, -11, 11)) * T + 8;
-    o.off = !S.skyItems.includes(v.id) || !!L[3];
+    const L = V ? V.layout[v.id] || [...v.slot, 0, 0] : skyLayout(v.id);
+    skyPlace(o, sc, L);
+    o.off = V ? v.custom || !V.items.includes(v.id) || !!L[3] : !S.skyItems.includes(v.id) || !!L[3]; // 구경 중엔 내 그림은 숨겨요
   }
+  if (V) for (const o of V.objs) { const L = V.layout[o.vid] || [...o.slot, 0, 0]; skyPlace(o, sc, L); o.off = !V.items.includes(o.vid) || !!L[3]; }
 }
 
 /* ---------- 섬 장면 만들기 (처음 갈 때 지어요) ---------- */
@@ -5107,6 +5115,7 @@ function openSouvenirShop() {
 const SD = { idx: 0, list: [] };
 function startSkyDeco() {
   if (SC.id !== 'sky') return;
+  if (SKYV) { sfx.no(); toast(`☁️ ${SKYV.name}님의 하늘섬은 구경만 할 수 있어요`, 2.6); return; }
   SD.list = skyAll().filter((v) => S.skyItems.includes(v.id));
   if (!SD.list.length) { sfx.no(); toast('아직 기념품이 없어요. 별빛섬 기념품 가게에서 사 보세요 🎁', 3); return; }
   for (const v of SD.list) if (!S.skyLayout[v.id]) S.skyLayout[v.id] = skyLayout(v.id);
@@ -8917,6 +8926,81 @@ function drawSkyLens(g, cx, cy, R, U, off, t) {
   if (i === 6) { g.strokeStyle = 'rgba(200,240,255,0.6)'; g.lineWidth = U; g.beginPath(); g.ellipse(x, y, r * 0.4, r * 1.6, 0, 0, 7); g.stroke(); }
   if (SCOPE.found) { g.fillStyle = '#ffffff'; g.font = `${Math.round(9 * U)}px Galmuri11, monospace`; g.textAlign = 'center'; g.fillText(PLANETS[i][0], x, y + r + 12 * U); }
 }
+
+// ---------- 67h-skyvisit.js ----------
+/* =========================================================
+   ☁️ 온라인 친구 하늘섬 구경 가기
+   친구에게 물어보고(문이 열려 있으면) 친구가 놓은 기념품 · 친구가 그린 그림 그대로
+   하늘섬을 보여 줘요. 구경만 할 수 있어요 (꾸미기는 내 하늘섬에서).
+   ========================================================= */
+const SKY_ART_MAX = 24; // 한 번에 보내는 그림 수 (서버가 받는 크기)
+let skyPending = null;
+function requestSkyVisit(p) {
+  if (!ON.connected) { sfx.no(); toast('🌐 친구와 연결되어 있지 않아요'); return; }
+  if (skyPending) return;
+  skyPending = { id: p.id, name: p.name, timer: setTimeout(() => { skyPending = null; toast(`☁️ ${p.name}님이 대답이 없어요`, 2.5); }, 8000) };
+  netSend({ t: 'skyvisit', to: p.id });
+  say(player, '하늘섬 구경 가도 돼? ☁️', 2.5);
+}
+function onSkyVisit(m) {
+  const p = ON.peers.get(m.from); if (!p) return;
+  if (!save.get('doorOpen', true)) { netSend({ t: 'skyres', to: m.from, ok: false, why: 'closed' }); return; }
+  const art = S.myArt.filter((a) => S.skyItems.includes(a.id)).slice(-SKY_ART_MAX).map((a) => ({ id: a.id, name: a.name, px: a.px }));
+  const layout = {}; for (const [k, L] of Object.entries(S.skyLayout || {})) if (Array.isArray(L)) layout[k] = [+L[0] || 0, +L[1] || 0, +L[2] || 0, !!L[3]];
+  netSend({ t: 'skyres', to: m.from, ok: true, sky: { items: S.skyItems.slice(0, 60), layout, art } });
+  sfx.ding(); toast(`☁️ ${p.name}님이 내 하늘섬을 구경하러 와요!`, 3.5);
+  addLog('', `☁️ ${p.name}님이 내 하늘섬을 구경하러 왔어요`, true);
+}
+function skyArtFromPx(pxs) {
+  return art(24, 28, 12, 26, (g) => {
+    shadow(g, 12, 26, 8); px('#c8c0d8', 4, 22, 16, 4, g); px('#e8e0f4', 5, 22, 14, 1, g);
+    for (let i = 0; i < MYART_N * MYART_N; i++) { const c = MYART_PAL[parseInt(pxs[i], 16) || 0]; if (c) px(c, 2 + (i % MYART_N), 2 + Math.floor(i / MYART_N), 1, 1, g); }
+  });
+}
+function onSkyRes(m) {
+  const v = skyPending; if (!v || v.id !== m.from) return;
+  clearTimeout(v.timer); skyPending = null;
+  if (!m.ok || !m.sky) { sfx.no(); toast(m.why === 'closed' ? `☁️ ${v.name}님이 문을 닫아 두었어요` : `☁️ ${v.name}님 하늘섬에 갈 수 없어요`, 3); return; }
+  if (state !== 'play' || !SC.outdoor) return;
+  // 받은 정보는 믿지 말고 아는 것만 골라 써요
+  const h = m.sky, art = (Array.isArray(h.art) ? h.art : []).filter((a) => a && /^[a-z0-9_]{1,20}$/i.test(a.id) && /^[0-9a-f]{400}$/i.test(a.px)).slice(0, SKY_ART_MAX);
+  const known = new Set([...SOUVENIRS.map((s) => s.id), ...art.map((a) => a.id)]);
+  const layout = {}; for (const [k, L] of Object.entries(h.layout || {})) if (known.has(k) && Array.isArray(L)) layout[k] = [clamp(+L[0] || 0, -17, 17), clamp(+L[1] || 0, -11, 11), +L[2] || 0, !!L[3]];
+  startSkyVisit({ name: v.name, hostId: v.id, items: (h.items || []).filter((id) => known.has(id)), layout, art });
+}
+function startSkyVisit(d) {
+  if (SKYV) endSkyVisit(true);
+  if (riding) riding = false;
+  const sc = islandScene('sky');
+  const objs = d.art.map((a, i) => ({ souvenir: 'v:' + a.id, vid: a.id, slot: MYART_SLOTS[i % MYART_SLOTS.length], x: 0, y: 0, ...skyArtFromPx(a.px) }));
+  for (const o of objs) sc.tall.push(o);
+  SKYV = { ...d, objs, arrived: false };
+  if (!sc.skyVisitSign) { // 친구 하늘섬에서 나가는 표지판 (구경할 때만 보여요)
+    sc.skyVisitSign = true;
+    sc.inter.push({ x: sc.arrive.x - 2.5 * T, y: sc.arrive.y + 4, get r() { return SKYV ? 20 : 0; }, get label() { return SKYV ? `🏠 ${SKYV.name}님 하늘섬에서 나오기 (내 하늘섬으로)` : ''; }, action: () => { const n = SKYV && SKYV.name; endSkyVisit(); sfx.select(); toast(`☁️ ${n}님 하늘섬 구경 끝! 여긴 내 하늘섬이에요`, 2.8); } });
+  }
+  refreshSky(sc);
+  goScene(sc, sc.arrive.x, sc.arrive.y, 1, () => {
+    if (SKYV) SKYV.arrived = true;
+    say(player, `${d.name}님 하늘섬 구경 왔어요~ ☁️`, 3); addXP(3, '친구 하늘섬 구경');
+    const n = d.art.length; toast(`☁️ ${d.name}님의 하늘섬이에요! 기념품 ${d.items.filter((id) => SOUVENIRS.some((s) => s.id === id)).length}개${n ? ` · 그림 ${n}개` : ''} (구경만 할 수 있어요)`, 4);
+  });
+}
+function endSkyVisit(quiet = false) {
+  const V = SKYV; if (!V) return;
+  const sc = ISL_SCENES.sky; SKYV = null;
+  if (sc) { sc.tall = sc.tall.filter((o) => !V.objs.includes(o)); refreshSky(sc); }
+}
+// 하늘섬을 떠나면 구경도 끝
+drawHooks.push(() => { if (SKYV && SKYV.arrived && SC.id !== 'sky') endSkyVisit(); });
+// 화면 위에 "누구의 하늘섬" 표시
+screenHooks.push((g) => {
+  if (!SKYV || SC.id !== 'sky' || state === 'title') return;
+  const text = `☁️ ${SKYV.name}님의 하늘섬`, fs = Math.round(7 * SCALE);
+  g.font = `${fs}px Galmuri11, monospace`; const w = g.measureText(text).width + fs * 1.4, x = cv.width / 2 - w / 2, y = fs * 10.5;
+  g.fillStyle = 'rgba(255,250,240,0.92)'; g.fillRect(x, y, w, fs * 1.8); g.strokeStyle = '#8a6ad6'; g.lineWidth = Math.max(2, SCALE * 0.6); g.strokeRect(x, y, w, fs * 1.8);
+  g.fillStyle = '#5b3a8a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, cv.width / 2, y + fs * 0.95);
+});
 
 // ---------- 68-app.js ----------
 /* =========================================================
