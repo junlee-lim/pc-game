@@ -191,19 +191,22 @@ function plotLabel(i) {
   if (!p) return '🌱 빈 밭 — 씨앗 심기';
   const c = cropOf(p);
   if (!c) return '🌱 밭';
-  if (p.stage >= c.days) return `${c.emoji} ${c.name} 수확하기!${p.season === c.season ? ' 🌟' : ''}`;
-  if (p.water === S.dayCount) return `${c.emoji} ${c.name} 자라는 중 (오늘 물 줬어요 · ${c.days - p.stage}일 남음)`;
-  return `💧 ${c.emoji} ${c.name}에 물 주기 (${c.days - p.stage}일 남음)`;
+  if (p.rot) return `🗑️ 썩은 ${c.name} 치우기`;
+  const w = p.wilt ? '🥀 시든 ' : '';
+  if (p.stage >= c.days) return `${w}${c.emoji} ${c.name} 수확하기!${p.season === c.season && !p.wilt ? ' 🌟' : ''}`;
+  if (p.water === S.dayCount) return `${w}${c.emoji} ${c.name} 자라는 중 (오늘 물 줬어요 · ${c.days - p.stage}일 남음)`;
+  return `💧 ${w}${c.emoji} ${c.name}에 물 주기 (${c.days - p.stage}일 남음${p.dry ? ` · ${p.dry}일째 목말라요!` : ''})`;
 }
 function plotAction(i) {
   const p = S.garden[i];
   if (!p) return openSeedMenu(i);
   const c = cropOf(p);
+  if (p.rot) { S.garden[i] = null; persist(); sfx.select(); say(player, `썩은 ${c.name}을(를) 치웠어… 다음엔 매일 물 주자 🥲`, 2.6); return; }
   if (p.stage >= c.days) {
-    const fresh = p.season === c.season, n = (Math.random() < 0.3 ? 2 : 1) * (fresh ? 2 : 1);
+    const fresh = p.season === c.season && !p.wilt, n = p.wilt ? 1 : (Math.random() < 0.3 ? 2 : 1) * (fresh ? 2 : 1);
     bagAdd(c.id, n); S.garden[i] = null; persist(); sfx.fanfare(); renderBar();
-    say(player, `${c.emoji} ${c.name} ${n}개 수확!${fresh ? ' 제철이라 주렁주렁~ 🌟' : ' 직접 키우니까 뿌듯해~'}`, 2.6);
-    addXP(8 + c.days * 2, '수확'); daily('harvest');
+    say(player, p.wilt ? `${c.emoji} ${c.name} ${n}개 수확… 시들어서 조금밖에 못 땄어 🥀` : `${c.emoji} ${c.name} ${n}개 수확!${fresh ? ' 제철이라 주렁주렁~ 🌟' : ' 직접 키우니까 뿌듯해~'}`, 2.6);
+    addXP(p.wilt ? 4 + c.days : 8 + c.days * 2, '수확'); daily('harvest');
     return;
   }
   if (p.water === S.dayCount) { say(player, '오늘은 벌써 물을 줬어. 내일 또 주자 💧', 2); return; }
@@ -231,9 +234,19 @@ function openSeedMenu(i) {
   });
 }
 NEW_DAY_HOOKS.push(() => {
-  let grew = 0, thirsty = 0;
-  for (const p of S.garden) { if (!p) continue; const c = cropOf(p); if (!c || p.stage >= c.days) continue; if (p.water === S.dayCount - 1) { p.stage++; grew++; } else thirsty++; }
-  if (grew || thirsty) setTimeout(() => toast(grew ? `🌱 텃밭 작물이 쑥 자랐어요!${thirsty ? ' (물을 못 받은 작물은 그대로예요)' : ''}` : '🌱 텃밭 작물이 목말라해요. 물을 주세요 💧', 3.2), 5000);
+  // 물을 준 작물은 한 단계 자라요. 이틀 연속 못 받으면 시들어서(🥀) 수확이 1개로 줄고, 사흘이면 썩어서 버려야 해요
+  let grew = 0, thirsty = 0, wilted = 0, rotted = 0;
+  for (const p of S.garden) {
+    if (!p || p.rot) continue; const c = cropOf(p); if (!c || p.stage >= c.days) continue; // 다 자란 건 물이 필요 없어요
+    if (p.water === S.dayCount - 1) { p.stage++; p.dry = 0; grew++; continue; }
+    p.dry = (p.dry || 0) + 1;
+    if (p.dry >= 3) { p.rot = true; rotted++; } else if (p.dry >= 2) { if (!p.wilt) wilted++; p.wilt = true; } else thirsty++;
+  }
+  const msg = rotted ? `🤢 물을 사흘 못 받은 작물 ${rotted}개가 썩어 버렸어요… 텃밭에서 치워 주세요`
+    : wilted ? `🥀 이틀째 물을 못 받은 작물 ${wilted}개가 시들었어요! 수확이 줄어요. 내일도 못 받으면 썩어요`
+    : grew ? `🌱 텃밭 작물이 쑥 자랐어요!${thirsty ? ' (물을 못 받은 작물은 그대로 · 내일도 안 주면 시들어요)' : ''}`
+    : thirsty ? '🌱 텃밭 작물이 목말라해요. 오늘도 안 주면 시들어요 💧' : '';
+  if (msg) setTimeout(() => toast(msg, 4), 5000);
 });
 const plotSplash = [0, 0, 0, 0, 0, 0];
 // 밭 한 칸 그리기 (x, y = 왼쪽 위, 28×26)
@@ -242,12 +255,15 @@ function drawPlot(g, i, x, y, t) {
   px('#5a3018', x, y, 28, 26, g);
   px(wet ? '#6e4024' : '#8a5530', x + 1, y + 1, 26, 24, g);
   for (let r = 4; r < 24; r += 6) { px(wet ? '#5a331d' : '#6e4024', x + 2, y + r, 24, 2, g); px(wet ? '#7e4c2c' : '#a56a3e', x + 2, y + r + 2, 24, 1, g); }
-  if (c) {
-    const k = Math.min(1, (p.stage + 1) / (c.days + 1)), ripe = p.stage >= c.days;
+  if (c && p.rot) { // 썩은 작물: 갈색으로 쓰러져 있어요
+    for (const [ox, oy] of [[7, 9], [20, 9], [7, 20], [20, 20]]) { px('#5b4a2a', x + ox - 3, y + oy - 2, 7, 2, g); px('#3d3220', x + ox - 1, y + oy - 3, 3, 1, g); px('#7a8a3a', x + ox + 2, y + oy - 3, 1, 1, g); }
+  } else if (c) {
+    const k = Math.min(1, (p.stage + 1) / (c.days + 1)), ripe = p.stage >= c.days, W = p.wilt;
     for (const [ox, oy] of [[7, 9], [20, 9], [7, 20], [20, 20]]) {
       const h = 2 + Math.round(k * 7), bx = x + ox, by = y + oy;
-      px('#3f9a3a', bx, by - h, 1, h, g); px('#58b947', bx - 2, by - h + 1, 2, 1, g); px('#58b947', bx + 1, by - h + 2, 2, 1, g);
-      if (k > 0.5) { px('#4fa83f', bx - 3, by - h + 3, 3, 2, g); px('#4fa83f', bx + 1, by - h + 4, 3, 2, g); }
+      const g1 = W ? '#9a8a3a' : '#3f9a3a', g2 = W ? '#b8a248' : '#58b947', g3 = W ? '#a89040' : '#4fa83f'; // 시들면 누렇게
+      px(g1, bx, by - h, 1, h, g); px(g2, bx - 2, by - h + (W ? 2 : 1), 2, 1, g); px(g2, bx + 1, by - h + (W ? 3 : 2), 2, 1, g);
+      if (k > 0.5) { px(g3, bx - 3, by - h + (W ? 5 : 3), 3, 2, g); px(g3, bx + 1, by - h + (W ? 6 : 4), 3, 2, g); }
       if (ripe) { const bob = Math.sin(t * 3 + i + ox) > 0 ? 0 : 1; disc(c.color, bx, by - h - 1 + bob, 2, g); px('#ffffff', bx - 1, by - h - 2 + bob, 1, 1, g); }
     }
   }
