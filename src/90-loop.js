@@ -36,6 +36,7 @@ function frame() {
   run('updateHangout', () => updateHangout(dt));
   run('updateOnHang', () => updateOnHang(dt));
   run('updateOnPlay', () => updateOnPlay(dt));
+  run('updatePose', () => updatePose(dt));
   run('updateIslands', () => updateIslands(dt));
   run('updateSeasons', () => updateSeasons(dt));
   run('updateBugs', () => updateBugs(dt));

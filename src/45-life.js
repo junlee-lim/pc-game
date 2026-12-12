@@ -197,21 +197,23 @@ function plotLabel(i) {
   if (p.water === S.dayCount) return `${w}${c.emoji} ${c.name} 자라는 중 (오늘 물 줬어요 · ${c.days - p.stage}일 남음)`;
   return `💧 ${w}${c.emoji} ${c.name}에 물 주기 (${c.days - p.stage}일 남음${p.dry ? ` · ${p.dry}일째 목말라요!` : ''})`;
 }
+const plotAt = (i) => { const p = PLOTS[i]; return p ? { x: p.x, y: p.y - 12 } : null; };
 function plotAction(i) {
   const p = S.garden[i];
   if (!p) return openSeedMenu(i);
   const c = cropOf(p);
-  if (p.rot) { S.garden[i] = null; persist(); sfx.select(); say(player, `썩은 ${c.name}을(를) 치웠어… 다음엔 매일 물 주자 🥲`, 2.6); return; }
+  if (p.rot) { S.garden[i] = null; persist(); doPose('dig', { at: plotAt(i), color: '#6b4a2a', done: () => { sfx.select(); say(player, `썩은 ${c.name}을(를) 치웠어… 다음엔 매일 물 주자 🥲`, 2.6); } }); return; }
   if (p.stage >= c.days) {
     const fresh = p.season === c.season && !p.wilt, n = p.wilt ? 1 : (Math.random() < 0.3 ? 2 : 1) * (fresh ? 2 : 1);
-    bagAdd(c.id, n); S.garden[i] = null; persist(); sfx.fanfare(); renderBar();
+    S.garden[i] = null; persist();
+    doPose('pick', { at: plotAt(i), side: 18, item: c.emoji, color: '#8fdc6a', done: () => { bagAdd(c.id, n); sfx.fanfare(); renderBar();
     say(player, p.wilt ? `${c.emoji} ${c.name} ${n}개 수확… 시들어서 조금밖에 못 땄어 🥀` : `${c.emoji} ${c.name} ${n}개 수확!${fresh ? ' 제철이라 주렁주렁~ 🌟' : ' 직접 키우니까 뿌듯해~'}`, 2.6);
-    addXP(p.wilt ? 4 + c.days : 8 + c.days * 2, '수확'); daily('harvest');
+    addXP(p.wilt ? 4 + c.days : 8 + c.days * 2, '수확'); daily('harvest'); } });
     return;
   }
   if (p.water === S.dayCount) { say(player, '오늘은 벌써 물을 줬어. 내일 또 주자 💧', 2); return; }
-  p.water = S.dayCount; persist(); sfx.ok(); plotSplash[i] = 1;
-  say(player, '쪼르르~ 쑥쑥 자라라! 💧', 1.8); addXP(2, '물 주기'); daily('water');
+  p.water = S.dayCount; persist(); sfx.ok(); say(player, '쪼르르~ 쑥쑥 자라라! 💧', 1.8);
+  doPose('water', { at: plotAt(i), side: 18, done: () => { plotSplash[i] = 1; addXP(2, '물 주기'); daily('water'); } });
 }
 function openSeedMenu(i) {
   sfx.ok();
@@ -224,7 +226,7 @@ function openSeedMenu(i) {
         act: () => {
           if (S.level < c.lv) { sfx.no(); toast(`레벨 ${c.lv}이 되면 심을 수 있어요 ⭐`); return true; }
           if (S.coins < c.seed) { sfx.no(); toast('코인이 모자라요 🪙'); return true; }
-          S.coins -= c.seed; S.garden[i] = { crop: c.id, stage: 0, water: S.dayCount, season: S.season }; persist(); sfx.ok(); plotSplash[i] = 1;
+          S.coins -= c.seed; S.garden[i] = { crop: c.id, stage: 0, water: S.dayCount, season: S.season }; persist(); sfx.ok(); doPose('dig', { at: plotAt(i), dur: 0.9, done: () => doPose('water', { at: plotAt(i), side: 18, dur: 0.9, done: () => { plotSplash[i] = 1; } }) });
           toast(`${c.emoji} ${c.name} 씨앗을 심고 물도 줬어요! 내일부터 매일 물을 주세요 💧`, 3.4); daily('water');
           return false;
         },
@@ -278,8 +280,9 @@ function drawMelon(g, x, y, t) {
   if (Math.sin(t * 4) > 0.6) px('#ffffff', x - 3, y - 8, 2, 1, g);
 }
 function pickMelon() {
-  save.set('pxMelonDay', S.dayCount); bagAdd('melon', 1); renderBar(); sfx.fanfare();
-  say(player, '🍉 우와, 수박이다! 시원하겠다~', 2.6); addXP(5, '수박 찾기');
+  save.set('pxMelonDay', S.dayCount);
+  const ms = MELON_SPOTS[melonSpot()];
+  doPose('pick', { at: ms && { x: ms[0] * T + 8, y: ms[1] * T + 10 }, side: false, item: '🍉', color: '#5fb85a', done: () => { bagAdd('melon', 1); renderBar(); sfx.fanfare(); say(player, '🍉 우와, 수박이다! 시원하겠다~', 2.6); addXP(5, '수박 찾기'); } });
 }
 
 /* ---------- 🚲 자전거 대여소 ---------- */

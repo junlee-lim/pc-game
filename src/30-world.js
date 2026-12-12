@@ -160,7 +160,7 @@ function render() {
   for (const fn of drawHooks) { try { fn(list); } catch (e) { reportErr('drawHook', e); } }
   list.sort((a, b) => a.y - b.y);
   for (const it of list) try {
-    if (it.me) drawRider(ctx, q(player.x), q(player.y - bounceLift()), look, player.dir, player.step, elapsed, myEq(), riding);
+    if (it.me) drawRider(ctx, q(player.x), q(player.y - bounceLift() - poseLift()), look, player.dir, player.step, elapsed, myEq(), riding);
     else if (it.c) drawRider(ctx, q(it.c.x), q(it.c.y - (it.c.lift || 0)), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || (FRIEND_INFO[it.c.name] ? npcEq(it.c) : {}), !!it.c.bike);
     else if (it.draw) it.draw(ctx);
     else if (it.anim) it.anim(ctx, it.x, it.y, elapsed);

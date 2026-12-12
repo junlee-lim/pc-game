@@ -58,7 +58,10 @@ function gainHP(n, why = '') {
 }
 // 먹은 것에 따라 차는 양: 비싼 음식일수록 많이 (재료는 조금)
 // homemade: 직접 만든 음식은 체력이 더 차요 (HOMEMADE_HP)
-const eatHP = (k, homemade = false) => { const f = FOODS[k]; const base = f ? f.hp ?? clamp(10 + f.price * 3, 12, 40) : 8; gainHP(base + (homemade ? HOMEMADE_HP : 0), homemade ? '손수 만든 맛' : '냠냠'); };
+// 🍙 먹거나 마시는 모습 (못 움직이게 막진 않아요)
+const DRINKS = /🥤|🧋|🍵|🥛|🍼|🫖|☕|🧃|🍹|🥥|🍶/;
+function eatPose(k) { const f = FOODS[k]; if (!f || (typeof POSE !== 'undefined' && POSE.kind)) return; const dr = DRINKS.test(f.emoji); doPose(dr ? 'drink' : 'eat', { lock: false, item: f.emoji, color: dr ? (/🥛|🍼/.test(f.emoji) ? '#ffffff' : /🍵|🫖/.test(f.emoji) ? '#9cc860' : '#ffb4c8') : null, dur: 1.2 }); }
+const eatHP = (k, homemade = false) => { eatPose(k); const f = FOODS[k]; const base = f ? f.hp ?? clamp(10 + f.price * 3, 12, 40) : 8; gainHP(base + (homemade ? HOMEMADE_HP : 0), homemade ? '손수 만든 맛' : '냠냠'); };
 // 가방 속 직접 만든 음식 개수 (가방에 있는 개수보다 많을 수 없어요)
 if (!S.homemade) S.homemade = save.get('homemade', {});
 const homemadeN = (k) => Math.min(S.homemade[k] || 0, S.bag[k] || 0);

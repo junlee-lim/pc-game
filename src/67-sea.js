@@ -98,7 +98,7 @@ ISL_DEFS.sea = { id: 'sea', name: '바닷속 섬', emoji: '🫧', seed: 17, grou
     const st = { t: 0 };
     I.block(x, y);
     I.anim(x * T + 8, y * T + 15, (g, sx, sy, t) => drawSeaweed(g, sx - 1, sy, t, st.t > 0 ? 8 : 22));
-    I.act({ x: x * T + 8, y: y * T + 18, get r() { return st.t <= 0 ? 16 : 0; }, label: '🌿 미역 따기', action: () => { st.t = 30 * GROW_MUL; bagAdd('seaweed', 1 + (Math.random() < 0.3 ? 1 : 0)); renderBar(); sfx.ding(); say(player, '🌿 싱싱한 미역 획득!', 1.6); } });
+    I.act({ x: x * T + 8, y: y * T + 18, get r() { return st.t <= 0 ? 16 : 0; }, label: '🌿 미역 따기', action: () => { st.t = 30 * GROW_MUL; doPose('pick', { at: { x: x * T + 8, y: y * T + 10 }, item: '🌿', color: '#5fb85a', done: () => { bagAdd('seaweed', 1 + (Math.random() < 0.3 ? 1 : 0)); renderBar(); sfx.ding(); say(player, '🌿 싱싱한 미역 획득!', 1.6); } }); } });
     seaTimers.push(st);
   }
   // 🪼 해파리 통통 (밟으면 높이 튀어 올라요)
@@ -118,8 +118,10 @@ ISL_DEFS.sea = { id: 'sea', name: '바닷속 섬', emoji: '🫧', seed: 17, grou
     if (chestDay()) { say(player, '오늘은 텅 비었어~ 내일 또 와야지!', 2); return; }
     save.set('seaChest', S.dayCount);
     const coins = 8 + Math.floor(Math.random() * 13), pearl = Math.random() < 0.5;
-    S.coins += coins; if (pearl) bagAdd('pearl'); persist(); renderBar(); sfx.fanfare(); addXP(4, '보물상자');
-    toast(`🎁 보물상자에서 🪙${coins}${pearl ? ' 과 🫧 진주' : ''}을(를) 찾았어요!`, 3);
+    doPose('pick', { at: { x: 22 * T + 8, y: 27 * T + 10 }, side: 15, color: '#ffd84a', dur: 1, item: pearl ? '🫧' : '🪙', done: () => {
+      S.coins += coins; if (pearl) bagAdd('pearl'); persist(); renderBar(); sfx.fanfare(); addXP(4, '보물상자');
+      toast(`🎁 보물상자에서 🪙${coins}${pearl ? ' 과 🫧 진주' : ''}을(를) 찾았어요!`, 3);
+    } });
   } });
   // 바위 · 산호 꾸밈
   for (const [x, y, c] of [[8, 14, '#ff8fb1'], [43, 23, '#ffb347'], [36, 28, '#c38fff'], [27, 8, '#ff8fb1'], [11, 25, '#ffb347'], [44, 15, '#7fd0ff']]) { I.put(ART.coral(c), x, y); I.block(x, y); I.reserve(x - 1, y - 1, x + 1, y); }

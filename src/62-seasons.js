@@ -75,8 +75,10 @@ let snowmanObj = null;
   snowmanObj = { sm, parts };
   interact({ x: sx * T + 8, y: (sy + 1.4) * T, get r() { return S.season === 3 && S.snowman < 3 ? 18 : 0; }, get label() { return ['⛄ 눈을 굴려 몸통 만들기', '⛄ 머리 올리기', '⛄ 눈 · 코 · 목도리 꾸미기'][S.snowman] || ''; }, action: () => {
     S.snowman++; sfx.ok(); persist();
+    doPose('build', { at: { x: sx * T + 8, y: sy * T + 10 }, side: 15, color: '#ffffff', dur: 1.3, done: () => {
     if (S.snowman >= 3) { S.coins += 5; addToken(2); addXP(8, '눈사람'); sfx.fanfare(); say(player, '짜잔~ 눈사람 완성! ⛄', 3); toast('⛄ 눈사람 완성! 🪙5 · ❄️ 눈꽃 결정 2개', 3.4); }
     else say(player, S.snowman === 1 ? '데굴데굴~ 몸통 완성!' : '영차! 머리를 올렸다!', 2);
+    } });
   } });
 }
 function openEventBooth() {
