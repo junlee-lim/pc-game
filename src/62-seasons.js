@@ -150,11 +150,33 @@ overlayHooks.push((g) => {
 const FW = { t: 0, next: 2, rockets: [], sparks: [] };
 const FW_LEN = 48, FW_COLORS = ['#ff6b9a', '#ffd166', '#7ae7ff', '#b28dff', '#8dffb0', '#ffffff', '#ff9f5a', '#ff8fe0'];
 for (const it of interactables) if (it.label && it.label.startsWith('🎆 호숫가 데크')) { it.label = '🎆 데크에 앉아 불꽃놀이 보기'; it.x = CX * T + 8; it.r = 30; it.action = () => startFireworks(); }
+const fwNight = () => { const h = S.clock / 60; return h >= 19.5 || h < 4.5; };
+// 불꽃축제는 밤에만 열려요. 낮이면 노을 → 밤으로 천천히 시간을 보낸 뒤 시작해요
 function startFireworks() {
   if (riding) riding = false;
+  if (fwNight()) return beginFireworks();
+  sfx.ok();
+  openMenu({
+    title: '🎆 밤하늘 불꽃축제',
+    desc: () => '불꽃축제는 <b>밤 8시</b>에 시작해요. 지금은 아직 밝아요.',
+    items: () => [
+      { label: '🌙 데크에 앉아 밤까지 기다리기', right: '노을 → 밤', act: () => { setTimeout(waitForNight, 0); return false; } }, // 메뉴가 닫힌 뒤에 시작
+      { label: '나중에 올게요', act: () => false },
+    ],
+  });
+}
+function waitForNight() {
+  state = 'busy'; player.dir = 1; say(player, '노을 보면서 기다려야지~ 🌇', 2.4);
+  const total = (((20 * 60 - S.clock) % 1440) + 1440) % 1440;
+  let done = 0;
+  const id = setInterval(() => {
+    const stepMin = Math.min(total / 60, total - done); done += stepMin; advanceClock(stepMin);
+    if (done >= total - 0.01) { clearInterval(id); persist(); beginFireworks(); }
+  }, 50);
+}
+function beginFireworks() {
   state = 'busy'; fadeDir = 1;
   fadeFn = () => {
-    const h = S.clock / 60; if (!(h >= 19.5 || h < 4.5)) advanceClockTo(20 * 60);
     player.x = CX * T + 8; player.y = 12.2 * T; player.dir = 1;
     FW.t = 0; FW.next = 1.5; FW.rockets = []; FW.sparks = []; W.raining && stopRain();
     fadeDir = -1; state = 'fireworks';

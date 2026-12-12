@@ -91,7 +91,8 @@ stalls.forEach(([tx, ty], i) => {
   const [food, stripe, goods] = STALL_FOODS[i];
   hangSign(put(ART.stall(stripe, goods), tx, ty, 8, 16), FOODS[food].name, 5);
   block(tx - 1, ty, tx + 1, ty);
-  interact({ x: tx * T + 8, y: (ty + (ty < CY ? 1.6 : -0.6)) * T, r: 22, get label() { return `${FOODS[food].emoji} ${FOODS[food].name} 사기 (🪙${FOODS[food].price})`; }, action: () => buyFood(food) });
+  // 가게 앞(아래)에서 사요
+  interact({ x: tx * T + 8, y: (ty + 1.6) * T, r: 22, get label() { return `${FOODS[food].emoji} ${FOODS[food].name} 사기 (🪙${FOODS[food].price})`; }, action: () => buyFood(food) });
 });
 put(ART.sign(), 47, 28); block(47, 28, 47, 28);
 interact({ x: 47 * T + 8, y: 29.4 * T, r: 18, get label() { return `🧑‍🍳 포장마차 아르바이트 (오늘 ${Math.max(0, jobsLeft())}번 남음)`; }, action: () => askJob() });
