@@ -179,7 +179,7 @@ function openFlute() {
 }
 const LANTERNS = []; // 날아오르는 등불
 milkTick.push((dt) => { for (const l of LANTERNS) { l.t += dt; l.y -= dt * 14; l.x += Math.sin(l.t + l.ph) * dt * 4; } while (LANTERNS.length && LANTERNS[0].t > 40) LANTERNS.shift(); });
-overlayHooks.push((g) => { for (const l of LANTERNS) if (l.sc === SC) { const a = Math.max(0, 1 - l.t / 40); g.globalAlpha = a; px('#c2344a', l.x - 3, l.y - 5, 7, 8, g); px('#ffb86a', l.x - 2, l.y - 4, 5, 6, g); px('#fff3a0', l.x - 1, l.y + 2, 3, 1, g); g.globalAlpha = 1; } });
+overlayHooks.push((g) => { for (const l of LANTERNS) if (l.sc === SC) { const a = Math.max(0, 1 - l.t / 40); g.globalAlpha = a; px('#c2344a', l.x - 3, l.y - 5, 7, 8, g); px('#ffb86a', l.x - 2, l.y - 4, 5, 6, g); px('#fff3a0', l.x - 1, l.y + 2, 3, 1, g); if (l.wish && l.t < 8) { g.font = '6px Galmuri11, monospace'; g.textAlign = 'center'; g.fillStyle = '#fff3d6'; g.fillText(l.wish, l.x, l.y - 9); g.textAlign = 'left'; } g.globalAlpha = 1; } });
 ISL_DEFS.bamboo = { id: 'bamboo', name: '대나무숲섬', emoji: '🎋', seed: 37, ground: G.GRASS, grass: [['#6fae55', '#68a64e', '#76b65c'], '#4f8a3a', '#8fc870'], desc: '사락사락 대나무숲 · 죽순 · 피리 · 밤엔 등불', build(I) {
   const { sc } = I;
   hangSign(I.put(ART.hut(0x3f7a30), 25, 12, 8, 14), '대나무 암자', 20, I.anim); I.block(23, 9, 27, 12); I.reserve(21, 7, 29, 15);
@@ -192,10 +192,17 @@ ISL_DEFS.bamboo = { id: 'bamboo', name: '대나무숲섬', emoji: '🎋', seed: 
   I.act({ x: 19 * T + 8, y: 22.4 * T, r: 18, get label() { return isNight() ? '🏮 등불 날리고 소원 빌기 (🪙2)' : '🏮 등불 날리기 (밤에만)'; }, action: () => {
     if (!isNight()) { sfx.no(); say(player, '등불은 깜깜한 밤에 날려야 예뻐! 🌙', 2.2); return; }
     if (S.coins < 2) { sfx.no(); toast('🪙 코인이 2개 필요해요'); return; }
-    S.coins -= 2; persist(); renderBar();
-    LANTERNS.push({ x: player.x, y: player.y - 20, t: 0, ph: Math.random() * 6, sc: SC }); sfx.ding();
-    say(player, pick(['내일도 좋은 일만 가득하길… 🏮', '친구들이 모두 행복하길!', '맛있는 거 많이 먹게 해 주세요~ ✨']), 3);
-    if (!isleToday('lantern')) { isleMark('lantern'); addXP(5, '등불 날리기'); }
+    askText({ title: '🏮 등불에 소원 적기', desc: '등불에 적을 소원을 써 주세요. 등불이 하늘 높이 날아가요 (30글자까지)', max: 30, placeholder: '예) 친구들이랑 오래오래 행복하게!', ok: '🏮 날려 보내기' }, (wish) => {
+      if (!wish) return;
+      if (S.coins < 2) { sfx.no(); toast('🪙 코인이 2개 필요해요'); return; }
+      S.coins -= 2; S.isle.wishes = [{ t: wish, d: `${SEASONS[S.season][0]} ${S.seasonDay}일` }, ...(S.isle.wishes || [])].slice(0, 8); persist(); renderBar();
+      LANTERNS.push({ x: player.x, y: player.y - 20, t: 0, ph: Math.random() * 6, sc: SC, wish }); sfx.ding();
+      say(player, `🏮 "${escHtml(wish)}"`, 3.4);
+      if (!isleToday('lantern')) { isleMark('lantern'); addXP(5, '등불 날리기'); }
+    });
+  } });
+  I.act({ x: 21 * T + 8, y: 22.4 * T, get r() { return (S.isle.wishes || []).length ? 14 : 0; }, label: '📜 날려 보낸 소원 보기', action: () => {
+    sfx.ok(); openMenu({ title: '📜 날려 보낸 소원', desc: () => '최근에 등불에 적어 날린 소원이에요 (8개까지)', items: () => [...(S.isle.wishes || []).map((w) => ({ label: `🏮 ${escHtml(w.t)}`, right: w.d, act: () => true })), { label: '닫기', act: () => false }] });
   } });
   // 죽순
   for (const [x, y] of [[15, 15], [17, 25], [34, 22], [37, 17], [12, 20], [30, 26]]) pickSpot(I, ART.shoot(true), x, y, 'shoot', '🎍 죽순 캐기', 50, () => (Math.random() < 0.3 ? 2 : 1), ART.shoot(false));

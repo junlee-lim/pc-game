@@ -249,8 +249,8 @@ const ISL_DEFS = {
     I.act({ x: 24 * T + 8, y: 16.4 * T, r: 18, label: '🪁 연날리기', action: () => { sfx.ok(); startMini(kiteGame()); } });
     I.zone('🐑 구름 양 몽글이', 15, 7, 21, 11); I.zone('🍭 솜사탕 기계', 31, 8, 35, 12); I.zone('🪁 연날리기', 22, 13, 27, 17);
     // 기념품 자리 (하늘섬 가운데에서 몇 칸, 3D 버전과 같은 기본 자리)
-    for (const v of SOUVENIRS) {
-      const o = { souvenir: v.id, x: 0, y: 0, ...ART.souvenir(v.id) };
+    for (const v of skyAll()) {
+      const o = { souvenir: v.id, x: 0, y: 0, ...(v.custom ? myArtArt(v.id) : ART.souvenir(v.id)) };
       sc.tall.push(o); skyObjs[v.id] = o;
     }
     refreshSky(sc);
@@ -266,9 +266,10 @@ const SOUVENIRS = [
 const SKY_SLOTS = [[-8, -4], [8, -4], [-12, 4], [12, 4], [-7, 9], [7, 9], [0, 2], [-14, -6]];
 SOUVENIRS.forEach((v, i) => (v.slot = SKY_SLOTS[i % SKY_SLOTS.length]));
 const skyObjs = {};
-const skyLayout = (id) => S.skyLayout[id] || [...SOUVENIRS.find((v) => v.id === id).slot, 0, 0];
+const skyAll = () => [...SOUVENIRS, ...myArtSouvenirs()]; // 가게 기념품 + 내가 그린 기념품 (60c-myart.js)
+const skyLayout = (id) => S.skyLayout[id] || [...(skyAll().find((v) => v.id === id) || { slot: [0, 0] }).slot, 0, 0];
 function refreshSky(sc = ISL_SCENES.sky) {
-  for (const v of SOUVENIRS) {
+  for (const v of skyAll()) {
     const o = skyObjs[v.id]; if (!o) continue;
     const L = skyLayout(v.id);
     o.x = (sc.cx + clamp(+L[0] || 0, -17, 17)) * T; o.y = (sc.cy + clamp(+L[1] || 0, -11, 11)) * T + 8;
@@ -338,6 +339,7 @@ function openSouvenirShop() {
       ...SOUVENIRS.map((v) => { const owned = S.skyItems.includes(v.id); return { label: `${v.emoji} ${v.name}`, right: owned ? '✅ 하늘섬에 있어요' : `🪙 ${v.price}`, dim: !owned && S.coins < v.price, act: () => {
         if (owned) return true; if (S.coins < v.price) { sfx.no(); toast(`코인이 ${v.price - S.coins}개 더 필요해요 🪙`); return true; }
         S.coins -= v.price; S.skyItems.push(v.id); persist(); refreshSky(); sfx.fanfare(); toast(`${v.emoji} ${v.name}을(를) 샀어요! 하늘섬에 놓였어요 ☁️`, 3); return true; } }; }),
+      ...myArtShopItems(),
       { label: '🧑‍🚀 반짝 우주 헬멧 (쓰는 기념품)', right: S.owned.includes('helmet') ? '✅ 갖고 있어요' : '🪙 45', dim: !S.owned.includes('helmet') && S.coins < 45, act: () => {
         if (S.owned.includes('helmet')) return true; if (S.coins < 45) { sfx.no(); toast('코인이 모자라요 🪙'); return true; }
         S.coins -= 45; persist(); sfx.fanfare(); gainWear('helmet'); return true; } },
@@ -349,7 +351,7 @@ function openSouvenirShop() {
 const SD = { idx: 0, list: [] };
 function startSkyDeco() {
   if (SC.id !== 'sky') return;
-  SD.list = SOUVENIRS.filter((v) => S.skyItems.includes(v.id));
+  SD.list = skyAll().filter((v) => S.skyItems.includes(v.id));
   if (!SD.list.length) { sfx.no(); toast('아직 기념품이 없어요. 별빛섬 기념품 가게에서 사 보세요 🎁', 3); return; }
   for (const v of SD.list) if (!S.skyLayout[v.id]) S.skyLayout[v.id] = skyLayout(v.id);
   state = 'skydeco'; sfx.ok(); skyDecoMsg();

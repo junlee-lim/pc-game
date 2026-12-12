@@ -73,13 +73,31 @@
     #savebox textarea { width: 100%; height: 110px; box-sizing: border-box; padding: 8px; resize: none; font: 12px/1.4 monospace; color: var(--ink); background: #fff8e8; border: 3px solid var(--wood-dark); outline: none; word-break: break-all; }
     #savebox .foot { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
     #savebox .ok { color: #2f7a2e; } #savebox .err { color: #c0392b; }
-    #nameBox { left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(420px, 92vw); padding: 22px 24px 18px; z-index: 21; }
-    #nameBox h2 { margin: 0 0 6px; font-size: 19px; color: var(--wood-dark); }
-    #nameBox .desc { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
-    #nameBox input { width: 100%; box-sizing: border-box; padding: 10px 12px; font: 18px Galmuri11, monospace; color: var(--ink); background: #fff8e8; border: 3px solid var(--wood-dark); outline: none; }
-    #nameBox .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    #nameBox button { flex: 1; padding: 9px 10px; font: 14px Galmuri11, monospace; color: var(--ink); background: #ffe9a8; border: 3px solid var(--wood); cursor: pointer; }
-    #nameBox button.no { background: #f8eedc; border-color: #d8c4a0; }
+    #nameBox, #askBox { left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(420px, 92vw); padding: 22px 24px 18px; z-index: 21; }
+    #nameBox h2, #askBox h2 { margin: 0 0 6px; font-size: 19px; color: var(--wood-dark); }
+    #nameBox .desc, #askBox .desc { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+    #nameBox input, #askBox input { width: 100%; box-sizing: border-box; padding: 10px 12px; font: 18px Galmuri11, monospace; color: var(--ink); background: #fff8e8; border: 3px solid var(--wood-dark); outline: none; }
+    #nameBox .btns, #askBox .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    #nameBox button, #askBox button { flex: 1; padding: 9px 10px; font: 14px Galmuri11, monospace; color: var(--ink); background: #ffe9a8; border: 3px solid var(--wood); cursor: pointer; }
+    #nameBox button.no, #askBox button.no { background: #f8eedc; border-color: #d8c4a0; }
+    #artBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(660px, 96vw); max-height: 96vh; overflow: auto; padding: 14px 16px; z-index: 21; scrollbar-width: none; }
+    #artBox h2 { margin: 0 0 8px; font-size: 17px; color: var(--wood-dark); }
+    #artBox .row { display: flex; gap: 12px; align-items: flex-start; }
+    #artBox .board { border: 3px solid var(--wood-dark); touch-action: none; cursor: crosshair; image-rendering: pixelated; flex: none; }
+    #artBox .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    #artBox .pal { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    #artBox .pal button { aspect-ratio: 1; min-height: 22px; border: 2px solid var(--wood-dark); cursor: pointer; padding: 0; }
+    #artBox .pal button.on { outline: 3px solid #ff6f91; outline-offset: 1px; }
+    #artBox .tools { display: flex; flex-wrap: wrap; gap: 4px; }
+    #artBox .tools button, #artBox .btns button { padding: 5px 7px; font: 12px Galmuri11, monospace; color: var(--ink); background: #f8eedc; border: 2px solid #d8c4a0; cursor: pointer; }
+    #artBox .tools button.on { background: #ffe9a8; border-color: var(--wood); }
+    #artBox .nm { width: 100%; box-sizing: border-box; padding: 6px 8px; font: 14px Galmuri11, monospace; color: var(--ink); background: #fff8e8; border: 2px solid var(--wood-dark); outline: none; }
+    #artBox .btns { display: flex; gap: 6px; } #artBox .btns button { flex: 1; font-size: 13px; padding: 8px; } #artBox .btns .ok { background: #ffe9a8; border-color: var(--wood); }
+    @media (max-height: 500px) {
+      #artBox { padding: 8px 10px; } #artBox h2 { font-size: 14px; margin-bottom: 4px; } #artBox .side { gap: 5px; }
+      #artBox .pal { grid-template-columns: repeat(8, 1fr); gap: 3px; } #artBox .pal button { aspect-ratio: auto; min-height: 0; height: 20px; }
+      #artBox .tools button { padding: 3px 5px; font-size: 11px; } #artBox .nm { padding: 4px 6px; font-size: 12px; } #artBox .btns button { padding: 6px; }
+    }
     #rotateTip { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(43, 26, 16, .88); align-items: center; justify-content: center; padding: 16px; }
     body.touch:not(.portrait-ok) #rotateTip { display: none; }
     @media (orientation: portrait) { body.touch:not(.portrait-ok) #rotateTip { display: flex; } }
@@ -4753,8 +4771,8 @@ const ISL_DEFS = {
     I.act({ x: 24 * T + 8, y: 16.4 * T, r: 18, label: '🪁 연날리기', action: () => { sfx.ok(); startMini(kiteGame()); } });
     I.zone('🐑 구름 양 몽글이', 15, 7, 21, 11); I.zone('🍭 솜사탕 기계', 31, 8, 35, 12); I.zone('🪁 연날리기', 22, 13, 27, 17);
     // 기념품 자리 (하늘섬 가운데에서 몇 칸, 3D 버전과 같은 기본 자리)
-    for (const v of SOUVENIRS) {
-      const o = { souvenir: v.id, x: 0, y: 0, ...ART.souvenir(v.id) };
+    for (const v of skyAll()) {
+      const o = { souvenir: v.id, x: 0, y: 0, ...(v.custom ? myArtArt(v.id) : ART.souvenir(v.id)) };
       sc.tall.push(o); skyObjs[v.id] = o;
     }
     refreshSky(sc);
@@ -4770,9 +4788,10 @@ const SOUVENIRS = [
 const SKY_SLOTS = [[-8, -4], [8, -4], [-12, 4], [12, 4], [-7, 9], [7, 9], [0, 2], [-14, -6]];
 SOUVENIRS.forEach((v, i) => (v.slot = SKY_SLOTS[i % SKY_SLOTS.length]));
 const skyObjs = {};
-const skyLayout = (id) => S.skyLayout[id] || [...SOUVENIRS.find((v) => v.id === id).slot, 0, 0];
+const skyAll = () => [...SOUVENIRS, ...myArtSouvenirs()]; // 가게 기념품 + 내가 그린 기념품 (60c-myart.js)
+const skyLayout = (id) => S.skyLayout[id] || [...(skyAll().find((v) => v.id === id) || { slot: [0, 0] }).slot, 0, 0];
 function refreshSky(sc = ISL_SCENES.sky) {
-  for (const v of SOUVENIRS) {
+  for (const v of skyAll()) {
     const o = skyObjs[v.id]; if (!o) continue;
     const L = skyLayout(v.id);
     o.x = (sc.cx + clamp(+L[0] || 0, -17, 17)) * T; o.y = (sc.cy + clamp(+L[1] || 0, -11, 11)) * T + 8;
@@ -4842,6 +4861,7 @@ function openSouvenirShop() {
       ...SOUVENIRS.map((v) => { const owned = S.skyItems.includes(v.id); return { label: `${v.emoji} ${v.name}`, right: owned ? '✅ 하늘섬에 있어요' : `🪙 ${v.price}`, dim: !owned && S.coins < v.price, act: () => {
         if (owned) return true; if (S.coins < v.price) { sfx.no(); toast(`코인이 ${v.price - S.coins}개 더 필요해요 🪙`); return true; }
         S.coins -= v.price; S.skyItems.push(v.id); persist(); refreshSky(); sfx.fanfare(); toast(`${v.emoji} ${v.name}을(를) 샀어요! 하늘섬에 놓였어요 ☁️`, 3); return true; } }; }),
+      ...myArtShopItems(),
       { label: '🧑‍🚀 반짝 우주 헬멧 (쓰는 기념품)', right: S.owned.includes('helmet') ? '✅ 갖고 있어요' : '🪙 45', dim: !S.owned.includes('helmet') && S.coins < 45, act: () => {
         if (S.owned.includes('helmet')) return true; if (S.coins < 45) { sfx.no(); toast('코인이 모자라요 🪙'); return true; }
         S.coins -= 45; persist(); sfx.fanfare(); gainWear('helmet'); return true; } },
@@ -4853,7 +4873,7 @@ function openSouvenirShop() {
 const SD = { idx: 0, list: [] };
 function startSkyDeco() {
   if (SC.id !== 'sky') return;
-  SD.list = SOUVENIRS.filter((v) => S.skyItems.includes(v.id));
+  SD.list = skyAll().filter((v) => S.skyItems.includes(v.id));
   if (!SD.list.length) { sfx.no(); toast('아직 기념품이 없어요. 별빛섬 기념품 가게에서 사 보세요 🎁', 3); return; }
   for (const v of SD.list) if (!S.skyLayout[v.id]) S.skyLayout[v.id] = skyLayout(v.id);
   state = 'skydeco'; sfx.ok(); skyDecoMsg();
@@ -5228,6 +5248,142 @@ function feedLizard() {
     : '(초롱이가 버섯을 킁킁… 한 입 먹어 봐요) 🦎';
   owlTalk('🦎 초롱이', [line, first ? `초롱이 친밀도 ${lizHearts()}` : '초롱이는 하루에 한 번 먹이를 먹으면 친해져요']);
   if (first && v === LIZ_MAX) setTimeout(() => { sfx.fanfare(); toast('🦎 초롱이와 단짝이 되었어요! 이제 놀러 오면 꼬리를 흔들며 반겨 줘요', 4); }, 600);
+}
+
+// ---------- 60c-myart.js ----------
+/* =========================================================
+   🎨 나만의 기념품 (도트 그림판) · ✏️ 글자 입력 상자
+   - 별빛 기념품 가게의 기념품 8가지를 모두 사면 열려요
+   - 하나에 🪙100, 4개까지. 20×20 칸에 직접 그리면 하늘섬에 놓을 수 있어요
+   - 그린 그림은 내 화면(내 저장)에만 있어요
+   ========================================================= */
+if (!S.myArt) S.myArt = save.get('myArt', []); // [{ id, name, px: 400글자 }]
+const MYART_N = 20, MYART_MAX = 4, MYART_PRICE = 100;
+const MYART_PAL = ['', '#2b1a12', '#ffffff', '#e8233a', '#ff8fb1', '#ff9f43', '#ffd84a', '#8fe08a', '#3f9a3a', '#7fd3ff', '#3f6fd8', '#8f6bd6', '#c8b0ff', '#8a5530', '#9a9aa8', '#ffd6b0'];
+const MYART_SLOTS = [[-4, -8], [4, -8], [-16, 0], [16, 0]];
+const myArtSouvenirs = () => S.myArt.map((a, i) => ({ id: a.id, name: a.name, emoji: '🎨', price: 0, custom: true, slot: MYART_SLOTS[i % MYART_SLOTS.length] }));
+function myArtArt(id) {
+  const a = S.myArt.find((x) => x.id === id);
+  return art(24, 28, 12, 26, (g) => {
+    shadow(g, 12, 26, 8); px('#c8c0d8', 4, 22, 16, 4, g); px('#e8e0f4', 5, 22, 14, 1, g); // 받침대
+    if (a) for (let i = 0; i < MYART_N * MYART_N; i++) { const c = MYART_PAL[parseInt(a.px[i], 16) || 0]; if (c) px(c, 2 + (i % MYART_N), 2 + Math.floor(i / MYART_N), 1, 1, g); }
+  });
+}
+
+/* ---------- ✏️ 글자 입력 상자 (소원 · 그림 이름 등) ---------- */
+const askBox = document.createElement('div');
+askBox.id = 'askBox'; askBox.className = 'panel hidden';
+askBox.innerHTML = '<h2></h2><p class="desc"></p><input autocomplete="off" spellcheck="false"><div class="btns"><button type="button" class="ok"></button><button type="button" class="no">그만두기</button></div>';
+document.body.appendChild(askBox);
+const askInput = askBox.querySelector('input');
+let askThen = null;
+function askText({ title, desc = '', max = 30, placeholder = '', ok = '✅ 좋아요', value = '' }, then) {
+  naming = true; keys.clear(); state = 'name'; askThen = then;
+  askBox.querySelector('h2').textContent = title; askBox.querySelector('.desc').textContent = desc; askBox.querySelector('.ok').textContent = ok;
+  askInput.maxLength = max; askInput.placeholder = placeholder; askInput.value = value;
+  askBox.classList.remove('hidden'); setTimeout(() => askInput.focus(), 30);
+}
+function closeAsk(okd) {
+  const v = askInput.value.replace(/[<>\u0000-\u001f]/g, '').trim();
+  askBox.classList.add('hidden'); askInput.blur(); keys.clear(); naming = false; state = 'play';
+  const f = askThen; askThen = null; if (f) f(okd ? v : null);
+}
+askInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); closeAsk(true); }
+  else if (e.code === 'Escape') { e.preventDefault(); closeAsk(false); }
+});
+askBox.querySelector('.ok').addEventListener('click', () => closeAsk(true));
+askBox.querySelector('.no').addEventListener('click', () => closeAsk(false));
+
+/* ---------- 🎨 도트 그림판 ---------- */
+const artBox = document.createElement('div');
+artBox.id = 'artBox'; artBox.className = 'panel hidden';
+artBox.innerHTML = `<h2>🎨 나만의 기념품 그리기</h2>
+<div class="row"><canvas class="board"></canvas>
+<div class="side"><div class="pal"></div>
+<div class="tools"><button type="button" data-t="pen" class="on">✏️ 연필</button><button type="button" data-t="erase">🧽 지우개</button><button type="button" data-t="fill">🪣 채우기</button><button type="button" data-a="undo">↩️ 되돌리기</button><button type="button" data-a="clear">🗑️ 모두 지우기</button></div>
+<input class="nm" maxlength="10" placeholder="기념품 이름 (10글자까지)" autocomplete="off" spellcheck="false">
+<div class="btns"><button type="button" class="ok">✅ 완성!</button><button type="button" class="no">그만두기</button></div></div></div>`;
+document.body.appendChild(artBox);
+const AB = { px: [], col: 1, tool: 'pen', undo: [], then: null, drawing: false, cell: 14 };
+const abCv = artBox.querySelector('.board'), abG = abCv.getContext('2d'), abName = artBox.querySelector('.nm');
+artBox.querySelector('.pal').innerHTML = MYART_PAL.map((c, i) => i ? `<button type="button" data-c="${i}" style="background:${c}"></button>` : '').join('');
+function abDraw() {
+  const n = MYART_N, k = AB.cell;
+  abG.clearRect(0, 0, abCv.width, abCv.height);
+  for (let i = 0; i < n * n; i++) { const x = (i % n) * k, y = Math.floor(i / n) * k; abG.fillStyle = AB.px[i] ? MYART_PAL[AB.px[i]] : ((i % n) + Math.floor(i / n)) % 2 ? '#f4ecdc' : '#fffaf0'; abG.fillRect(x, y, k, k); }
+  abG.strokeStyle = 'rgba(91,46,20,.12)'; abG.lineWidth = 1;
+  for (let i = 0; i <= n; i++) { abG.beginPath(); abG.moveTo(i * k + 0.5, 0); abG.lineTo(i * k + 0.5, n * k); abG.stroke(); abG.beginPath(); abG.moveTo(0, i * k + 0.5); abG.lineTo(n * k, i * k + 0.5); abG.stroke(); }
+  artBox.querySelectorAll('.pal button').forEach((b) => b.classList.toggle('on', +b.dataset.c === AB.col && AB.tool !== 'erase'));
+  artBox.querySelectorAll('.tools [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === AB.tool));
+}
+function abFit() {
+  const room = Math.min(innerHeight * (innerHeight < 500 ? 0.72 : 0.62), innerWidth * (innerWidth < 640 ? 0.5 : 0.42), 320);
+  AB.cell = Math.max(8, Math.floor(room / MYART_N)); abCv.width = abCv.height = AB.cell * MYART_N; abDraw();
+}
+const abCellAt = (e) => { const r = abCv.getBoundingClientRect(), x = Math.floor(((e.clientX - r.left) / r.width) * MYART_N), y = Math.floor(((e.clientY - r.top) / r.height) * MYART_N); return x >= 0 && y >= 0 && x < MYART_N && y < MYART_N ? y * MYART_N + x : -1; };
+function abFill(i, to) { const from = AB.px[i]; if (from === to) return; const st = [i]; while (st.length) { const j = st.pop(); if (AB.px[j] !== from) continue; AB.px[j] = to; const x = j % MYART_N; if (x > 0) st.push(j - 1); if (x < MYART_N - 1) st.push(j + 1); if (j >= MYART_N) st.push(j - MYART_N); if (j < MYART_N * (MYART_N - 1)) st.push(j + MYART_N); } }
+function abPaint(e, first) {
+  const i = abCellAt(e); if (i < 0) return;
+  if (first) { AB.undo.push(AB.px.slice()); if (AB.undo.length > 30) AB.undo.shift(); }
+  if (AB.tool === 'fill') { if (first) abFill(i, AB.col); }
+  else AB.px[i] = AB.tool === 'erase' ? 0 : AB.col;
+  abDraw();
+}
+abCv.addEventListener('pointerdown', (e) => { e.preventDefault(); AB.drawing = true; abCv.setPointerCapture(e.pointerId); abPaint(e, true); });
+abCv.addEventListener('pointermove', (e) => { if (AB.drawing && AB.tool !== 'fill') abPaint(e, false); });
+addEventListener('pointerup', () => { AB.drawing = false; });
+artBox.querySelector('.pal').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; AB.col = +b.dataset.c; if (AB.tool === 'erase') AB.tool = 'pen'; sfx.select(); abDraw(); });
+artBox.querySelector('.tools').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; sfx.select();
+  if (b.dataset.t) AB.tool = b.dataset.t;
+  else if (b.dataset.a === 'undo') { if (AB.undo.length) AB.px = AB.undo.pop(); }
+  else if (b.dataset.a === 'clear') { AB.undo.push(AB.px.slice()); AB.px.fill(0); }
+  abDraw();
+});
+abName.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); abName.blur(); } });
+function openArtBoard(init, name, then) {
+  naming = true; keys.clear(); state = 'name'; AB.then = then; AB.undo = []; AB.tool = 'pen';
+  AB.px = init ? [...init].map((ch) => parseInt(ch, 16) || 0) : Array(MYART_N * MYART_N).fill(0);
+  abName.value = name || ''; artBox.classList.remove('hidden'); abFit();
+}
+function closeArtBoard(ok) {
+  if (ok && !AB.px.some((v) => v)) { sfx.no(); toast('🎨 아직 아무것도 안 그렸어요!'); return; }
+  artBox.classList.add('hidden'); abName.blur(); keys.clear(); naming = false; state = 'play';
+  const f = AB.then; AB.then = null;
+  if (f) f(ok ? { px: AB.px.map((v) => v.toString(16)).join(''), name: abName.value.replace(/[<>\u0000-\u001f]/g, '').trim() } : null);
+}
+artBox.querySelector('.ok').addEventListener('click', () => closeArtBoard(true));
+artBox.querySelector('.no').addEventListener('click', () => closeArtBoard(false));
+addEventListener('keydown', (e) => { if (!artBox.classList.contains('hidden') && e.code === 'Escape' && e.target !== abName) { e.preventDefault(); closeArtBoard(false); } });
+addEventListener('resize', () => { if (!artBox.classList.contains('hidden')) abFit(); });
+
+/* ---------- 가게 · 하늘섬과 잇기 ---------- */
+function placeMyArt(id) { // 하늘섬 장면이 이미 지어졌으면 바로 놓아요
+  const sc = ISL_SCENES.sky; if (!sc) return;
+  if (!skyObjs[id]) { const o = { souvenir: id, x: 0, y: 0, ...myArtArt(id) }; sc.tall.push(o); skyObjs[id] = o; }
+  else Object.assign(skyObjs[id], myArtArt(id));
+  refreshSky(sc);
+}
+function myArtShopItems() {
+  const allBought = SOUVENIRS.every((v) => S.skyItems.includes(v.id));
+  if (!allBought) return [{ label: '🎨 나만의 기념품 만들기', right: `🔒 기념품 ${SOUVENIRS.filter((v) => S.skyItems.includes(v.id)).length}/${SOUVENIRS.length}`, dim: true, act: () => { sfx.no(); toast('🎨 기념품 8가지를 모두 사면 내가 그린 기념품을 만들 수 있어요!', 3.2); return true; } }];
+  return [
+    ...S.myArt.map((a) => ({ label: `🎨 ${a.name} 다시 그리기`, right: '공짜', act: () => {
+      setTimeout(() => openArtBoard(a.px, a.name, (r) => { if (!r) return; a.px = r.px; a.name = r.name || a.name; persist(); placeMyArt(a.id); sfx.fanfare(); toast(`🎨 ${a.name}을(를) 다시 그렸어요!`, 2.6); }), 0); return false;
+    } })),
+    ...(S.myArt.length < MYART_MAX ? [{ label: '🎨 나만의 기념품 새로 그리기', right: `🪙 ${MYART_PRICE} (${S.myArt.length}/${MYART_MAX})`, dim: S.coins < MYART_PRICE, act: () => {
+      if (S.coins < MYART_PRICE) { sfx.no(); toast(`코인이 ${MYART_PRICE - S.coins}개 더 필요해요 🪙`); return true; }
+      setTimeout(() => openArtBoard(null, '', (r) => {
+        if (!r) { toast('그리기를 그만뒀어요. 코인은 그대로예요'); return; }
+        if (S.coins < MYART_PRICE) { sfx.no(); toast('코인이 모자라요 🪙'); return; }
+        const id = 'my' + Date.now().toString(36);
+        S.coins -= MYART_PRICE; S.myArt.push({ id, name: r.name || `내 그림 ${S.myArt.length + 1}`, px: r.px }); S.skyItems.push(id); persist(); renderBar();
+        placeMyArt(id); sfx.fanfare(); toast(`🎨 나만의 기념품 완성! 하늘섬에 놓였어요 ☁️ (🪙${MYART_PRICE})`, 3.4);
+      }), 0); return false;
+    } }] : [{ label: `🎨 나만의 기념품은 ${MYART_MAX}개까지예요`, dim: true, act: () => true }]),
+  ];
 }
 
 // ---------- 61-minis.js ----------
@@ -7116,7 +7272,7 @@ function openFlute() {
 }
 const LANTERNS = []; // 날아오르는 등불
 milkTick.push((dt) => { for (const l of LANTERNS) { l.t += dt; l.y -= dt * 14; l.x += Math.sin(l.t + l.ph) * dt * 4; } while (LANTERNS.length && LANTERNS[0].t > 40) LANTERNS.shift(); });
-overlayHooks.push((g) => { for (const l of LANTERNS) if (l.sc === SC) { const a = Math.max(0, 1 - l.t / 40); g.globalAlpha = a; px('#c2344a', l.x - 3, l.y - 5, 7, 8, g); px('#ffb86a', l.x - 2, l.y - 4, 5, 6, g); px('#fff3a0', l.x - 1, l.y + 2, 3, 1, g); g.globalAlpha = 1; } });
+overlayHooks.push((g) => { for (const l of LANTERNS) if (l.sc === SC) { const a = Math.max(0, 1 - l.t / 40); g.globalAlpha = a; px('#c2344a', l.x - 3, l.y - 5, 7, 8, g); px('#ffb86a', l.x - 2, l.y - 4, 5, 6, g); px('#fff3a0', l.x - 1, l.y + 2, 3, 1, g); if (l.wish && l.t < 8) { g.font = '6px Galmuri11, monospace'; g.textAlign = 'center'; g.fillStyle = '#fff3d6'; g.fillText(l.wish, l.x, l.y - 9); g.textAlign = 'left'; } g.globalAlpha = 1; } });
 ISL_DEFS.bamboo = { id: 'bamboo', name: '대나무숲섬', emoji: '🎋', seed: 37, ground: G.GRASS, grass: [['#6fae55', '#68a64e', '#76b65c'], '#4f8a3a', '#8fc870'], desc: '사락사락 대나무숲 · 죽순 · 피리 · 밤엔 등불', build(I) {
   const { sc } = I;
   hangSign(I.put(ART.hut(0x3f7a30), 25, 12, 8, 14), '대나무 암자', 20, I.anim); I.block(23, 9, 27, 12); I.reserve(21, 7, 29, 15);
@@ -7129,10 +7285,17 @@ ISL_DEFS.bamboo = { id: 'bamboo', name: '대나무숲섬', emoji: '🎋', seed: 
   I.act({ x: 19 * T + 8, y: 22.4 * T, r: 18, get label() { return isNight() ? '🏮 등불 날리고 소원 빌기 (🪙2)' : '🏮 등불 날리기 (밤에만)'; }, action: () => {
     if (!isNight()) { sfx.no(); say(player, '등불은 깜깜한 밤에 날려야 예뻐! 🌙', 2.2); return; }
     if (S.coins < 2) { sfx.no(); toast('🪙 코인이 2개 필요해요'); return; }
-    S.coins -= 2; persist(); renderBar();
-    LANTERNS.push({ x: player.x, y: player.y - 20, t: 0, ph: Math.random() * 6, sc: SC }); sfx.ding();
-    say(player, pick(['내일도 좋은 일만 가득하길… 🏮', '친구들이 모두 행복하길!', '맛있는 거 많이 먹게 해 주세요~ ✨']), 3);
-    if (!isleToday('lantern')) { isleMark('lantern'); addXP(5, '등불 날리기'); }
+    askText({ title: '🏮 등불에 소원 적기', desc: '등불에 적을 소원을 써 주세요. 등불이 하늘 높이 날아가요 (30글자까지)', max: 30, placeholder: '예) 친구들이랑 오래오래 행복하게!', ok: '🏮 날려 보내기' }, (wish) => {
+      if (!wish) return;
+      if (S.coins < 2) { sfx.no(); toast('🪙 코인이 2개 필요해요'); return; }
+      S.coins -= 2; S.isle.wishes = [{ t: wish, d: `${SEASONS[S.season][0]} ${S.seasonDay}일` }, ...(S.isle.wishes || [])].slice(0, 8); persist(); renderBar();
+      LANTERNS.push({ x: player.x, y: player.y - 20, t: 0, ph: Math.random() * 6, sc: SC, wish }); sfx.ding();
+      say(player, `🏮 "${escHtml(wish)}"`, 3.4);
+      if (!isleToday('lantern')) { isleMark('lantern'); addXP(5, '등불 날리기'); }
+    });
+  } });
+  I.act({ x: 21 * T + 8, y: 22.4 * T, get r() { return (S.isle.wishes || []).length ? 14 : 0; }, label: '📜 날려 보낸 소원 보기', action: () => {
+    sfx.ok(); openMenu({ title: '📜 날려 보낸 소원', desc: () => '최근에 등불에 적어 날린 소원이에요 (8개까지)', items: () => [...(S.isle.wishes || []).map((w) => ({ label: `🏮 ${escHtml(w.t)}`, right: w.d, act: () => true })), { label: '닫기', act: () => false }] });
   } });
   // 죽순
   for (const [x, y] of [[15, 15], [17, 25], [34, 22], [37, 17], [12, 20], [30, 26]]) pickSpot(I, ART.shoot(true), x, y, 'shoot', '🎍 죽순 캐기', 50, () => (Math.random() < 0.3 ? 2 : 1), ART.shoot(false));
