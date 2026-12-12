@@ -80,6 +80,16 @@
     #nameBox .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
     #nameBox button { flex: 1; padding: 9px 10px; font: 14px Galmuri11, monospace; color: var(--ink); background: #ffe9a8; border: 3px solid var(--wood); cursor: pointer; }
     #nameBox button.no { background: #f8eedc; border-color: #d8c4a0; }
+    #rotateTip { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(43, 26, 16, .88); align-items: center; justify-content: center; padding: 16px; }
+    body.touch:not(.portrait-ok) #rotateTip { display: none; }
+    @media (orientation: portrait) { body.touch:not(.portrait-ok) #rotateTip { display: flex; } }
+    #rotateTip .box { position: relative; max-width: 340px; padding: 22px 20px 18px; text-align: center; }
+    #rotateTip .ph { font-size: 46px; display: inline-block; animation: rotPh 2.2s ease-in-out infinite; }
+    @keyframes rotPh { 0%, 25% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+    #rotateTip h2 { margin: 8px 0 6px; font-size: 18px; color: var(--wood-dark); }
+    #rotateTip p { margin: 0 0 8px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+    #rotateTip p.small { font-size: 11px; }
+    #rotateTip button { margin-top: 6px; padding: 9px 14px; font: 14px Galmuri11, monospace; color: var(--ink); background: #f8eedc; border: 3px solid #d8c4a0; cursor: pointer; }
 
     /* 대화창 */
     #talk { left: 50%; bottom: 100px; transform: translateX(-50%); width: min(780px, 94vw); padding: 22px 28px 22px; font-size: 17px; line-height: 1.65; }
