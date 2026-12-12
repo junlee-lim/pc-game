@@ -496,8 +496,8 @@ function drawNightSky(g, W, H) {
 }
 const screenHooks = [];
 screenHooks.push((g) => {
-  const sky = state === 'stars' || state === 'wish', lb = $('labels').style; // 밤하늘 볼 땐 이름표 · 말풍선을 숨겨요
-  if (lb.visibility !== (sky ? 'hidden' : '')) lb.visibility = sky ? 'hidden' : '';
+  const sky = state === 'stars' || state === 'wish', lb = $('labels').style, hideL = sky || state === 'scope'; // 밤하늘 · 망원경 볼 땐 이름표 · 말풍선을 숨겨요
+  if (lb.visibility !== (hideL ? 'hidden' : '')) lb.visibility = hideL ? 'hidden' : '';
   if (!sky) return;
   const W = cv.width, H = cv.height;
   drawNightSky(g, W, H);

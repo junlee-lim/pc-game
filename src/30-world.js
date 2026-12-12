@@ -84,7 +84,7 @@ function findNear() {
 const nearHooks = []; // (fx, fy) → { d, label, action } (온라인 친구 등)
 
 /* ---------- 하루 시간 · 밤 ---------- */
-// 마을 시계: 현실 1초 = 마을 0.4분 (하루가 현실 1시간)
+// 마을 시계: 현실 1초 = 마을 1.2분 (하루가 현실 20분)
 const clockText = () => { const m = Math.floor(S.clock) % 1440, h = Math.floor(m / 60), mm = Math.floor((m % 60) / 10) * 10; return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(mm).padStart(2, '0')}`; };
 const SEASON_DAYS = 30; // 계절마다 30일 · 1년 120일
 const SEASONS = [['봄', '🌸'], ['여름', '🌻'], ['가을', '🍁'], ['겨울', '⛄']];
@@ -110,7 +110,7 @@ const advanceClockTo = (min) => advanceClock((((min - S.clock) % 1440) + 1440) %
 const CLOCK_PAUSED = new Set(['title', 'menu', 'mini', 'busy', 'bigmap', 'skydeco', 'photo', 'savecode']);
 function updateClock(dt) {
   if (CLOCK_PAUSED.has(state)) return;
-  if (!S.timeStop) advanceClock(dt * 0.4); // ⏸️ 시간 멈추기 (Esc 메뉴) // 현실 1초 = 마을 0.4분 → 하루 1시간
+  advanceClock(dt * 1.2); // 현실 1초 = 마을 1.2분 → 하루 20분
   if ((saveT -= dt) <= 0) { saveT = 5; persist(); } // 5초마다 저장
 }
 // 창을 닫거나 · 다른 탭으로 옮기거나 · 휴대폰에서 앱을 내릴 때도 바로 저장해요

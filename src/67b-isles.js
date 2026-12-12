@@ -407,6 +407,89 @@ ISL_DEFS.oasis = { id: 'oasis', name: '오아시스섬', emoji: '🏜️', seed:
 }, fill(I) { fillWith(I, 73, (x, y) => { I.put(ART.cactusBig(), x, y); I.block(x, y); I.reserve(x - 1, y - 1, x + 1, y); }, 9); fillWith(I, 75, (x, y) => { I.put(ART.rock(), x, y); I.block(x, y); }, 6); } };
 
 /* ---------- 🏮 등대섬 ---------- */
+/* 🔭 바다 망원경 시야: ←→ 로 망원경을 돌려 오늘의 구경거리를 찾아요 (하루 한 번 새 구경, 그 뒤엔 잔잔한 바다) */
+const SCOPE = { sg: null, pan: 0, sx: 0, t: 0, hold: 0, found: false, last: 0 };
+function startSeaScope() {
+  const fresh = !isleToday('scope');
+  let sg = null;
+  if (fresh) { const notSeen = SIGHTS.filter(([e]) => !S.isle.sights.includes(e)); sg = pick(notSeen.length ? notSeen : SIGHTS); }
+  Object.assign(SCOPE, { sg, pan: 0, sx: (Math.random() < 0.5 ? -1 : 1) * rr(0.45, 0.9), t: 0, hold: 0, found: false, last: elapsed });
+  state = 'scope'; sfx.ok();
+  $('prompt').innerHTML = sg ? '🔭 <kbd>←</kbd><kbd>→</kbd> 망원경을 돌려 바다를 살펴봐요 · <kbd>Esc</kbd> 그만 보기' : '🔭 오늘은 바다가 잔잔하네… 내일 또 새로운 구경거리가 와요 · <kbd>←</kbd><kbd>→</kbd> 둘러보기 · <kbd>Esc</kbd> 그만 보기';
+  $('prompt').classList.remove('hidden');
+}
+function scopeKey(code) {
+  if (code === 'Escape' || code === 'KeyE' || ((code === 'Space' || code === 'Enter') && (SCOPE.found || !SCOPE.sg))) { state = 'play'; $('prompt').classList.add('hidden'); sfx.select(); }
+}
+function scopeFound() {
+  const sg = SCOPE.sg; SCOPE.found = true; isleMark('scope');
+  if (!S.isle.sights.includes(sg[0])) S.isle.sights.push(sg[0]);
+  persist(); sfx.ding(); addXP(3, '바다 구경'); toast(`🔭 ${sg[0]} ${sg[1]} (본 것 ${S.isle.sights.length}/${SIGHTS.length})`, 3.6);
+  if (S.isle.sights.length >= SIGHTS.length && !S.isle.sightDone) { S.isle.sightDone = true; S.coins += 25; persist(); renderBar(); setTimeout(() => { sfx.fanfare(); toast('🔭 바다 구경 도감 완성! 끼룩이가 🪙25를 줬어요', 4); }, 2400); }
+  $('prompt').innerHTML = `🔭 ${sg[0]} 찾았다! · <kbd>←</kbd><kbd>→</kbd> 더 둘러보기 · <kbd>Esc</kbd> 그만 보기`;
+}
+screenHooks.push((g) => {
+  if (state !== 'scope') return;
+  const dt = Math.min(0.1, elapsed - SCOPE.last); SCOPE.last = elapsed; SCOPE.t += dt;
+  let dx = (down('ArrowLeft') ? -1 : 0) + (down('ArrowRight') ? 1 : 0);
+  if (!dx && JOY.on && JOY.m > 0.2) dx = JOY.x;
+  SCOPE.pan = clamp(SCOPE.pan + dx * dt * 0.7, -1.2, 1.2);
+  if (SCOPE.sg && !SCOPE.found) { if (Math.abs(SCOPE.sx - SCOPE.pan) < 0.13) { if ((SCOPE.hold += dt) > 0.7) scopeFound(); } else SCOPE.hold = 0; }
+  drawSeaScope(g, cv.width, cv.height);
+});
+function drawSeaScope(g, W, H) {
+  const R = Math.min(W, H) * 0.44, cx = W / 2, cy = H * 0.47, t = elapsed, U = R / 100; // U: 렌즈 크기 기준 단위
+  const night = isNight(), dusk = !night && sunsetAmount() > 0.3;
+  g.fillStyle = '#0a0a12'; g.fillRect(0, 0, W, H);
+  g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip();
+  const off = -SCOPE.pan * R * 2.2; // 망원경을 돌리면 풍경이 반대로 흘러가요
+  const hz = cy - 8 * U; // 수평선
+  const sky = g.createLinearGradient(0, cy - R, 0, hz);
+  if (night) { sky.addColorStop(0, '#0b0f30'); sky.addColorStop(1, '#2a3a7a'); } else if (dusk) { sky.addColorStop(0, '#6a5aa8'); sky.addColorStop(1, '#ffb070'); } else { sky.addColorStop(0, '#7fc4f0'); sky.addColorStop(1, '#d8f0ff'); }
+  g.fillStyle = sky; g.fillRect(cx - R, cy - R, R * 2, hz - cy + R);
+  if (night) { g.fillStyle = '#ffffff'; for (const [x, y, r, o] of SKYSTARS) { const sx = ((x * 3 * R + off * 0.2) % (2 * R) + 2 * R) % (2 * R) + cx - R; g.globalAlpha = 0.5 + Math.sin(t * r * 2 + o) * 0.4; g.fillRect(sx, cy - R + y * (hz - cy + R), U * 0.8, U * 0.8); } g.globalAlpha = 1; g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(cx + off * 0.3 + 40 * U, cy - 60 * U, 10 * U, 0, 7); g.fill(); }
+  else { g.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < 4; i++) { const x = ((i * 70 * U + t * 4 * U + off * 0.4) % (320 * U) + 320 * U) % (320 * U) + cx - 160 * U, y = cy - 70 * U + i * 13 * U; g.beginPath(); g.ellipse(x, y, 16 * U, 5 * U, 0, 0, 7); g.ellipse(x + 9 * U, y - 3 * U, 10 * U, 5 * U, 0, 0, 7); g.fill(); } }
+  // 먼 섬 실루엣
+  g.fillStyle = night ? '#1a2a4a' : dusk ? '#8a5a7a' : '#7aa8c8';
+  for (const ix of [-1.6, 0.3, 1.9]) { const x = cx + ix * R + off * 0.6; g.beginPath(); g.ellipse(x, hz, 30 * U, 7 * U, 0, Math.PI, 0); g.fill(); }
+  // 바다 + 물결
+  const sea = g.createLinearGradient(0, hz, 0, cy + R); sea.addColorStop(0, night ? '#1a3060' : dusk ? '#c87a6a' : '#3a8ad0'); sea.addColorStop(1, night ? '#0a1838' : '#1a5a9a');
+  g.fillStyle = sea; g.fillRect(cx - R, hz, R * 2, cy + R - hz);
+  g.fillStyle = night ? 'rgba(200,220,255,0.35)' : 'rgba(255,255,255,0.55)';
+  for (let r = 0; r < 9; r++) { const y = hz + 4 * U + r * r * 1.6 * U, w = (3 + r) * U, gap = (14 + r * 5) * U; for (let x = -gap * 2; x < R * 2 + gap * 2; x += gap) { const xx = cx - R + ((x + off * (0.6 + r * 0.06) + Math.sin(t * 1.5 + r) * 3 * U) % (R * 2 + gap * 2) + R * 2 + gap * 2) % (R * 2 + gap * 2) - gap; g.fillRect(xx + ((r % 2) * gap) / 2, y + Math.sin(t * 2 + x) * U, w, Math.max(1, U * 0.7)); } }
+  // 갈매기
+  g.strokeStyle = night ? '#c8d0f0' : '#3a3a4a'; g.lineWidth = Math.max(1, U * 0.8);
+  for (let i = 0; i < 3; i++) { const x = cx + ((i * 90 * U + t * 12 * U + off * 0.8) % (300 * U) + 300 * U) % (300 * U) - 150 * U, y = cy - 45 * U + i * 9 * U + Math.sin(t * 2 + i) * 3 * U, f = Math.sin(t * 8 + i) * 2 * U; g.beginPath(); g.moveTo(x - 4 * U, y - f); g.lineTo(x, y); g.lineTo(x + 4 * U, y - f); g.stroke(); }
+  // 오늘의 구경거리
+  const sx = cx + (SCOPE.sx - SCOPE.pan) * R * 2.2, sg = SCOPE.sg;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const emo = (e, x, y, s, flip) => { g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.font = `${Math.round(s)}px sans-serif`; g.fillText(e, 0, 0); g.restore(); };
+  if (sg) {
+    const e = sg[0], k = SCOPE.t;
+    if (e === '🐋') { const by = hz + 22 * U + Math.sin(k * 1.2) * 2 * U; emo('🐋', sx, by, 34 * U, true); const p = (k % 2.4) / 2.4; if (p < 0.6) { g.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.22; g.beginPath(); g.arc(sx + 6 * U + Math.cos(a) * p * 26 * U, by - 12 * U + Math.sin(a) * p * 30 * U, 2 * U * (1 - p * 0.6), 0, 7); g.fill(); } } }
+    else if (e === '🐬') { for (let i = 0; i < 3; i++) { const p = ((k * 0.6 + i * 0.33) % 1), x = sx - 26 * U + i * 22 * U + p * 20 * U, y = hz + 26 * U - Math.sin(p * Math.PI) * 26 * U; if (p < 0.95) { g.save(); g.translate(x, y); g.rotate((p - 0.5) * 1.6); g.font = `${Math.round(18 * U)}px sans-serif`; g.fillText('🐬', 0, 0); g.restore(); } g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(x - 6 * U, hz + 28 * U, 12 * U, U); } }
+    else if (e === '🏴‍☠️') { const x = sx + Math.sin(k * 0.3) * 10 * U, y = hz + 6 * U; g.globalAlpha = 0.55 + Math.sin(k * 2) * 0.25; g.fillStyle = '#2a1a1a'; g.beginPath(); g.moveTo(x - 22 * U, y); g.lineTo(x + 22 * U, y); g.lineTo(x + 15 * U, y + 8 * U); g.lineTo(x - 15 * U, y + 8 * U); g.fill(); g.fillRect(x - U, y - 30 * U, 2 * U, 30 * U); g.fillStyle = '#3a2a2a'; g.fillRect(x - 14 * U, y - 26 * U, 13 * U, 18 * U); g.fillRect(x + 2 * U, y - 24 * U, 12 * U, 16 * U); emo('🏴‍☠️', x + 4 * U, y - 34 * U, 10 * U); g.globalAlpha = 1; }
+    else if (e === '🌈') { const cols = ['#ff5c6a', '#ff9f43', '#ffd84a', '#5fd07a', '#5d8fd6', '#9a6ad6']; for (const [rr0, a] of [[60, 0.8], [76, 0.4]]) cols.forEach((c, i) => { g.strokeStyle = c; g.globalAlpha = a; g.lineWidth = 3 * U; g.beginPath(); g.arc(sx, hz, (rr0 - i * 3) * U, Math.PI, 0); g.stroke(); }); g.globalAlpha = 1; }
+    else if (e === '🐢') { const x = sx + Math.sin(k * 0.25) * 20 * U, y = hz + 30 * U; emo('🐢', x, y, 22 * U, Math.cos(k * 0.25) < 0); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = U; g.beginPath(); g.ellipse(x, y + 8 * U, 16 * U, 3 * U, 0, 0, 7); g.stroke(); }
+    else if (e === '⛵') { [[-24, 0, '#ff6b8a'], [4, 6, '#ffd84a'], [28, 2, '#5fd07a']].forEach(([ox, oy, c], i) => { const x = sx + ox * U + Math.sin(k * 0.4 + i) * 6 * U, y = hz + (8 + oy) * U + Math.sin(k * 2 + i) * U; g.fillStyle = '#8a5a3c'; g.fillRect(x - 8 * U, y, 16 * U, 4 * U); g.fillStyle = c; g.beginPath(); g.moveTo(x, y - 18 * U); g.lineTo(x, y - U); g.lineTo(x + 10 * U, y - U); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x - U, y - 15 * U); g.lineTo(x - U, y - U); g.lineTo(x - 8 * U, y - U); g.fill(); }); }
+  } else { // 잔잔한 날: 작은 배 한 척
+    const x = cx + off * 0.7 + Math.sin(t * 0.2) * 30 * U, y = hz + 7 * U; g.fillStyle = '#8a5a3c'; g.fillRect(x - 6 * U, y, 12 * U, 3 * U); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x, y - 12 * U); g.lineTo(x, y); g.lineTo(x + 7 * U, y); g.fill();
+  }
+  // 렌즈: 가장자리 어둡게 + 십자선 + 유리 반짝
+  const vig = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, R); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.55)');
+  g.fillStyle = vig; g.fillRect(cx - R, cy - R, R * 2, R * 2);
+  g.strokeStyle = 'rgba(20,20,30,0.35)'; g.lineWidth = Math.max(1, U * 0.6);
+  g.beginPath(); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.stroke();
+  for (const f of [-1, 1]) for (let i = 1; i <= 4; i++) { g.beginPath(); g.moveTo(cx + f * i * 18 * U, cy - 2 * U); g.lineTo(cx + f * i * 18 * U, cy + 2 * U); g.stroke(); }
+  if (SCOPE.sg && !SCOPE.found && SCOPE.hold > 0) { g.strokeStyle = 'rgba(255,216,74,0.9)'; g.lineWidth = 2 * U; g.beginPath(); g.arc(cx, cy, 14 * U, -Math.PI / 2, -Math.PI / 2 + (SCOPE.hold / 0.7) * Math.PI * 2); g.stroke(); }
+  g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.ellipse(cx - R * 0.45, cy - R * 0.5, R * 0.22, R * 0.09, -0.6, 0, 7); g.fill();
+  g.restore();
+  // 경통 테두리
+  g.strokeStyle = '#2a2a34'; g.lineWidth = R * 0.07; g.beginPath(); g.arc(cx, cy, R + R * 0.035, 0, 7); g.stroke();
+  g.strokeStyle = '#5a5a6a'; g.lineWidth = Math.max(2, R * 0.012); g.beginPath(); g.arc(cx, cy, R + R * 0.07, 0, 7); g.stroke();
+  // 어느 쪽에 뭔가 있는지 살짝 알려 줘요
+  if (SCOPE.sg && !SCOPE.found && Math.abs(SCOPE.sx - SCOPE.pan) > 0.5 && SCOPE.t > 2) { const s = Math.sign(SCOPE.sx - SCOPE.pan); g.fillStyle = `rgba(255,216,74,${0.5 + Math.sin(t * 5) * 0.3})`; g.font = `${Math.round(20 * U)}px sans-serif`; g.textAlign = 'center'; g.fillText(s > 0 ? '▶' : '◀', cx + s * (R + R * 0.2), cy); }
+}
 const SIGHTS = [['🐋', '커다란 고래가 물을 뿜었어요!'], ['🐬', '돌고래 가족이 통통 뛰어올라요!'], ['🏴‍☠️', '저 멀리 해적선 그림자가… 앗, 사라졌어요!'], ['🌈', '바다 위에 쌍무지개가 떴어요!'], ['🐢', '바다거북이 느긋하게 헤엄쳐 가요'], ['⛵', '알록달록 돛단배들이 지나가요']];
 const BOTTLE_MSGS = ['안녕! 잘 지내?', '오늘 날씨 정말 좋다!', '나랑 친구 할래?', '맛있는 거 먹었어?'];
 const BOTTLE_REPLIES = [['먼 섬의 수달', '편지 고마워! 우리 섬엔 조개가 엄청 많아. 하나 보낼게~ 🦦', 'conch'], ['바다 건너 고양이', '나도 친구 하고 싶었어! 우리 다음에 꼭 만나자 🐱', null], ['등대 너머 펭귄', '여긴 눈이 펑펑 와! 얼음딸기 하나 넣었어 ❄️', 'icyberry'], ['이름 모를 고래', '부우웅~ 편지를 읽고 기분이 좋아졌어 🐋', null], ['꽃섬의 나비', '향기로운 들꽃을 보내 줄게~ 🦋', 'petal']];
@@ -427,15 +510,8 @@ ISL_DEFS.light = { id: 'light', name: '등대섬', emoji: '🏮', seed: 79, grou
   // 🔭 망원경 (하루 한 번 새로운 구경)
   I.put(ART.telescope(), 33, 10); I.block(33, 10); I.reserve(31, 8, 35, 12);
   I.act({ x: 33 * T + 8, y: 11.4 * T, r: 18, label: '🔭 망원경으로 바다 구경', action: () => {
-    if (isleToday('scope')) { say(player, '오늘은 바다가 잔잔하네… 내일 또 보자!', 2); return; }
-    isleMark('scope'); const notSeen = SIGHTS.filter(([e]) => !S.isle.sights.includes(e)), sg = pick(notSeen.length ? notSeen : SIGHTS);
-    if (!S.isle.sights.includes(sg[0])) S.isle.sights.push(sg[0]);
-    persist(); doPose('look', { dir: 1, item: sg[0], done: () => seeSight(sg) });
+    doPose('look', { dir: 1, dur: 0.7, done: () => startSeaScope() }); // 🔭 들여다보면 화면이 망원경 시야로 바뀌어요
   } });
-  const seeSight = (sg) => {
-    sfx.ding(); addXP(3, '바다 구경'); toast(`🔭 ${sg[0]} ${sg[1]} (본 것 ${S.isle.sights.length}/${SIGHTS.length})`, 3.6);
-    if (S.isle.sights.length >= SIGHTS.length && !S.isle.sightDone) { S.isle.sightDone = true; S.coins += 25; persist(); renderBar(); setTimeout(() => { sfx.fanfare(); toast('🔭 바다 구경 도감 완성! 끼룩이가 🪙25를 줬어요', 4); }, 2400); }
-  };
   // 🍾 병 편지 (보내면 다음 날 답장)
   const BT = { x: 17, y: 26 };
   const bt = I.put(ART.bottle(), BT.x, BT.y); I.reserve(BT.x - 1, BT.y - 1, BT.x + 1, BT.y + 1);
