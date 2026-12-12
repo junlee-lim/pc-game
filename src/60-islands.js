@@ -180,7 +180,7 @@ const ISL_DEFS = {
     // 언덕(밝은 풀밭) 위 천문대
     for (let y = 5; y <= 16; y++) for (let x = 18; x <= 34; x++) if (Math.hypot((x - 26) / 8.5, (y - 11) / 6) < 1 && I.atI(x, y) !== G.SEA) I.setT(x, y, G.MEADOW);
     I.put(ART.observatory(), 26, 10, 8, 14); I.block(24, 7, 28, 10); I.reserve(21, 4, 31, 13);
-    resident(I, 29, 12, { color: 0xd8d8e8, ears: 'cat', accent: 0xc3a6ff }, '별님 박사', ['밤하늘엔 우리 마을을 닮은 별자리가 숨어 있단다 ✨', '천문대 망원경은 밤에만 별이 보여요. 낮이면 기다려 볼까?', '별자리를 모두 찾으면… 하늘이 친구가 된 기분일 거야.'], null, { face: 'glasses' });
+    resident(I, 29, 12, { color: 0xd8d8e8, ears: 'cat', accent: 0xc3a6ff }, '별님 박사', ['밤하늘엔 우리 마을을 닮은 별자리가 숨어 있단다 ✨', '천문대 망원경은 밤에만 별이 보여요. 해가 지면 다시 오렴~', '별자리를 모두 찾으면… 하늘이 친구가 된 기분일 거야.'], null, { face: 'glasses' });
     I.act({ x: 26 * T + 8, y: 11.6 * T, r: 20, label: '🔭 망원경으로 별자리 찾기', action: () => startStargaze() });
     // 소원 벤치 · 기념품 가게 · 우주선
     I.put(ART.bench(), 35, 22); I.block(34, 22, 35, 22); I.reserve(33, 20, 37, 24);
@@ -460,16 +460,14 @@ const CONSTELLATIONS = [
 ];
 const SKYSTARS = Array.from({ length: 140 }, () => [Math.random(), Math.random() * 0.8, Math.random() * 1.5 + 0.5, Math.random() * 6]);
 const SG = { c: null, t: 0, announced: false };
-function needNight(again) {
+// 🔭 별자리는 진짜 밤에만 (기다리기로 건너뛸 수 없어요)
+function needNight() {
   if (todNow() >= 1.5) return false;
-  openMenu({ title: '🌙 아직 밤이 아니에요', desc: () => '별은 밤하늘에서만 보여요. 밤이 될 때까지 기다릴까요?', items: () => [
-    { label: '🌙 밤까지 기다리기', act: () => { setTimeout(() => { state = 'busy'; fadeDir = 1; fadeFn = () => { advanceClockTo(20 * 60); fadeDir = -1; state = 'play'; toast('🌙 별이 총총한 밤이 되었어요', 2.6); setTimeout(again, 900); }; }, 0); return false; } },
-    { label: '그냥 둘러볼래요', act: () => false },
-  ] });
+  sfx.no(); openMenu({ title: '🌙 아직 밤이 아니에요', desc: () => `별은 밤하늘에서만 보여요. 지금은 ${clockText()}이에요.<br>밤(저녁 7시쯤부터)이 되면 다시 와서 별자리를 찾아요 🔭`, items: () => [{ label: '알겠어요', act: () => false }] });
   return true;
 }
 function startStargaze() {
-  if (needNight(startStargaze)) return;
+  if (needNight()) return;
   state = 'stars'; nextConstellation(); sfx.ok();
   $('prompt').innerHTML = '🔭 반짝이는 별을 이어 보는 중… · <kbd>Space</kbd> 다른 별자리 찾기 · <kbd>Esc</kbd> 그만 보기'; $('prompt').classList.remove('hidden');
 }
