@@ -1299,6 +1299,10 @@ function updateClock(dt) {
   advanceClock(dt * 1.5);
   if ((saveT -= dt) <= 0) { saveT = 5; persist(); } // 5초마다 저장
 }
+// 창을 닫거나 · 다른 탭으로 옮기거나 · 휴대폰에서 앱을 내릴 때도 바로 저장해요
+const saveNow = () => { if (!crashed && state !== 'title') { saveT = 5; persist(); } };
+addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
 let saveT = 5;
 
 /* ---------- 그리기 ---------- */
