@@ -170,8 +170,10 @@ function applyPeer(p, d) {
 }
 // 같은 도트 마을에서, 같은 장면(바깥 '' · 같은 집)에 있을 때 보여요
 const peerVisible = (p) => !p.hid && p.isl === curIslId() && p.room === SC.roomId;
-const POSE_ACTS = ['bath', 'rest', 'ride', 'sleep']; // 온천 · 의자 · 회전목마 · 침대는 그 자리 모습으로 따로 그려요
+const POSE_ACTS = ['bath', 'rest', 'ride', 'sleep', 'nap']; // 온천 · 의자 · 회전목마 · 침대는 그 자리 모습으로 따로 그려요
 drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p) && !POSE_ACTS.includes(p.act)) list.push({ y: p.y, c: p }); });
+// 해먹에서 낮잠 자는 친구도 해먹에 누운 모습으로
+drawHooks.push((list) => { if (SC !== OUTDOOR || napping) return; for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'nap') { list.push({ y: HAMMOCK.y + 1, draw: (g) => drawNapper(g, p.look, p.eq) }); break; } });
 nearHooks.push((fx, fy) => {
   let best = null;
   for (const p of ON.peers.values()) { if (!peerVisible(p)) continue; const d = Math.hypot(p.x - fx, p.y - fy); if (d < 20 && (!best || d < best.d)) best = { d, label: `💬 ${p.name}님과 놀기`, action: () => openPeerMenu(p) }; }

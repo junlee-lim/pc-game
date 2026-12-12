@@ -186,7 +186,7 @@ const ISL_DEFS = {
     hangSign(I.put(ART.stall('#c3a6ff', ['#ffd34d', '#e8b46a', '#ffffff']), 15, 22, 8, 16), '별빛 기념품', 5, I.anim); I.block(14, 22, 16, 22); I.reserve(12, 20, 18, 25);
     I.act({ x: 15 * T + 8, y: 23.6 * T, r: 20, label: '🎁 별빛 기념품 가게 둘러보기', action: () => openSouvenirShop() });
     I.put(ART.rocket(), 38, 13, 8, 14); I.block(37, 12, 39, 13); I.reserve(35, 8, 41, 16);
-    I.act({ x: 38 * T + 8, y: 14.6 * T, r: 22, label: '🚀 우주선 타고 하늘섬 가기', action: () => flyRocket('sky') });
+    I.act({ x: 38 * T + 8, y: 14.6 * T, r: 22, label: `🚀 우주선 타고 하늘섬 가기 (🪙${fareOf('sky')})`, action: () => flyRocket('sky') });
     I.zone('🔭 별빛 천문대', 20, 4, 32, 14); I.zone('🌠 소원 벤치', 33, 20, 37, 24); I.zone('🎁 기념품 가게', 12, 20, 18, 25); I.zone('🚀 우주선 발사대', 35, 8, 41, 16);
   }, fill(I) { seed = 23; I.rand((x, y) => { I.put(ART.tree(rnd() < 0.5 ? 'pine' : 'apple'), x, y); I.block(x, y); I.reserve(x - 1, y - 1, x + 1, y); }, 9); I.rand((x, y) => { const o = I.put(ART.flower(pick(['#ffffff', '#b48cff', '#ffd84a'])), x, y); o.flat = true; I.reserve(x, y, x, y); }, 14); } },
 
@@ -282,10 +282,24 @@ OUTDOOR.arrive = { x: CX * T + 8, y: 54 * T };
 const curIslId = () => (SC.outdoor ? SC.islId : 'px:main');
 
 /* ---------- 🚤 통통배 ---------- */
+// 다른 섬으로 가는 뱃삯이에요. 포근섬(집)으로 돌아가는 배는 공짜라 어디서든 집에 갈 수 있어요
+const FARE = { palm: 5, mush: 5, berry: 6, star: 8, sea: 10, sky: 12 };
+const fareOf = (id) => (id === 'main' ? 0 : FARE[id] || 5);
 function openFerry(fromId) {
   sfx.ok();
   const dests = [['main', '🌼', '포근섬', '집이 있는 섬'], ...['palm', 'mush', 'star', 'berry', 'sea'].map((id) => [id, ISL_DEFS[id].emoji, ISL_DEFS[id].name, ISL_DEFS[id].desc])].filter((d) => d[0] !== fromId);
-  openMenu({ title: '🚤 통통배 선착장', desc: () => '어느 섬으로 갈까요? 배는 공짜예요!', items: () => [...dests.map(([id, e, n, d]) => ({ label: `${e} ${n}`, act: () => { setTimeout(() => travelTo(id), 0); return false; } })), { label: '그만두기', act: () => false }] });
+  openMenu({
+    title: '🚤 통통배 선착장',
+    desc: () => `어느 섬으로 갈까요? 다른 섬은 뱃삯을 내요. 포근섬으로 돌아가는 배는 공짜예요!<br>내 코인 🪙 ${S.coins}`,
+    items: () => [...dests.map(([id, e, n]) => {
+      const f = fareOf(id);
+      return { label: `${e} ${n}`, right: f ? `🪙${f}` : '공짜', dim: S.coins < f, act: () => {
+        if (S.coins < f) { sfx.no(); toast(`🪙 뱃삯 ${f}개가 모자라요`); return true; }
+        if (f) { S.coins -= f; persist(); renderBar(); sfx.coin(); }
+        setTimeout(() => travelTo(id), 0); return false;
+      } };
+    }), { label: '그만두기', act: () => false }],
+  });
 }
 function travelTo(id, how = 'boat') {
   if (riding) riding = false;
@@ -304,6 +318,11 @@ for (const it of interactables) if (it.label && it.label.startsWith('🚤 통통
 
 /* ---------- 🚀 우주선 ---------- */
 function flyRocket(to) {
+  const f = to === 'sky' ? fareOf('sky') : 0; // 하늘섬에서 돌아오는 길은 공짜 (갇히지 않게)
+  if (f) {
+    if (S.coins < f) { sfx.no(); toast(`🪙 우주선 연료비 ${f}개가 모자라요`); return; }
+    S.coins -= f; persist(); renderBar(); toast(`🚀 연료비 🪙${f}을 냈어요`, 1.6);
+  }
   sfx.ok(); state = 'busy';
   let n = 3;
   const tick = () => { if (n > 0) { toast(`🚀 ${n}…`, 0.9); beep(440, 0.12, 'square', 0.05); n--; setTimeout(tick, 700); } else { toast('🚀 발사!', 1.2); for (let i = 0; i < 6; i++) beep(120 + i * 60, 0.25, 'sawtooth', 0.04, i * 0.12); state = 'play'; travelTo(to, 'rocket'); } };

@@ -38,12 +38,14 @@ const SHOP_ITEMS = [
   ['melonhat', '수박 모자', '🍉', 0, 'hat'], ['beret', '단풍 베레모', '🍁', 0, 'hat'], ['knithat', '방울 털모자', '🧶', 0, 'hat'], ['bffheart', '단짝 하트 스티커', '💗', 0, 'face'], ['helmet', '반짝 우주 헬멧', '🧑‍🚀', 0, 'hat'],
 ].map(([id, name, emoji, price, slot]) => ({ id, name, emoji, price, slot }));
 
-/* ---------- 텃밭 작물 · 특산물 값 (3D 버전과 같아요) ---------- */
+/* ---------- 텃밭 작물 · 특산물 값 ---------- */
+// 씨앗 값은 판 값의 절반이 넘어요. 하루에 버는 돈은 작물마다 비슷하고,
+// 제철(season: 0봄 1여름 2가을 3겨울)에 심으면 수확이 두 배라서 철마다 심을 게 달라져요
 const CROPS = [
-  { id: 'carrot', name: '당근', emoji: '🥕', seed: 6, days: 2, sell: 20, lv: 1, color: '#ff9f43' },
-  { id: 'tomato', name: '토마토', emoji: '🍅', seed: 10, days: 3, sell: 34, lv: 2, color: '#ff4d4d' },
-  { id: 'corn', name: '옥수수', emoji: '🌽', seed: 14, days: 4, sell: 50, lv: 4, color: '#ffd23f' },
-  { id: 'gourd', name: '호박', emoji: '🎃', seed: 20, days: 5, sell: 78, lv: 6, color: '#ff8f2c' },
+  { id: 'carrot', name: '당근', emoji: '🥕', seed: 12, days: 2, sell: 20, lv: 1, color: '#ff9f43', season: 3 },
+  { id: 'tomato', name: '토마토', emoji: '🍅', seed: 20, days: 3, sell: 34, lv: 2, color: '#ff4d4d', season: 0 },
+  { id: 'corn', name: '옥수수', emoji: '🌽', seed: 32, days: 4, sell: 50, lv: 4, color: '#ffd23f', season: 1 },
+  { id: 'gourd', name: '호박', emoji: '🎃', seed: 54, days: 5, sell: 78, lv: 6, color: '#ff8f2c', season: 2 },
 ];
 const MARKET_PRICE = { coco: 3, mushroom: 3, berry: 3, milk: 3, jam: 11, cake: 18, fluff: 5, melon: 5, ...Object.fromEntries(CROPS.map((c) => [c.id, c.sell])) };
 
@@ -125,5 +127,5 @@ const WHERE = {
   jelly: ['🫧 바닷속 섬 거북 할아버지 가게', '🫧 바닷속 섬'], miyeok: ['🫧 바닷속 섬 거북 할아버지 가게에서 끓이기 (미역 2개)', '🫧 바닷속 섬'],
   pearl: ['🫧 바닷속 섬 조개 열기 · 보물상자', '🫧 바닷속 섬'], seaweed: ['🫧 바닷속 섬에서 따기', '🫧 바닷속 섬'],
 };
-for (const c of CROPS) WHERE[c.id] = [`🌱 내 집 옆 텃밭에서 키우기 (씨앗 🪙${c.seed}${c.lv > 1 ? ` · Lv.${c.lv}부터` : ''})`, '🌱 텃밭'];
+for (const c of CROPS) WHERE[c.id] = [`🌱 내 집 옆 텃밭에서 키우기 (씨앗 🪙${c.seed} · 제철 ${['봄', '여름', '가을', '겨울'][c.season]}${c.lv > 1 ? ` · Lv.${c.lv}부터` : ''})`, '🌱 텃밭'];
 const whereText = (k, short = false) => (WHERE[k] ? WHERE[k][short ? 1 : 0] : '');

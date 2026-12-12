@@ -175,15 +175,30 @@ function buyFood(k) {
 
 /* ---------- 낮잠 ---------- */
 // 낮 → 노을 → 밤 → 아침 순서로 다음 때까지 자요 (3D 버전과 같아요)
+// 낮잠 자는 동안은 해먹에 가로로 누운 모습으로 그려요
+const HAMMOCK = { x: 14 * T + 8, y: 27 * T + 14 }; // 해먹 그림의 발밑 기준점 (20-map.js 와 같아요)
+let napping = false;
+function drawNapper(g, lk = look, eq = myEq()) {
+  const cx = HAMMOCK.x, cy = HAMMOCK.y - 15; // 해먹 천 가운데
+  g.save(); g.translate(cx, cy); g.rotate(-Math.PI / 2); // 머리가 왼쪽으로 가게 눕혀요
+  drawCritter(g, 0, 9, lk, 0, 0, 0, eq);
+  g.restore();
+  for (let i = 0; i < 26; i++) { const yy = cy - 4 + Math.sin((i / 26) * Math.PI) * 2; px(i % 6 < 3 ? '#ff8fb1' : '#fff3d6', cx - 4 + i, yy, 1, 8, g); px('#d96a8f', cx - 4 + i, yy + 8, 1, 1, g); } // 이불처럼 덮인 해먹 천
+  const t = elapsed;
+  for (let k = 0; k < 3; k++) { const ph = (t * 0.6 + k / 3) % 1; g.globalAlpha = 1 - ph; g.fillStyle = '#ffffff'; g.font = `${5 + k * 2}px sans-serif`; g.fillText('z', cx - 12 + ph * 6 + k * 3, cy - 8 - ph * 14 - k * 3); }
+  g.globalAlpha = 1;
+}
+drawHooks.push((list) => { if (napping && SC === OUTDOOR) list.push({ y: HAMMOCK.y + 1, draw: drawNapper }); });
 function napHammock() {
   state = 'busy'; sfx.ok(); say(player, '하암… 쿨쿨 💤', 2.2);
+  napping = true; player.hide = true; riding = false;
   const h = S.clock / 60;
   const target = h >= 6.5 && h < 16.5 ? 17 * 60 + 15 : h >= 16.5 && h < 19.5 ? 20 * 60 : 7 * 60;
   const total = (((target - S.clock) % 1440) + 1440) % 1440;
   let done = 0;
   const id = setInterval(() => {
     const stepMin = Math.min(total / 30, total - done); done += stepMin; advanceClock(stepMin);
-    if (done >= total - 0.01) { clearInterval(id); state = 'play'; toast(target === 7 * 60 ? '🌅 상쾌한 아침이 밝았어요' : target === 20 * 60 ? '🌙 별이 반짝이는 밤이 되었어요' : '🌇 어느새 노을이 지고 있어요', 3); persist(); }
+    if (done >= total - 0.01) { clearInterval(id); state = 'play'; napping = false; player.hide = false; toast(target === 7 * 60 ? '🌅 상쾌한 아침이 밝았어요' : target === 20 * 60 ? '🌙 별이 반짝이는 밤이 되었어요' : '🌇 어느새 노을이 지고 있어요', 3); persist(); }
   }, 50);
 }
 

@@ -4,14 +4,15 @@
    - ✊✌️🖐️ 가위바위보: 진 사람의 🪙1 이 이긴 사람에게 가요 (둘 다 코인이 있어야 해요)
    - 🚶 따라가기: 친구 뒤를 졸졸 따라 걸어요 (움직이면 멈춰요)
    ========================================================= */
-const ACT_ICON = { sleep: '💤', bike: '🚲', jump: '🚲', fish: '🎣', ride: '🎠', bath: '♨️', rest: '💤', mini: '🎮', photo: '📸', star: '🔭', fire: '🎆', follow: '🚶' };
-const ACT_NAME = { sleep: '자는 중', bike: '자전거 타는 중', jump: '점프 중', fish: '낚시 중', ride: '회전목마 타는 중', bath: '온천욕 중', rest: '쉬는 중', mini: '미니게임 중', photo: '사진 찍는 중', star: '밤하늘 보는 중', fire: '불꽃 구경 중', follow: '친구 따라가는 중' };
+const ACT_ICON = { sleep: '💤', bike: '🚲', jump: '🚲', fish: '🎣', ride: '🎠', bath: '♨️', rest: '💤', mini: '🎮', photo: '📸', star: '🔭', fire: '🎆', follow: '🚶', nap: '😴' };
+const ACT_NAME = { sleep: '자는 중', bike: '자전거 타는 중', jump: '점프 중', fish: '낚시 중', ride: '회전목마 타는 중', bath: '온천욕 중', rest: '쉬는 중', mini: '미니게임 중', photo: '사진 찍는 중', star: '밤하늘 보는 중', fire: '불꽃 구경 중', follow: '친구 따라가는 중', nap: '해먹에서 낮잠 중' };
 function myAct() {
   if (state === 'fish') return 'fish';
   if (state === 'ride') return 'ride';
   if (state === 'bath') return 'bath';
   if (state === 'rest') return 'rest';
   if (state === 'sleep') return 'sleep';
+  if (napping) return 'nap';
   if (state === 'bounce') return 'hop';
   if (state === 'mini') return 'mini';
   if (state === 'photo') return 'photo';
