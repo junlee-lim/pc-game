@@ -291,7 +291,7 @@ function requestVisit(p) {
 function onVisit(m) {
   const p = ON.peers.get(m.from); if (!p) return;
   if (!save.get('doorOpen', true)) { netSend({ t: 'visitres', to: m.from, ok: false, why: 'closed' }); return; }
-  netSend({ t: 'visitres', to: m.from, ok: true, house: { houseLv: S.houseLv, furniture: S.furniture, layout: S.layout } });
+  netSend({ t: 'visitres', to: m.from, ok: true, house: { houseLv: S.houseLv, furniture: S.furniture, layout: S.layout, f2: !!S.floor2, style: S.homeStyle } });
   sfx.ding(); toast(`🏠 ${p.name}님이 우리 집에 놀러 와요! (집에 가면 만날 수 있어요)`, 3.5);
   addLog('', `🏠 ${p.name}님이 우리 집에 놀러 왔어요`, true);
 }
@@ -302,8 +302,8 @@ function onVisitRes(m) {
   if (state !== 'play' || !SC.outdoor) return;
   // 받은 집 정보는 믿지 말고 아는 가구만 골라 써요
   const h = m.house || {}, ids = new Set(FURNITURE.map((f) => f.id)), layout = {};
-  for (const [k, L] of Object.entries(h.layout || {})) if (ids.has(k) && Array.isArray(L)) layout[k] = [clamp(+L[0] || 0, -10, 10), clamp(+L[1] || 0, -6.5, 6.5), +L[2] || 0, !!L[3]];
-  const data = { houseLv: clamp(Math.round(+h.houseLv) || 1, 1, 3), furniture: (h.furniture || []).filter((id) => ids.has(id)), layout };
+  for (const [k, L] of Object.entries(h.layout || {})) if (ids.has(k) && Array.isArray(L)) layout[k] = [clamp(+L[0] || 0, -10, 10), clamp(+L[1] || 0, -6.5, 6.5), +L[2] || 0, !!L[3], L[4] ? 1 : 0];
+  const data = { houseLv: clamp(Math.round(+h.houseLv) || 1, 1, 3), furniture: (h.furniture || []).filter((id) => ids.has(id)), layout, f2: !!h.f2, style: homeStyleOf(h.style) };
   roomOwner = { ...data, name: v.name, hostId: v.id };
   if (riding) riding = false;
   const sc = buildHouseRoom(data, roomOwner);

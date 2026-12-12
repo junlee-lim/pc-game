@@ -232,7 +232,7 @@ function drawSleeper(g, x, y, lk, eq) {
   g.save(); g.beginPath(); g.rect(x - 12, y - 52, 24, 22); g.clip();
   drawCritter(g, x, y - 14 + br * 0.5, lk, 0, 0, 0, { ...eq, hat: undefined });
   g.restore();
-  px('#8fcff5', x - 7, y - 31, 14, 2, g); px('#b8e6ff', x - 7, y - 29, 14, 3, g); // 이불 끝
+  const bc = SC.bedCols || ['#8fcff5', '#b8e6ff']; px(bc[0], x - 7, y - 31, 14, 2, g); px(bc[1], x - 7, y - 29, 14, 3, g); // 이불 끝 (이불 색 그대로)
   const z = (elapsed * 0.6 + x * 0.01) % 1; g.globalAlpha = 1 - z; g.fillStyle = '#5b6bb0'; g.font = '7px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText('z', x + 6 + z * 4, y - 44 - z * 10); g.globalAlpha = 1;
 }
 drawHooks.push((list) => {
