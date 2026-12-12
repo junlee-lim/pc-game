@@ -1,6 +1,6 @@
 /* =========================================================
    🏠 집 안 — 내 집 (침대 · 옷장 · 카탈로그 · 가구 배치 · 집 넓히기 · 월세)
-              동물 친구 집 (차 마시기) · 🌐 온라인 친구 집
+              동물 친구 집 (같이 놀기는 48b-hangout.js) · 🌐 온라인 친구 집
    가구 자리는 3D 버전과 같은 저장(layout: 방 가운데에서 몇 칸 [x, y, 회전, 보관])을 써요.
    ========================================================= */
 for (const [k, d] of [['furniture', []], ['layout', {}], ['houseLv', 1], ['rentDue', null]]) if (S[k] === undefined) S[k] = save.get(k, d);
@@ -224,7 +224,7 @@ function buildFriendRoom(name) {
   const sc = buildRoom({ id: 'friend:' + name, roomId: 'npc' + name, w: 12, d: 9, wall: D.wall, stripe: D.stripe, floor: 'tile', floorColor: D.floorColor, accent: D.accent, name: `🏡 ${name}네 집` });
   D.decor(sc);
   const t = roomPut(sc, ROOM_ART.table, -0.5, 1.6, 3, 1);
-  sc.inter.push({ ...roomPos(sc, -0.5, 2.8), r: 20, label: '🍵 같이 차 마시기', action: () => teaTime(name) });
+  sc.inter.push({ ...roomPos(sc, -0.5, 2.8), r: 20, label: '🏡 같이 놀기 (차 · 간식 · 말판 놀이 · 이야기 · 노래)', action: () => openHangout(name) });
   const hs = FRIEND_HOUSES.find((h) => h[0] === name);
   addExit(sc, () => ({ x: hs[2] * T + 8, y: (hs[3] + 1.6) * T }), () => {
     const n = npcByName(name); if (n && n.sc === sc) { n.sc = OUTDOOR; n.x = hs[2] * T + 24; n.y = (hs[3] + 1.8) * T; n.tx = null; n.wait = 2; }
@@ -245,14 +245,6 @@ function visitFriendHouse(name) {
     if (!S.visited[name]) { S.visited[name] = 1; persist(); setTimeout(() => { if (n) addFriendship(n, 3, true); addXP(5, '첫 방문'); toast(`🏡 ${name}네 집에 처음 놀러 왔어요! 호감도가 올랐어요`, 3.2); }, 1300); }
   });
 }
-function teaTime(name) {
-  const n = npcByName(name), key = name + '_tea';
-  if (S.visited[key] === dayKey()) { say(n || player, '차는 아까 마셨잖아~ 배가 출렁출렁해 😆', 2.6, n ? name : ''); return; }
-  S.visited[key] = dayKey(); persist(); sfx.ding();
-  say(player, '후~ 따뜻하다… 🍵', 2.2);
-  if (n) { setTimeout(() => say(n, pick(['같이 마시니까 더 맛있다!', '이 차는 내가 제일 아끼는 거야~', '다음에도 또 놀러 와 💕']), 3, name), 1200); addFriendship(n, 2); }
-}
-
 /* ---------- 바깥 문에 연결 ---------- */
 // 내 집 · 친구 집 문 앞 상호작용을 진짜 들어가기로 바꿔요 (20-map.js 의 안내 문구 대신)
 for (const it of interactables) {

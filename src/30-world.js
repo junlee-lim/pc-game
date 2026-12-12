@@ -154,7 +154,7 @@ function render() {
   const list = [];
   for (const o of SC.tall) if (o.under) ctx.drawImage(o.img, Math.round(o.x - o.ax), Math.round(o.y - o.ay)); // 바닥에 깔린 것 먼저
   for (const o of SC.tall) if (!o.under && !o.off && o.x > camX - 80 && o.x < camX + VW + 80 && o.y > camY - 10 && o.y < camY + VH + 90) list.push(o);
-  for (const n of npcs) if (n.sc === SC) list.push({ y: n.y, c: n });
+  for (const n of npcs) if (n.sc === SC && !n.hide) list.push({ y: n.y, c: n }); // hide: 같이 놀기처럼 따로 그리는 중
   if (state !== 'title' && !player.hide) list.push({ y: player.y, me: true });
   for (const fn of drawHooks) { try { fn(list); } catch (e) { reportErr('drawHook', e); } }
   list.sort((a, b) => a.y - b.y);
