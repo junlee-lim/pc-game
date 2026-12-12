@@ -79,12 +79,13 @@ function buildHouseRoom(data, owner) {
   const hw = H.w / 2, hd = H.d / 2;
   // 붙박이: 침대 · 옷장 · 책상 (3D 버전과 같은 자리)
   roomPut(sc, ROOM_ART.bed, -hw + 1.5, -hd + 2.8, 2, 3);
+  sc.bed = roomPos(sc, -hw + 1.5, -hd + 2.8); // 누울 자리
   roomPut(sc, ROOM_ART.wardrobe, hw - 1.2, -hd + 1.2, 2, 1);
   roomPut(sc, ROOM_ART.desk, hw - 1.2, -hd + 5.7, 2, 1);
   const mine = !owner;
   const notMine = () => { if (mine) return false; sfx.no(); toast(`${owner.name}님 집이에요. 내 집에서 해 주세요 🏠`); return true; };
   const ip = (lx, ly) => roomPos(sc, lx, ly);
-  sc.inter.push({ ...ip(-hw + 2.8, -hd + 2.6), r: 18, label: '🛏️ 침대에서 잠자기', action: () => notMine() || sleepInBed() });
+  sc.inter.push({ ...ip(-hw + 2.8, -hd + 2.6), r: 18, get label() { const m = sleepMate(); return m ? `🛏️ ${m.name}님 옆에서 같이 자기` : mine ? '🛏️ 침대에서 잠자기' : `🛏️ ${owner.name}님 침대에서 자기`; }, action: () => sleepInBed() }); // 친구 집에서도 잘 수 있어요
   sc.inter.push({ ...ip(hw - 1.2, -hd + 2.1), r: 16, label: '👗 옷장 열기', action: () => notMine() || openCloset() });
   sc.inter.push({ ...ip(hw - 2.4, -hd + 5.5), r: 18, label: '📖 가구 카탈로그 · 집 넓히기', action: () => notMine() || openCatalog() });
   // 가구
@@ -121,17 +122,7 @@ function goHome() {
 function rebuildMyHouse() { if (!inMyHouse()) return; const sc = buildHouseRoom(S, null); SC = sc; player.x = clamp(player.x, T * 1.5, (sc.MW - 1.5) * T); player.y = clamp(player.y, T * 3.5, (sc.MH - 2) * T); }
 
 /* ---------- 침대 · 카탈로그 · 집 넓히기 · 월세 ---------- */
-function sleepInBed() {
-  state = 'busy'; say(player, '잘 자~ 💤', 1.5); sfx.ok();
-  fadeDir = 1;
-  fadeFn = () => {
-    const h = S.clock / 60, night = h >= 19.5 || h < 4.5;
-    advanceClockTo(night ? 7 * 60 : h < 16.5 ? 17 * 60 + 15 : 20 * 60);
-    gainHP(100, '푹 잤어요'); persist(); fadeDir = -1; state = 'play';
-    toast(night ? '☀️ 좋은 아침! 새로운 하루가 밝았어요' : h < 16.5 ? '🌇 한숨 자고 나니 노을이 지고 있어요' : '🌙 푹 자고 일어나니 밤이 되었어요', 3.2);
-    setTimeout(() => say(player, '으~ 개운하다! 🙆', 2.5), 400);
-  };
-}
+// 🛏️ 잠자기는 66-onplay.js 에 있어요 (친구와 같이 자기)
 function openCatalog() {
   sfx.ok();
   openMenu({

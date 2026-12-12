@@ -169,7 +169,8 @@ function applyPeer(p, d) {
 }
 // 같은 도트 마을에서, 같은 장면(바깥 '' · 같은 집)에 있을 때 보여요
 const peerVisible = (p) => !p.hid && p.isl === curIslId() && p.room === SC.roomId;
-drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p)) list.push({ y: p.y, c: p }); });
+const POSE_ACTS = ['bath', 'rest', 'ride', 'sleep']; // 온천 · 의자 · 회전목마 · 침대는 그 자리 모습으로 따로 그려요
+drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p) && !POSE_ACTS.includes(p.act)) list.push({ y: p.y, c: p }); });
 nearHooks.push((fx, fy) => {
   let best = null;
   for (const p of ON.peers.values()) { if (!peerVisible(p)) continue; const d = Math.hypot(p.x - fx, p.y - fy); if (d < 20 && (!best || d < best.d)) best = { d, label: `💬 ${p.name}님과 놀기`, action: () => openPeerMenu(p) }; }
@@ -185,7 +186,7 @@ function updatePeers(dt) {
     const vis = peerVisible(p) && state !== 'title';
     p.hidden = !vis;
     if (!vis) { p.tag.style.display = 'none'; continue; }
-    const s = toScreen(p.x, p.y - 34 - (p.look.ears === 'bunny' ? 8 : 0));
+    const s = toScreen(p.x, p.y - (p.act === 'sleep' ? 58 : 34) - (p.look.ears === 'bunny' ? 8 : 0)); // 누워 자면 베개 위로 머리가 올라가요
     const show = s.x > -50 && s.x < innerWidth + 50 && s.y > -50 && s.y < innerHeight + 50;
     p.tag.style.display = show ? '' : 'none';
     if (show) { p.tag.style.left = s.x + 'px'; p.tag.style.top = s.y + 'px'; }

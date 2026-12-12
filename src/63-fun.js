@@ -21,10 +21,16 @@ function drawCarousel(g, x, y, t) { // (x, y) = 회전판 가운데
   carouselSpin += (state === 'ride' ? 1.2 : 0.4) * (t - (drawCarousel.lt || t)); drawCarousel.lt = t;
   disc('#bdb4a1', x, y + 3, 38, g, 0.46); disc('#fff1df', x, y, 37, g, 0.44); disc('#ffc2d6', x, y - 1, 33, g, 0.42);
   const horses = Array.from({ length: 6 }, (_, i) => { const a = carouselSpin + (i / 6) * Math.PI * 2; return { i, a, hx: x + Math.cos(a) * 25, hy: y + Math.sin(a) * 10 }; }).sort((a, b) => a.hy - b.hy);
+  // 타고 있는 사람 (나 · 온라인 친구): 번호 순으로 말을 나눠 타요
+  const riders = new Map(), HORSE_ORDER = [0, 3, 1, 4, 2, 5];
+  const ids = []; if (state === 'ride') ids.push({ id: ON.id || 'me', look, eq: S.equipped });
+  for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'ride') ids.push({ id: p.id, look: p.look, eq: p.eq });
+  ids.sort((a, b) => String(a.id).localeCompare(String(b.id))).slice(0, 6).forEach((r, k) => riders.set(HORSE_ORDER[k], r));
   const one = (h) => {
     const bob = Math.round(Math.sin(t * 3 + h.i) * 2), dir = Math.sin(h.a) > 0 ? -1 : 1; // 시계 반대 방향으로 돌아요
     drawHorse(g, h.hx, h.hy + bob, HORSE_COLS[h.i], dir);
-    if (h.i === 0 && state === 'ride') drawRider(g, q(h.hx), q(h.hy + bob - 10), look, dir > 0 ? 3 : 2, 0, t, S.equipped, false);
+    const who = riders.get(h.i);
+    if (who) drawRider(g, q(h.hx), q(h.hy + bob - 10), who.look, dir > 0 ? 3 : 2, 0, t, who.eq, false);
   };
   horses.filter((h) => h.hy <= y).forEach(one);
   px('#fff1df', x - 4, y - 50, 8, 50, g); px('#ffd166', x - 4, y - 50, 3, 50, g); // 가운데 기둥
@@ -55,6 +61,7 @@ const BATH = { x: 15.2 * T, y: 45 * T };
 function startBath() {
   if (riding) riding = false;
   state = 'bath'; bathT = 0; player.hide = true; player.dir = 0;
+  [player.x, player.y] = freeSpot('bath', BATH.x, BATH.y, BATH_SPOTS); // 친구가 있으면 옆자리로
   sfx.splash(); say(player, '하아~ 뜨끈뜨끈하다… ♨️', 3);
   $('prompt').innerHTML = '♨️ 따끈한 온천에서 기운이 차오르고 있어요 · 아무 키나 누르면 나가요'; $('prompt').classList.remove('hidden');
 }
@@ -71,18 +78,22 @@ function drawCapybara(g, x, y, t) { // 물에 몸을 담근 카피바라 (머리
   px('#3a2010', x + 8, y - 10 + b, 1, 1, g); px('#6a3f1a', x + 4, y - 13 + b, 2, 1, g);
   disc('#ff9f43', x + 7, y - 15 + b, 2, g); px('#3f8a35', x + 7, y - 18 + b, 2, 1, g);
 }
+// 온천에 들어간 모습 (나 · 온라인 친구 같이). (x, y) = 물속 자리
+function drawBather(g, x, y, lk, eq) {
+  const bob = Math.sin(elapsed * 1.3 + x * 0.1) > 0 ? 0 : 1;
+  g.save(); g.beginPath(); g.rect(x - 20, y - 40, 40, 34); g.clip(); // 물 위로 나온 부분만
+  drawRider(g, x, y + 6 + bob, lk, 0, 0, elapsed, { ...eq, hat: undefined }, false);
+  g.restore();
+  px('#ffffff', x - 6, y - 24 + bob, 12, 3, g); px('#ffd6e6', x - 5, y - 23 + bob, 10, 1, g); // 머리 위 수건
+  px('rgba(255,255,255,.75)', x - 9, y - 6, 18, 1, g); px('rgba(255,255,255,.45)', x - 12 + Math.sin(elapsed * 2) * 2, y - 4, 6, 1, g);
+}
+const BATH_SPOTS = [[0, 0], [17, 1], [-42, 1], [34, 0]]; // 같이 들어가면 나란히 (카피바라 자리는 비워요)
 drawHooks.push((list) => {
-  if (state !== 'bath' || SC !== OUTDOOR) return;
-  list.push({ y: BATH.y + 4, draw: (g) => {
-    const bob = Math.sin(elapsed * 1.3) > 0 ? 0 : 1;
-    g.save(); g.beginPath(); g.rect(BATH.x - 20, BATH.y - 40, 40, 34); g.clip(); // 물 위로 나온 부분만
-    drawRider(g, BATH.x, BATH.y + 6 + bob, look, 0, 0, elapsed, { ...S.equipped, hat: undefined }, false);
-    g.restore();
-    px('#ffffff', BATH.x - 6, BATH.y - 24 + bob, 12, 3, g); px('#ffd6e6', BATH.x - 5, BATH.y - 23 + bob, 10, 1, g); // 머리 위 수건
-    px('rgba(255,255,255,.75)', BATH.x - 9, BATH.y - 6, 18, 1, g); px('rgba(255,255,255,.45)', BATH.x - 12 + Math.sin(elapsed * 2) * 2, BATH.y - 4, 6, 1, g);
-    drawCapybara(g, BATH.x - 22, BATH.y - 2, elapsed);
-    px('rgba(255,255,255,.6)', BATH.x - 30, BATH.y - 2, 16, 1, g);
-  } });
+  if (SC !== OUTDOOR) return;
+  const mates = [...ON.peers.values()].filter((p) => peerVisible(p) && p.act === 'bath');
+  if (state === 'bath') list.push({ y: player.y + 4, draw: (g) => drawBather(g, player.x, player.y, look, S.equipped) });
+  for (const p of mates) list.push({ y: p.y + 4, draw: (g) => drawBather(g, p.x, p.y, p.look, p.eq) });
+  if (state === 'bath' || mates.length) list.push({ y: BATH.y + 3, draw: (g) => { drawCapybara(g, BATH.x - 22, BATH.y - 2, elapsed); px('rgba(255,255,255,.6)', BATH.x - 30, BATH.y - 2, 16, 1, g); } });
 });
 
 /* ---------- 🚲 점프대 ---------- */
@@ -258,6 +269,7 @@ function saveCodeKey(code) {
 function funKey(code) { // 처리했으면 true
   if (state === 'ride') { if (rideT > 1) endRide(); return true; }
   if (state === 'bath') { if (bathT > 0.8) endBath(); return true; }
+  if (state === 'sleep') { if (SLEEP.t > 0.8) wakeUp(); return true; }
   if (state === 'photo') { photoKey(code); return true; }
   if (state === 'savecode') { saveCodeKey(code); return true; }
   return false;
@@ -267,4 +279,5 @@ function updateFun(dt) {
   if (state === 'ride') { rideT += dt; if (Math.random() < dt * 2.5) beep(1046 + Math.floor(Math.random() * 4) * 130, 0.12, 'triangle', 0.03); }
   if (state === 'bath') { bathT += dt; if (Math.random() < dt * 0.6) beep(1320, 0.2, 'sine', 0.02); }
   if (state === 'photo') updatePhoto(dt);
+  if (state === 'sleep') SLEEP.t += dt;
 }

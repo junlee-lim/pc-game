@@ -177,7 +177,7 @@ function waitForNight() {
 function beginFireworks() {
   state = 'busy'; fadeDir = 1;
   fadeFn = () => {
-    player.x = CX * T + 8; player.y = 12.2 * T; player.dir = 1;
+    [player.x, player.y] = freeSpot('fire', CX * T + 8, 12.2 * T, [[0, 0], [18, 0], [-18, 0], [36, 0], [-36, 0]]); player.dir = 1; // 친구와 나란히
     FW.t = 0; FW.next = 1.5; FW.rockets = []; FW.sparks = []; W.raining && stopRain();
     fadeDir = -1; state = 'fireworks';
     $('prompt').innerHTML = '🎆 밤하늘 불꽃축제 · <kbd>Esc</kbd> 그만 보기'; $('prompt').classList.remove('hidden');

@@ -381,9 +381,12 @@ const REST = { x: 0, y: 0, sc: null };
 const CHAIRS = [[12, 19], [14, 19]];
 function startRest() {
   if (riding) riding = false;
-  const [cx, cy] = CHAIRS.reduce((a, c) => (Math.abs(c[0] * T + 8 - player.x) < Math.abs(a[0] * T + 8 - player.x) ? c : a));
+  // 가까운 의자부터, 온라인 친구가 앉은 의자는 빼고 골라요
+  const free = CHAIRS.filter(([cx, cy]) => !mateBusy('rest', cx * T + 8, cy * T + 14));
+  if (!free.length) { sfx.no(); toast('🏖️ 의자가 다 찼어요. 친구가 일어나면 앉아요!'); return; }
+  const [cx, cy] = free.reduce((a, c) => (Math.abs(c[0] * T + 8 - player.x) < Math.abs(a[0] * T + 8 - player.x) ? c : a));
   Object.assign(REST, { x: cx * T + 8, y: cy * T + 14, sc: SC });
-  player.hide = true; player.dir = 0;
+  player.hide = true; player.dir = 0; player.x = REST.x; player.y = REST.y; // 앉은 자리를 친구에게도 알려요
   state = 'rest'; say(player, '파도 소리… 스르르 💤', 2.5); $('prompt').innerHTML = '철썩철썩~ 파도 소리를 들으며 쉬는 중 · 아무 키나 누르면 일어나요'; $('prompt').classList.remove('hidden'); restT = 0; }
 let restT = 0;
 function endRest() {
@@ -391,20 +394,22 @@ function endRest() {
   player.x = REST.x; player.y = REST.y + 14; player.dir = 0;
   toast('🏖️ 푹 쉬었더니 기분이 상쾌해요!');
 }
+// 해변 의자에 앉아 쉬는 모습 (나 · 온라인 친구). (x, y) = 의자 자리
+function drawRester(g, x, y, lk, eq) {
+  const br = Math.sin(elapsed * 1.6 + x * 0.1) > 0 ? 0 : 1; // 숨 쉬듯 살짝
+  g.save(); g.beginPath(); g.rect(x - 20, y - 60, 40, 55); g.clip(); // 의자 앉은 자리 위만
+  drawCritter(g, x, y + 2 + br * 0.5, lk, 0, 0, elapsed, eq);
+  g.restore();
+  // 앉는 판 · 다리 (몸 앞쪽)
+  px('#3fb8d8', x - 9, y - 6, 18, 3, g); for (let i = -7; i < 9; i += 4) px('#ffffff', x + i, y - 6, 2, 3, g);
+  px('#2a8aa8', x - 9, y - 3, 18, 1, g);
+  px('#8a5a3c', x - 8, y - 3, 2, 4, g); px('#8a5a3c', x + 6, y - 3, 2, 4, g);
+  // 쿨쿨
+  const z = (elapsed * 0.7) % 1; g.globalAlpha = 1 - z; g.fillStyle = '#ffffff'; g.font = '7px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText('z', x + 8 + z * 4, y - 30 - z * 10); g.globalAlpha = 1;
+}
 drawHooks.push((list) => {
-  if (state !== 'rest' || SC !== REST.sc) return;
-  list.push({ y: REST.y + 1, draw: (g) => {
-    const x = REST.x, y = REST.y, br = Math.sin(elapsed * 1.6) > 0 ? 0 : 1; // 숨 쉬듯 살짝
-    g.save(); g.beginPath(); g.rect(x - 20, y - 60, 40, 55); g.clip(); // 의자 앉은 자리 위만
-    drawCritter(g, x, y + 2 + br * 0.5, look, 0, 0, elapsed, S.equipped);
-    g.restore();
-    // 앉는 판 · 다리 (몸 앞쪽)
-    px('#3fb8d8', x - 9, y - 6, 18, 3, g); for (let i = -7; i < 9; i += 4) px('#ffffff', x + i, y - 6, 2, 3, g);
-    px('#2a8aa8', x - 9, y - 3, 18, 1, g);
-    px('#8a5a3c', x - 8, y - 3, 2, 4, g); px('#8a5a3c', x + 6, y - 3, 2, 4, g);
-    // 쿨쿨
-    const z = (elapsed * 0.7) % 1; g.globalAlpha = 1 - z; g.fillStyle = '#ffffff'; g.font = '7px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText('z', x + 8 + z * 4, y - 30 - z * 10); g.globalAlpha = 1;
-  } });
+  if (state === 'rest' && SC === REST.sc) list.push({ y: REST.y + 1, draw: (g) => drawRester(g, REST.x, REST.y, look, S.equipped) });
+  for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'rest') list.push({ y: p.y + 1, draw: (g) => drawRester(g, p.x, p.y, p.look, p.eq) });
 });
 function updateIslands(dt) {
   updatePicks(dt); for (const f of milkTick) f(dt); for (const p of padTimers) if (p.t > 0) p.t -= dt;

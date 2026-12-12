@@ -64,7 +64,7 @@ const cleanLook = (l) => (l && typeof l === 'object' ? {
   ears: ['bear', 'cat', 'bunny'].includes(l.ears) ? l.ears : 'bear',
   accent: Number.isInteger(l.accent) && l.accent >= 0 && l.accent <= 0xffffff ? l.accent : 0xffa3b8,
 } : null);
-const ACTS = ['hop', 'bike', 'jump', 'fish', 'ride', 'bath', 'rest', 'mini', 'photo', 'star', 'fire', 'follow'];
+const ACTS = ['hop', 'bike', 'jump', 'fish', 'ride', 'bath', 'rest', 'mini', 'photo', 'star', 'fire', 'follow', 'sleep'];
 const cleanState = (m) => ({
   x: num(m.x), y: num(m.y), z: num(m.z), r: num(m.r, 100),
   mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look),
@@ -105,7 +105,7 @@ const DIRECT = {
   // ✊ 가위바위보
   // 🤝 함께 하는 미니게임 (함께 아르바이트 · 낚시 대회)
   coop: (m) => ({ gid: Math.round(num(m.gid, 1e9)), g: m.g === 'fish' ? 'fish' : 'job', step: COOP_STEPS.includes(m.step) ? m.step : 'no', d: Math.round(num(m.d, 9999)), s: m.step === 'snap' || m.step === 'end' ? cleanSnap(m.s) : undefined }),
-  rps: (m) => ({ gid: Math.round(num(m.gid, 1e9)), step: ['ask', 'pick', 'res', 'no', 'poor'].includes(m.step) ? m.step : 'no', c: ['r', 'p', 's'].includes(m.c) ? m.c : '' }),
+  rps: (m) => ({ gid: Math.round(num(m.gid, 1e9)), step: ['ask', 'ok', 'pick', 'no', 'poor', 'busy'].includes(m.step) ? m.step : 'no', c: ['r', 'p', 's'].includes(m.c) ? m.c : '' }),
 };
 const pub = (p) => ({ id: p.id, name: p.name, ...p.st });
 
