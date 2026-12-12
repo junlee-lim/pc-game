@@ -192,8 +192,8 @@ drawHooks.push((list) => {
   const mine = OH.on && SC === OH.sc && ['onhang', 'mini', 'busy'].includes(state) && player.hide;
   if (mine) {
     const A = OH_ACTS[OH.a], x = player.x, y = player.y, dir = player.dir;
-    if (A.seat === 'stand') list.push({ y, draw: (g) => drawSinger(g, x, y, look, 0, S.equipped, OH.role) });
-    else { list.push({ y, draw: (g) => drawSitter(g, x, y, look, dir, S.equipped, '#ffd6e2') }); table = OH.a; }
+    if (A.seat === 'stand') list.push({ y, draw: (g) => drawSinger(g, x, y, look, 0, myEq(), OH.role) });
+    else { list.push({ y, draw: (g) => drawSitter(g, x, y, look, dir, myEq(), '#ffd6e2') }); table = OH.a; }
   }
   for (const p of ON.peers.values()) {
     if (!peerVisible(p) || !OH_ACTS[p.act]) continue;

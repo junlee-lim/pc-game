@@ -1478,7 +1478,7 @@ function findNear() {
 const nearHooks = []; // (fx, fy) → { d, label, action } (온라인 친구 등)
 
 /* ---------- 하루 시간 · 밤 ---------- */
-// 마을 시계: 현실 1초 = 마을 1.5분 (3D 버전과 같아요)
+// 마을 시계: 현실 1초 = 마을 0.4분 (하루가 현실 1시간)
 const clockText = () => { const m = Math.floor(S.clock) % 1440, h = Math.floor(m / 60), mm = Math.floor((m % 60) / 10) * 10; return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(mm).padStart(2, '0')}`; };
 const SEASONS = [['봄', '🌸'], ['여름', '🌻'], ['가을', '🍁'], ['겨울', '⛄']];
 function nightAmount() { const h = (S.clock % 1440) / 60; if (h >= 20 || h < 5) return 1; if (h >= 18) return (h - 18) / 2; if (h < 7) return 1 - (h - 5) / 2; return 0; }
@@ -1503,7 +1503,7 @@ const advanceClockTo = (min) => advanceClock((((min - S.clock) % 1440) + 1440) %
 const CLOCK_PAUSED = new Set(['title', 'menu', 'mini', 'busy', 'bigmap', 'skydeco', 'photo', 'savecode']);
 function updateClock(dt) {
   if (CLOCK_PAUSED.has(state)) return;
-  advanceClock(dt * 1.5);
+  advanceClock(dt * 0.4); // 현실 1초 = 마을 0.4분 → 하루 1시간
   if ((saveT -= dt) <= 0) { saveT = 5; persist(); } // 5초마다 저장
 }
 // 창을 닫거나 · 다른 탭으로 옮기거나 · 휴대폰에서 앱을 내릴 때도 바로 저장해요
@@ -1553,7 +1553,7 @@ function render() {
   for (const fn of drawHooks) { try { fn(list); } catch (e) { reportErr('drawHook', e); } }
   list.sort((a, b) => a.y - b.y);
   for (const it of list) try {
-    if (it.me) drawRider(ctx, q(player.x), q(player.y - bounceLift()), look, player.dir, player.step, elapsed, S.equipped, riding);
+    if (it.me) drawRider(ctx, q(player.x), q(player.y - bounceLift()), look, player.dir, player.step, elapsed, myEq(), riding);
     else if (it.c) drawRider(ctx, q(it.c.x), q(it.c.y - (it.c.lift || 0)), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || (FRIEND_INFO[it.c.name] ? npcEq(it.c) : {}), !!it.c.bike);
     else if (it.draw) it.draw(ctx);
     else if (it.anim) it.anim(ctx, it.x, it.y, elapsed);
@@ -2774,6 +2774,7 @@ function openDressLook(n, key, title, list) {
    - 진짜 생일(월 · 일): 기기 날짜가 내 생일이면 마을 모두가 축하해 줘요 (1년에 한 번)
    - 마을 생일(계절 · 날): 마을 달력은 12일이 1년이라 자주 돌아와요
    - 생일엔 동물 친구에게 말을 걸면 축하해 주고 선물(코인 · 간식)을 줘요 (친구마다 하루 한 번)
+   - 생일엔 내 캐릭터가 고깔모자를 쓰고, 진짜 생일엔 색종이 가루가 흩날려요
    - 처음 시작할 때 고르고, 내 모습 바꾸기(🎂 내 생일)에서 언제든 바꿀 수 있어요
    ========================================================= */
 if (S.myBday === undefined) S.myBday = save.get('myBday', null); // { m, d, gs, gd } · 안 정했으면 null
@@ -2819,6 +2820,7 @@ function checkMyBday() {
     toast(`🎉 생일 축하해요, ${ON.name}! 오늘은 진짜 생일이에요 · 마을에서 🪙50을 보냈어요 🎂`, 5.5);
     setTimeout(() => toast('🐻 동물 친구들에게 말을 걸어 보세요. 선물을 준비했대요!', 4), 5800);
     say(player, '오늘 내 생일이야! 🎂', 3);
+    throwConfetti(10, 1.4);
   } else if (isMyGameBday() && S.myBdayDone.game !== S.dayCount) {
     S.myBdayDone.game = S.dayCount; persist(); sfx.fanfare();
     toast(`🎂 오늘은 내 마을 생일이에요! 동물 친구들에게 말을 걸어 보세요`, 4.5);
@@ -2842,8 +2844,54 @@ function myBdayGreet(n) {
   const food = pick(['tteok', 'fish', 'cotton', 'bingsu']);
   S.coins += coins; bagAdd(food, 1); renderBar();
   addFriendship(n, 2, true); persist(); sfx.fanfare();
+  if (isMyRealBday()) throwConfetti(3, 0.6); // 진짜 생일엔 선물 받을 때도 색종이 🎊
   setTimeout(() => toast(`🎁 ${n.name}가 생일 선물로 🪙${coins}와 ${FOODS[food].emoji} ${FOODS[food].name}을(를) 줬어요`, 3.6), 900);
   return MY_BDAY_LINES[n.name] || ['생일 축하해! 🎉'];
+}
+
+/* ---------- 🥳 생일엔 내 캐릭터도 고깔모자 ---------- */
+// 진짜 생일 · 마을 생일 모두 고깔모자를 써요 (온라인 친구에게도 보여요)
+let myBdayCache = { t: 0, on: false };
+function isMyBdayToday() {
+  const now = performance.now();
+  if (now - myBdayCache.t > 1000) myBdayCache = { t: now, on: isMyRealBday() || isMyGameBday() };
+  return myBdayCache.on;
+}
+function myEq() { return isMyBdayToday() ? { ...S.equipped, hat: 'party' } : S.equipped; }
+
+/* ---------- 🎊 색종이 가루 (진짜 생일) ---------- */
+const confettiCv = document.createElement('canvas');
+confettiCv.id = 'confetti';
+confettiCv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:30;image-rendering:pixelated';
+document.body.appendChild(confettiCv);
+const CONFETTI_COL = ['#ff8fb1', '#ffd166', '#7fd8be', '#8ec5ff', '#c8a2ff', '#ff9f68', '#ffffff'];
+let confetti = [], confettiUntil = 0, confettiRaf = 0;
+// sec 동안 위에서 색종이가 흩날려요 (많을수록 amount 를 크게)
+function throwConfetti(sec = 8, amount = 1) {
+  confettiUntil = Math.max(confettiUntil, performance.now() + sec * 1000);
+  const W = innerWidth;
+  for (let i = 0; i < 90 * amount; i++) confetti.push(newConfetto(W, -Math.random() * innerHeight * 0.8));
+  if (!confettiRaf) { let last = performance.now(); const step = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; confettiRaf = drawConfetti(dt, now) ? requestAnimationFrame(step) : 0; }; confettiRaf = requestAnimationFrame(step); }
+}
+function newConfetto(W, y) {
+  return { x: Math.random() * W, y, vx: (Math.random() - 0.5) * 40, vy: 50 + Math.random() * 70, s: 4 + Math.random() * 4, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 8, sw: Math.random() * 6.28, c: pick(CONFETTI_COL) };
+}
+function drawConfetti(dt, now) {
+  const W = innerWidth, H = innerHeight;
+  if (confettiCv.width !== W || confettiCv.height !== H) { confettiCv.width = W; confettiCv.height = H; }
+  const g = confettiCv.getContext('2d'); g.clearRect(0, 0, W, H);
+  const more = now < confettiUntil;
+  for (const p of confetti) {
+    p.sw += dt * 3; p.a += p.va * dt;
+    p.x += (p.vx + Math.sin(p.sw) * 30) * dt; p.y += p.vy * dt;
+    if (p.y > H + 10 && more) Object.assign(p, newConfetto(W, -10));
+    g.save(); g.translate(Math.round(p.x), Math.round(p.y)); g.rotate(p.a);
+    g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s * Math.abs(Math.cos(p.sw)) / 2 - 1, p.s, p.s * Math.abs(Math.cos(p.sw)) + 2);
+    g.restore();
+  }
+  confetti = confetti.filter((p) => p.y <= H + 10);
+  if (!confetti.length) { g.clearRect(0, 0, W, H); return false; }
+  return true;
 }
 
 // ---------- 48-house.js ----------
@@ -3362,7 +3410,7 @@ const boardXY = (i) => (i <= 6 ? [80 + i * 80, 150] : [560 - (i - 7) * 80, 290])
 function boardGame(name, o = {}) {
   const n = o.peer ? null : npcByName(name), who = ['나', name];
   const frLook = o.peer ? o.peer.look : n.look, frEq = o.peer ? o.peer.eq : FRIEND_INFO[name] ? npcEq(n) : {};
-  const tokens = [look, frLook].map((lk, k) => { const [cv2, g2] = makeCanvas(40, 44); drawCritter(g2, 20, 42, lk, 0, 0, 0, k ? frEq : S.equipped); return cv2; });
+  const tokens = [look, frLook].map((lk, k) => { const [cv2, g2] = makeCanvas(40, 44); drawCritter(g2, 20, 42, lk, 0, 0, 0, k ? frEq : myEq()); return cv2; });
   const first = o.first || 0, queue = o.queue || [];
   const g = { title: `🎲 ${name}${o.peer ? '님' : '와(과)'}${o.peer ? '과 ' : ' '}주사위 말판 놀이`, noGeneric: true, pos: [0, 0], turn: first, skip: [false, false], phase: 'wait', wt: 0, t: 0, dice: 1, final: 1, rollT: 0, left: 0, moveT: 0, extra: false, hop: [0, 0], msg: first ? `${name}${o.peer ? '님' : ''}이 먼저 굴려요…` : '내가 먼저! 주사위를 굴려요 🎲', result: null };
   const win = (k) => {
@@ -4039,7 +4087,7 @@ function onVisitRes(m) {
 function myState() {
   const mv = Math.hypot(player.x - ON.lastX, player.y - ON.lastY) > 0.3;
   ON.lastX = player.x; ON.lastY = player.y;
-  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: S.equipped, look, act: myAct(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null };
+  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: myEq(), look, act: myAct(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null };
 }
 function netSend(m) { if (ON.connected && ON.ws.readyState === 1) ON.ws.send(JSON.stringify(m)); }
 function connectOnline() {
@@ -4585,7 +4633,7 @@ function drawRester(g, x, y, lk, eq) {
   const z = (elapsed * 0.7) % 1; g.globalAlpha = 1 - z; g.fillStyle = '#ffffff'; g.font = '7px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText('z', x + 8 + z * 4, y - 30 - z * 10); g.globalAlpha = 1;
 }
 drawHooks.push((list) => {
-  if (state === 'rest' && SC === REST.sc) list.push({ y: REST.y + 1, draw: (g) => drawRester(g, REST.x, REST.y, look, S.equipped) });
+  if (state === 'rest' && SC === REST.sc) list.push({ y: REST.y + 1, draw: (g) => drawRester(g, REST.x, REST.y, look, myEq()) });
   for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'rest') list.push({ y: p.y + 1, draw: (g) => drawRester(g, p.x, p.y, p.look, p.eq) });
 });
 function updateIslands(dt) {
@@ -5346,7 +5394,7 @@ function drawCarousel(g, x, y, t) { // (x, y) = 회전판 가운데
   const horses = Array.from({ length: 6 }, (_, i) => { const a = carouselSpin + (i / 6) * Math.PI * 2; return { i, a, hx: x + Math.cos(a) * 25, hy: y + Math.sin(a) * 10 }; }).sort((a, b) => a.hy - b.hy);
   // 타고 있는 사람 (나 · 온라인 친구): 번호 순으로 말을 나눠 타요
   const riders = new Map(), HORSE_ORDER = [0, 3, 1, 4, 2, 5];
-  const ids = []; if (state === 'ride') ids.push({ id: ON.id || 'me', look, eq: S.equipped });
+  const ids = []; if (state === 'ride') ids.push({ id: ON.id || 'me', look, eq: myEq() });
   for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'ride') ids.push({ id: p.id, look: p.look, eq: p.eq });
   ids.sort((a, b) => String(a.id).localeCompare(String(b.id))).slice(0, 6).forEach((r, k) => riders.set(HORSE_ORDER[k], r));
   const one = (h) => {
@@ -5414,7 +5462,7 @@ const BATH_SPOTS = [[0, 0], [17, 1], [-42, 1], [34, 0]]; // 같이 들어가면 
 drawHooks.push((list) => {
   if (SC !== OUTDOOR) return;
   const mates = [...ON.peers.values()].filter((p) => peerVisible(p) && p.act === 'bath');
-  if (state === 'bath') list.push({ y: player.y + 4, draw: (g) => drawBather(g, player.x, player.y, look, S.equipped) });
+  if (state === 'bath') list.push({ y: player.y + 4, draw: (g) => drawBather(g, player.x, player.y, look, myEq()) });
   for (const p of mates) list.push({ y: p.y + 4, draw: (g) => drawBather(g, p.x, p.y, p.look, p.eq) });
   if (state === 'bath' || mates.length) list.push({ y: BATH.y + 3, draw: (g) => { drawCapybara(g, BATH.x - 22, BATH.y - 2, elapsed); px('rgba(255,255,255,.6)', BATH.x - 30, BATH.y - 2, 16, 1, g); } });
 });
@@ -6024,7 +6072,7 @@ function drawSleeper(g, x, y, lk, eq) {
   const z = (elapsed * 0.6 + x * 0.01) % 1; g.globalAlpha = 1 - z; g.fillStyle = '#5b6bb0'; g.font = '7px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText('z', x + 6 + z * 4, y - 44 - z * 10); g.globalAlpha = 1;
 }
 drawHooks.push((list) => {
-  if (state === 'sleep') list.push({ y: player.y + 1, draw: (g) => drawSleeper(g, player.x, player.y, look, S.equipped) });
+  if (state === 'sleep') list.push({ y: player.y + 1, draw: (g) => drawSleeper(g, player.x, player.y, look, myEq()) });
   for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'sleep') list.push({ y: p.y + 1, draw: (g) => drawSleeper(g, p.x, p.y, p.look, p.eq) });
 });
 
@@ -6223,8 +6271,8 @@ drawHooks.push((list) => {
   const mine = OH.on && SC === OH.sc && ['onhang', 'mini', 'busy'].includes(state) && player.hide;
   if (mine) {
     const A = OH_ACTS[OH.a], x = player.x, y = player.y, dir = player.dir;
-    if (A.seat === 'stand') list.push({ y, draw: (g) => drawSinger(g, x, y, look, 0, S.equipped, OH.role) });
-    else { list.push({ y, draw: (g) => drawSitter(g, x, y, look, dir, S.equipped, '#ffd6e2') }); table = OH.a; }
+    if (A.seat === 'stand') list.push({ y, draw: (g) => drawSinger(g, x, y, look, 0, myEq(), OH.role) });
+    else { list.push({ y, draw: (g) => drawSitter(g, x, y, look, dir, myEq(), '#ffd6e2') }); table = OH.a; }
   }
   for (const p of ON.peers.values()) {
     if (!peerVisible(p) || !OH_ACTS[p.act]) continue;

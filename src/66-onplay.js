@@ -236,6 +236,6 @@ function drawSleeper(g, x, y, lk, eq) {
   const z = (elapsed * 0.6 + x * 0.01) % 1; g.globalAlpha = 1 - z; g.fillStyle = '#5b6bb0'; g.font = '7px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText('z', x + 6 + z * 4, y - 44 - z * 10); g.globalAlpha = 1;
 }
 drawHooks.push((list) => {
-  if (state === 'sleep') list.push({ y: player.y + 1, draw: (g) => drawSleeper(g, player.x, player.y, look, S.equipped) });
+  if (state === 'sleep') list.push({ y: player.y + 1, draw: (g) => drawSleeper(g, player.x, player.y, look, myEq()) });
   for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'sleep') list.push({ y: p.y + 1, draw: (g) => drawSleeper(g, p.x, p.y, p.look, p.eq) });
 });

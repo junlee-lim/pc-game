@@ -3,6 +3,7 @@
    - 진짜 생일(월 · 일): 기기 날짜가 내 생일이면 마을 모두가 축하해 줘요 (1년에 한 번)
    - 마을 생일(계절 · 날): 마을 달력은 12일이 1년이라 자주 돌아와요
    - 생일엔 동물 친구에게 말을 걸면 축하해 주고 선물(코인 · 간식)을 줘요 (친구마다 하루 한 번)
+   - 생일엔 내 캐릭터가 고깔모자를 쓰고, 진짜 생일엔 색종이 가루가 흩날려요
    - 처음 시작할 때 고르고, 내 모습 바꾸기(🎂 내 생일)에서 언제든 바꿀 수 있어요
    ========================================================= */
 if (S.myBday === undefined) S.myBday = save.get('myBday', null); // { m, d, gs, gd } · 안 정했으면 null
@@ -48,6 +49,7 @@ function checkMyBday() {
     toast(`🎉 생일 축하해요, ${ON.name}! 오늘은 진짜 생일이에요 · 마을에서 🪙50을 보냈어요 🎂`, 5.5);
     setTimeout(() => toast('🐻 동물 친구들에게 말을 걸어 보세요. 선물을 준비했대요!', 4), 5800);
     say(player, '오늘 내 생일이야! 🎂', 3);
+    throwConfetti(10, 1.4);
   } else if (isMyGameBday() && S.myBdayDone.game !== S.dayCount) {
     S.myBdayDone.game = S.dayCount; persist(); sfx.fanfare();
     toast(`🎂 오늘은 내 마을 생일이에요! 동물 친구들에게 말을 걸어 보세요`, 4.5);
@@ -71,6 +73,52 @@ function myBdayGreet(n) {
   const food = pick(['tteok', 'fish', 'cotton', 'bingsu']);
   S.coins += coins; bagAdd(food, 1); renderBar();
   addFriendship(n, 2, true); persist(); sfx.fanfare();
+  if (isMyRealBday()) throwConfetti(3, 0.6); // 진짜 생일엔 선물 받을 때도 색종이 🎊
   setTimeout(() => toast(`🎁 ${n.name}가 생일 선물로 🪙${coins}와 ${FOODS[food].emoji} ${FOODS[food].name}을(를) 줬어요`, 3.6), 900);
   return MY_BDAY_LINES[n.name] || ['생일 축하해! 🎉'];
+}
+
+/* ---------- 🥳 생일엔 내 캐릭터도 고깔모자 ---------- */
+// 진짜 생일 · 마을 생일 모두 고깔모자를 써요 (온라인 친구에게도 보여요)
+let myBdayCache = { t: 0, on: false };
+function isMyBdayToday() {
+  const now = performance.now();
+  if (now - myBdayCache.t > 1000) myBdayCache = { t: now, on: isMyRealBday() || isMyGameBday() };
+  return myBdayCache.on;
+}
+function myEq() { return isMyBdayToday() ? { ...S.equipped, hat: 'party' } : S.equipped; }
+
+/* ---------- 🎊 색종이 가루 (진짜 생일) ---------- */
+const confettiCv = document.createElement('canvas');
+confettiCv.id = 'confetti';
+confettiCv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:30;image-rendering:pixelated';
+document.body.appendChild(confettiCv);
+const CONFETTI_COL = ['#ff8fb1', '#ffd166', '#7fd8be', '#8ec5ff', '#c8a2ff', '#ff9f68', '#ffffff'];
+let confetti = [], confettiUntil = 0, confettiRaf = 0;
+// sec 동안 위에서 색종이가 흩날려요 (많을수록 amount 를 크게)
+function throwConfetti(sec = 8, amount = 1) {
+  confettiUntil = Math.max(confettiUntil, performance.now() + sec * 1000);
+  const W = innerWidth;
+  for (let i = 0; i < 90 * amount; i++) confetti.push(newConfetto(W, -Math.random() * innerHeight * 0.8));
+  if (!confettiRaf) { let last = performance.now(); const step = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; confettiRaf = drawConfetti(dt, now) ? requestAnimationFrame(step) : 0; }; confettiRaf = requestAnimationFrame(step); }
+}
+function newConfetto(W, y) {
+  return { x: Math.random() * W, y, vx: (Math.random() - 0.5) * 40, vy: 50 + Math.random() * 70, s: 4 + Math.random() * 4, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 8, sw: Math.random() * 6.28, c: pick(CONFETTI_COL) };
+}
+function drawConfetti(dt, now) {
+  const W = innerWidth, H = innerHeight;
+  if (confettiCv.width !== W || confettiCv.height !== H) { confettiCv.width = W; confettiCv.height = H; }
+  const g = confettiCv.getContext('2d'); g.clearRect(0, 0, W, H);
+  const more = now < confettiUntil;
+  for (const p of confetti) {
+    p.sw += dt * 3; p.a += p.va * dt;
+    p.x += (p.vx + Math.sin(p.sw) * 30) * dt; p.y += p.vy * dt;
+    if (p.y > H + 10 && more) Object.assign(p, newConfetto(W, -10));
+    g.save(); g.translate(Math.round(p.x), Math.round(p.y)); g.rotate(p.a);
+    g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s * Math.abs(Math.cos(p.sw)) / 2 - 1, p.s, p.s * Math.abs(Math.cos(p.sw)) + 2);
+    g.restore();
+  }
+  confetti = confetti.filter((p) => p.y <= H + 10);
+  if (!confetti.length) { g.clearRect(0, 0, W, H); return false; }
+  return true;
 }
