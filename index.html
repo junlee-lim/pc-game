@@ -1123,7 +1123,7 @@ function putAnim(x, y, fn) { const o = { x, y, anim: fn }; objects.push(o); retu
 const hangSign = (o, text, top, add = putAnim) => add(o.x, o.y + 0.5, (g) => drawSign(g, o.x, o.y - o.ay + top, typeof text === 'function' ? text() : text));
 
 // 분수
-block(CX - 2, CY - 2, CX + 1, CY + 1);
+block(CX - 2, CY, CX + 1, CY + 1); // 분수 그림(물통)이 있는 두 줄만 막아요 (위쪽은 걸어 다닐 수 있어요)
 putAnim(CX * T, (CY + 2) * T - 2, (g, sx, sy, t) => drawFountain(g, sx, sy, t));
 put(ART.bench(), CX - 4, CY + 4); block(CX - 5, CY + 4, CX - 4, CY + 4);
 put(ART.bench(), CX + 3, CY + 4); block(CX + 3, CY + 4, CX + 4, CY + 4);
