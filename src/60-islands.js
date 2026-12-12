@@ -408,7 +408,7 @@ function drawRester(g, x, y, lk, eq) {
   const z = (elapsed * 0.7) % 1; g.globalAlpha = 1 - z; g.fillStyle = '#ffffff'; g.font = '7px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText('z', x + 8 + z * 4, y - 30 - z * 10); g.globalAlpha = 1;
 }
 drawHooks.push((list) => {
-  if (state === 'rest' && SC === REST.sc) list.push({ y: REST.y + 1, draw: (g) => drawRester(g, REST.x, REST.y, look, S.equipped) });
+  if (state === 'rest' && SC === REST.sc) list.push({ y: REST.y + 1, draw: (g) => drawRester(g, REST.x, REST.y, look, myEq()) });
   for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'rest') list.push({ y: p.y + 1, draw: (g) => drawRester(g, p.x, p.y, p.look, p.eq) });
 });
 function updateIslands(dt) {

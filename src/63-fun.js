@@ -23,7 +23,7 @@ function drawCarousel(g, x, y, t) { // (x, y) = 회전판 가운데
   const horses = Array.from({ length: 6 }, (_, i) => { const a = carouselSpin + (i / 6) * Math.PI * 2; return { i, a, hx: x + Math.cos(a) * 25, hy: y + Math.sin(a) * 10 }; }).sort((a, b) => a.hy - b.hy);
   // 타고 있는 사람 (나 · 온라인 친구): 번호 순으로 말을 나눠 타요
   const riders = new Map(), HORSE_ORDER = [0, 3, 1, 4, 2, 5];
-  const ids = []; if (state === 'ride') ids.push({ id: ON.id || 'me', look, eq: S.equipped });
+  const ids = []; if (state === 'ride') ids.push({ id: ON.id || 'me', look, eq: myEq() });
   for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'ride') ids.push({ id: p.id, look: p.look, eq: p.eq });
   ids.sort((a, b) => String(a.id).localeCompare(String(b.id))).slice(0, 6).forEach((r, k) => riders.set(HORSE_ORDER[k], r));
   const one = (h) => {
@@ -91,7 +91,7 @@ const BATH_SPOTS = [[0, 0], [17, 1], [-42, 1], [34, 0]]; // 같이 들어가면 
 drawHooks.push((list) => {
   if (SC !== OUTDOOR) return;
   const mates = [...ON.peers.values()].filter((p) => peerVisible(p) && p.act === 'bath');
-  if (state === 'bath') list.push({ y: player.y + 4, draw: (g) => drawBather(g, player.x, player.y, look, S.equipped) });
+  if (state === 'bath') list.push({ y: player.y + 4, draw: (g) => drawBather(g, player.x, player.y, look, myEq()) });
   for (const p of mates) list.push({ y: p.y + 4, draw: (g) => drawBather(g, p.x, p.y, p.look, p.eq) });
   if (state === 'bath' || mates.length) list.push({ y: BATH.y + 3, draw: (g) => { drawCapybara(g, BATH.x - 22, BATH.y - 2, elapsed); px('rgba(255,255,255,.6)', BATH.x - 30, BATH.y - 2, 16, 1, g); } });
 });

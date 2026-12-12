@@ -90,15 +90,19 @@ const hearts = (name) => '❤️'.repeat(friendLv(name)) + '🤍'.repeat(5 - fri
 
 /* ---------- 내 모습 (3D 버전과 같은 목록) ---------- */
 const LOOK_COLORS = [[0xfff1df, '크림'], [0xc69a6b, '코코아'], [0xffd6e2, '딸기우유'], [0xcde8ff, '하늘'], [0xd8f5e8, '민트'], [0xfff3b0, '바나나'], [0xe6dcff, '라벤더'], [0xd9d4d0, '구름 회색'], [0x8a8a92, '먹구름']];
-const LOOK_EARS = [['bear', '🐻 곰'], ['cat', '🐱 고양이'], ['bunny', '🐰 토끼']];
+const LOOK_EARS = [['bear', '🐻 곰'], ['cat', '🐱 고양이'], ['bunny', '🐰 토끼'], ['none', '🙂 귀 없음']];
+const LOOK_FACES = [['basic', '동글 눈'], ['happy', '웃는 눈'], ['sparkle', '반짝 눈'], ['smile', '활짝 웃음'], ['cat', '고양이 입'], ['wink', '윙크'], ['shy', '부끄부끄'], ['sleepy', '졸린 눈']];
+const LOOK_GLASSES = [['none', '안경 없음'], ['round', '동글 안경'], ['square', '네모 안경'], ['gold', '금테 안경'], ['half', '반달 안경'], ['heart', '하트 안경']];
 const LOOK_ACCENTS = [[0xffa3b8, '분홍'], [0xffb37a, '살구'], [0xff7f7f, '빨강'], [0xc3a6ff, '보라'], [0x8fc8ff, '파랑']];
-const DEFAULT_LOOK = { color: 0xfff1df, ears: 'bear', accent: 0xffa3b8 };
+const DEFAULT_LOOK = { color: 0xfff1df, ears: 'bear', accent: 0xffa3b8, face: 'basic', glasses: 'none' };
 function validLook(l) {
   const ok = (list, v) => list.some((o) => o[0] === v);
   return l && typeof l === 'object' ? {
     color: ok(LOOK_COLORS, l.color) ? l.color : DEFAULT_LOOK.color,
     ears: ok(LOOK_EARS, l.ears) ? l.ears : DEFAULT_LOOK.ears,
     accent: ok(LOOK_ACCENTS, l.accent) ? l.accent : DEFAULT_LOOK.accent,
+    face: ok(LOOK_FACES, l.face) ? l.face : DEFAULT_LOOK.face,
+    glasses: ok(LOOK_GLASSES, l.glasses) ? l.glasses : DEFAULT_LOOK.glasses,
   } : { ...DEFAULT_LOOK };
 }
 const validEq = (eq) => { const out = {}; if (eq && typeof eq === 'object') for (const s of ['hat', 'face', 'hand']) if (SHOP_ITEMS.some((i) => i.id === eq[s])) out[s] = eq[s]; return out; };

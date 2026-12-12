@@ -98,7 +98,7 @@ const boardXY = (i) => (i <= 6 ? [80 + i * 80, 150] : [560 - (i - 7) * 80, 290])
 function boardGame(name, o = {}) {
   const n = o.peer ? null : npcByName(name), who = ['나', name];
   const frLook = o.peer ? o.peer.look : n.look, frEq = o.peer ? o.peer.eq : FRIEND_INFO[name] ? npcEq(n) : {};
-  const tokens = [look, frLook].map((lk, k) => { const [cv2, g2] = makeCanvas(40, 44); drawCritter(g2, 20, 42, lk, 0, 0, 0, k ? frEq : S.equipped); return cv2; });
+  const tokens = [look, frLook].map((lk, k) => { const [cv2, g2] = makeCanvas(40, 44); drawCritter(g2, 20, 42, lk, 0, 0, 0, k ? frEq : myEq()); return cv2; });
   const first = o.first || 0, queue = o.queue || [];
   const g = { title: `🎲 ${name}${o.peer ? '님' : '와(과)'}${o.peer ? '과 ' : ' '}주사위 말판 놀이`, noGeneric: true, pos: [0, 0], turn: first, skip: [false, false], phase: 'wait', wt: 0, t: 0, dice: 1, final: 1, rollT: 0, left: 0, moveT: 0, extra: false, hop: [0, 0], msg: first ? `${name}${o.peer ? '님' : ''}이 먼저 굴려요…` : '내가 먼저! 주사위를 굴려요 🎲', result: null };
   const win = (k) => {
