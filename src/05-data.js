@@ -47,20 +47,29 @@ const MARKET_PRICE = { coco: 3, mushroom: 3, berry: 3, milk: 3, jam: 11, cake: 1
 /* ---------- 레벨 · 오늘의 할 일 (3D 버전과 같은 목록) ---------- */
 const xpNeed = (lv) => 30 + lv * 20;
 const LEVEL_UNLOCKS = { 2: '🍅 토마토 씨앗', 3: '🔨 집 넓히기 1단계', 4: '🌽 옥수수 씨앗', 5: '🧑‍🍳 아르바이트 하루 3번', 6: '🔨 집 넓히기 2단계 · 🎃 호박 씨앗' };
+// 오늘의 할 일: 레벨이 오를수록 목표가 많아지고 (ns: 단계별 개수), 어려운 할 일이 새로 열려요 (lv: 등장 레벨)
+// 단계: Lv.1~2 · Lv.3~4 · Lv.5~7 · Lv.8~ ({n} 자리에 개수가 들어가요)
 const DAILY_POOL = [
-  { id: 'fish2', ev: 'fish', n: 2, text: '🎣 물고기 2마리 낚기', px: true },
-  { id: 'bug1', ev: 'bug', n: 1, text: '🐞 곤충 1마리 잡기', px: true },
-  { id: 'talk3', ev: 'talk', n: 3, text: '💬 친구 3명과 이야기하기', px: true },
-  { id: 'eat2', ev: 'eat', n: 2, text: '🍢 음식 2번 사 먹기', px: true },
-  { id: 'mini1', ev: 'mini', n: 1, text: '🎮 미니게임 1판 하기', px: true },
-  { id: 'sell3', ev: 'sell', n: 3, text: '🧺 섬 특산물 3개 팔기', px: true },
-  { id: 'water1', ev: 'water', n: 1, text: '🌱 텃밭에 물 주기', px: true },
-  { id: 'job1', ev: 'job', n: 1, text: '🧑‍🍳 아르바이트 1번 하기', px: true },
-  { id: 'gift1', ev: 'gift', n: 1, text: '🎁 친구에게 선물하기', px: true },
-  { id: 'island1', ev: 'island', n: 1, text: '🚤 다른 섬에 다녀오기', px: true },
-  { id: 'craft1', ev: 'craft', n: 1, text: '🍳 재료로 직접 만들기 1번', px: true },
+  { id: 'fish2', ev: 'fish', lv: 1, ns: [1, 2, 3, 5], text: '🎣 물고기 {n}마리 낚기', px: true },
+  { id: 'bug1', ev: 'bug', lv: 1, ns: [1, 1, 2, 3], text: '🐞 곤충 {n}마리 잡기', px: true },
+  { id: 'talk3', ev: 'talk', lv: 1, ns: [2, 3, 4, 5], text: '💬 친구 {n}명과 이야기하기', px: true },
+  { id: 'eat2', ev: 'eat', lv: 1, ns: [1, 2, 3, 4], text: '🍢 음식 {n}번 사 먹기', px: true },
+  { id: 'mini1', ev: 'mini', lv: 1, ns: [1, 1, 2, 3], text: '🎮 미니게임 {n}판 하기', px: true },
+  { id: 'water1', ev: 'water', lv: 2, ns: [1, 1, 2, 3], text: '🌱 텃밭 {n}칸에 물 주기', px: true },
+  { id: 'job1', ev: 'job', lv: 2, ns: [1, 1, 1, 2], text: '🧑‍🍳 아르바이트 {n}번 하기', px: true },
+  { id: 'island1', ev: 'island', lv: 2, ns: [1, 1, 2, 2], text: '🚤 다른 섬에 {n}번 다녀오기', px: true },
+  { id: 'gift1', ev: 'gift', lv: 3, ns: [1, 1, 2, 2], text: '🎁 친구에게 선물 {n}번 하기', px: true },
+  { id: 'sell3', ev: 'sell', lv: 3, ns: [3, 3, 5, 8], text: '🧺 섬 특산물 {n}개 팔기', px: true },
+  { id: 'hang1', ev: 'hangout', lv: 3, ns: [1, 1, 2, 3], text: '🏡 친구 집에서 같이 놀기 {n}번', px: true },
+  { id: 'craft1', ev: 'craft', lv: 4, ns: [1, 1, 2, 3], text: '🍳 재료로 직접 만들기 {n}번', px: true },
+  { id: 'harvest1', ev: 'harvest', lv: 4, ns: [1, 1, 2, 3], text: '🥕 텃밭에서 {n}번 수확하기', px: true },
+  { id: 'board1', ev: 'boardwin', lv: 5, ns: [1, 1, 1, 2], text: '🎲 말판 놀이에서 {n}번 이기기', px: true },
 ];
-const DAILY_REWARD = { coins: 12, xp: 15 }, DAILY_BONUS = { coins: 20, xp: 25 };
+const DAILY_REWARD = { coins: 12, xp: 15 }, DAILY_BONUS = { coins: 20, xp: 25 }; // 예전 저장(목표 · 보상을 안 적어 둔 날)용
+const dailyTier = (lv) => (lv <= 2 ? 0 : lv <= 4 ? 1 : lv <= 7 ? 2 : 3);
+// 보상도 레벨에 맞춰 커져요 (경험치는 다음 레벨까지 필요한 양에 맞춰서)
+const dailyReward = (lv) => ({ coins: 10 + lv * 2, xp: Math.round(xpNeed(lv) * 0.25) + 3 });
+const dailyBonus = (lv) => ({ coins: 17 + lv * 3, xp: Math.round(xpNeed(lv) * 0.4) + 5 });
 
 /* ---------- 동물 친구 다섯 ---------- */
 const FRIENDS = [
