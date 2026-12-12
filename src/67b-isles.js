@@ -80,10 +80,10 @@ function drawChoco(g, x, y, t) {
   for (let i = 0; i < 3; i++) { const yy = y - 26 + i * 9, w = 3 + i * 3; px('#6b3a1e', x - w, yy, w * 2, 3, g); for (let k = -w; k < w; k += 3) px('#8a4a26', x + k, yy + 3 + ((k + Math.floor(t * 6)) % 3 === 0 ? 2 : 0), 2, 3 + Math.abs(Math.sin(t * 3 + k)) * 3, g); }
   px('#6b3a1e', x - 10, y - 6, 20, 3, g);
 }
-function drawGhost(g, x, y, t, a = 1, sleepy = false) {
+function drawGhost(g, x, y, t, a = 1, sleepy = false, col = '#f4f0ff') {
   g.globalAlpha = a; const b = Math.sin(t * 2.4 + x) * 2;
-  disc('#f4f0ff', x, y - 14 + b, 7, g, 0.95); px('#f4f0ff', x - 7, y - 14 + b, 14, 9, g);
-  for (let i = 0; i < 4; i++) px('#f4f0ff', x - 7 + i * 4, y - 5 + b + (i % 2), 3, 2, g);
+  disc(col, x, y - 14 + b, 7, g, 0.95); px(col, x - 7, y - 14 + b, 14, 9, g);
+  for (let i = 0; i < 4; i++) px(col, x - 7 + i * 4, y - 5 + b + (i % 2), 3, 2, g);
   if (sleepy) { px('#3b3060', x - 4, y - 15 + b, 3, 1, g); px('#3b3060', x + 2, y - 15 + b, 3, 1, g); }
   else { px('#3b3060', x - 3, y - 16 + b, 2, 3, g); px('#3b3060', x + 2, y - 16 + b, 2, 3, g); px('#ff9fc0', x - 5, y - 12 + b, 2, 1, g); px('#ff9fc0', x + 4, y - 12 + b, 2, 1, g); }
   g.globalAlpha = 1;
@@ -231,7 +231,7 @@ function openDance(fresh = true) {
       : [...['⬆️ 위로 붕', '⬇️ 아래로 붕', '⬅️ 왼쪽으로 붕', '➡️ 오른쪽으로 붕'].map((label, d) => ({ label, act: () => {
         DANCE.got.push(d); beep([523, 392, 440, 587][d], 0.15, 'triangle', 0.06);
         doPose('dance', { lock: false, dir: [1, 0, 2, 3][d], dur: 0.35 });
-        if (DANCE.seq[DANCE.got.length - 1] !== d) { sfx.no(); toast('🐝 앗, 춤이 틀렸어요! 처음부터 다시 봐요', 2.4); setTimeout(() => openDance(true), 0); return false; }
+        if (DANCE.seq[DANCE.got.length - 1] !== d) { isleMark('danceMiss'); sfx.no(); toast('🐝 앗, 춤이 틀렸어요! 꿀벌 아가씨가 지쳤대요… 내일 다시 춰요', 3); say(player, '아앗, 스텝이 꼬였다… 내일 다시 도전! 🐝', 2.4); return false; } // 한 번이라도 틀리면 오늘은 끝
         if (DANCE.got.length < DANCE.seq.length) return true;
         if (DANCE.round < 3) { sfx.ding(); toast(`🐝 붕붕~ 잘했어요! 다음 판은 ${DANCE.round + 3}동작!`, 2.2); DANCE.round++; setTimeout(() => openDance(false), 0); return false; }
         sfx.fanfare();
@@ -256,7 +256,10 @@ ISL_DEFS.garden = { id: 'garden', name: '꽃정원섬', emoji: '🌺', seed: 43,
   // 🐝 꿀벌 춤 무대 (꽃 아치 아래)
   I.put(ART.flowerBed(true), 33, 14); I.put(ART.flowerBed(true), 37, 14); I.block(33, 14); I.block(37, 14); I.reserve(31, 11, 39, 17);
   I.anim(35 * T + 8, 14 * T + 6, (g, x, y, t) => { const bx = x + Math.sin(t * 3) * 10, by = y - 14 + Math.sin(t * 6) * 4; disc('#ffd84a', bx, by, 3, g); px('#2b1a12', bx - 1, by - 1, 1, 3, g); px('#ffffff', bx - 2, by - 5, 2, 2, g); px('#ffffff', bx + 1, by - 5, 2, 2, g); });
-  I.act({ x: 35 * T + 8, y: 15.2 * T, r: 20, label: '🐝 꿀벌 춤 따라 하기', action: () => { sfx.ok(); openDance(true); } });
+  I.act({ x: 35 * T + 8, y: 15.2 * T, r: 20, get label() { return isleToday('danceMiss') ? '🐝 꿀벌 춤 따라 하기 (오늘은 끝 · 내일 다시)' : '🐝 꿀벌 춤 따라 하기'; }, action: () => {
+    if (isleToday('danceMiss')) { sfx.no(); say(player, '꿀벌 아가씨: "붕… 오늘은 날개가 지쳤어요. 내일 다시 춰요!" 🐝', 2.6); return; }
+    sfx.ok(); openDance(true);
+  } });
   // 춤 따라 하는 동안 캐릭터도 그 방향으로 콩콩 뛰어요
   I.zone('🐝 꿀벌 꽃집', 14, 11, 21, 16); I.zone('🌷 꽃밭', 10, 17, 22, 25); I.zone('🐝 꿀벌 춤 무대', 31, 11, 39, 17);
 }, fill(I) { fillWith(I, 47, (x, y) => { const o = I.put(ART.flower(pick(['#ff6b8a', '#ffffff', '#ffd84a', '#b48cff', '#ff9f43'])), x, y); o.flat = true; I.reserve(x, y, x, y); }, 40); fillWith(I, 49, (x, y) => { I.put(ART.tree('apple'), x, y); I.block(x, y); I.reserve(x - 1, y - 1, x + 1, y); }, 5); } };
@@ -408,12 +411,12 @@ ISL_DEFS.oasis = { id: 'oasis', name: '오아시스섬', emoji: '🏜️', seed:
 
 /* ---------- 🏮 등대섬 ---------- */
 /* 🔭 바다 망원경 시야: ←→ 로 망원경을 돌려 오늘의 구경거리를 찾아요 (하루 한 번 새 구경, 그 뒤엔 잔잔한 바다) */
-const SCOPE = { sg: null, pan: 0, sx: 0, t: 0, hold: 0, found: false, last: 0 };
+const SCOPE = { mode: 'sea', sg: null, pan: 0, sx: 0, t: 0, hold: 0, found: false, last: 0 };
 function startSeaScope() {
   const fresh = !isleToday('scope');
   let sg = null;
   if (fresh) { const notSeen = SIGHTS.filter(([e]) => !S.isle.sights.includes(e)); sg = pick(notSeen.length ? notSeen : SIGHTS); }
-  Object.assign(SCOPE, { sg, pan: 0, sx: (Math.random() < 0.5 ? -1 : 1) * rr(0.45, 0.9), t: 0, hold: 0, found: false, last: elapsed });
+  Object.assign(SCOPE, { mode: 'sea', sg, pan: 0, sx: (Math.random() < 0.5 ? -1 : 1) * rr(0.45, 0.9), t: 0, hold: 0, found: false, last: elapsed });
   state = 'scope'; sfx.ok();
   $('prompt').innerHTML = sg ? '🔭 <kbd>←</kbd><kbd>→</kbd> 망원경을 돌려 바다를 살펴봐요 · <kbd>Esc</kbd> 그만 보기' : '🔭 오늘은 바다가 잔잔하네… 내일 또 새로운 구경거리가 와요 · <kbd>←</kbd><kbd>→</kbd> 둘러보기 · <kbd>Esc</kbd> 그만 보기';
   $('prompt').classList.remove('hidden');
@@ -434,7 +437,7 @@ screenHooks.push((g) => {
   let dx = (down('ArrowLeft') ? -1 : 0) + (down('ArrowRight') ? 1 : 0);
   if (!dx && JOY.on && JOY.m > 0.2) dx = JOY.x;
   SCOPE.pan = clamp(SCOPE.pan + dx * dt * 0.7, -1.2, 1.2);
-  if (SCOPE.sg && !SCOPE.found) { if (Math.abs(SCOPE.sx - SCOPE.pan) < 0.13) { if ((SCOPE.hold += dt) > 0.7) scopeFound(); } else SCOPE.hold = 0; }
+  if (SCOPE.sg && !SCOPE.found) { if (Math.abs(SCOPE.sx - SCOPE.pan) < 0.13) { if ((SCOPE.hold += dt) > 0.7) (SCOPE.mode === 'sky' ? skyFound() : scopeFound()); } else SCOPE.hold = 0; }
   drawSeaScope(g, cv.width, cv.height);
 });
 function drawSeaScope(g, W, H) {
@@ -443,6 +446,7 @@ function drawSeaScope(g, W, H) {
   g.fillStyle = '#0a0a12'; g.fillRect(0, 0, W, H);
   g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip();
   const off = -SCOPE.pan * R * 2.2; // 망원경을 돌리면 풍경이 반대로 흘러가요
+  if (SCOPE.mode === 'sky') drawSkyLens(g, cx, cy, R, U, off, t); else { // 🔭 천문대 망원경은 밤하늘 (67g-more.js)
   const hz = cy - 8 * U; // 수평선
   const sky = g.createLinearGradient(0, cy - R, 0, hz);
   if (night) { sky.addColorStop(0, '#0b0f30'); sky.addColorStop(1, '#2a3a7a'); } else if (dusk) { sky.addColorStop(0, '#6a5aa8'); sky.addColorStop(1, '#ffb070'); } else { sky.addColorStop(0, '#7fc4f0'); sky.addColorStop(1, '#d8f0ff'); }
@@ -474,6 +478,7 @@ function drawSeaScope(g, W, H) {
     else if (e === '⛵') { [[-24, 0, '#ff6b8a'], [4, 6, '#ffd84a'], [28, 2, '#5fd07a']].forEach(([ox, oy, c], i) => { const x = sx + ox * U + Math.sin(k * 0.4 + i) * 6 * U, y = hz + (8 + oy) * U + Math.sin(k * 2 + i) * U; g.fillStyle = '#8a5a3c'; g.fillRect(x - 8 * U, y, 16 * U, 4 * U); g.fillStyle = c; g.beginPath(); g.moveTo(x, y - 18 * U); g.lineTo(x, y - U); g.lineTo(x + 10 * U, y - U); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x - U, y - 15 * U); g.lineTo(x - U, y - U); g.lineTo(x - 8 * U, y - U); g.fill(); }); }
   } else { // 잔잔한 날: 작은 배 한 척
     const x = cx + off * 0.7 + Math.sin(t * 0.2) * 30 * U, y = hz + 7 * U; g.fillStyle = '#8a5a3c'; g.fillRect(x - 6 * U, y, 12 * U, 3 * U); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x, y - 12 * U); g.lineTo(x, y); g.lineTo(x + 7 * U, y); g.fill();
+  }
   }
   // 렌즈: 가장자리 어둡게 + 십자선 + 유리 반짝
   const vig = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, R); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.55)');

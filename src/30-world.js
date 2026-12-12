@@ -12,8 +12,9 @@ function move(c, dx, dy, sp, dt) {
   const nx = c.x + dx * sp * dt, ny = c.y + dy * sp * dt;
   const ok = (x, y) => free(x - 5, y - 3) && free(x + 5, y - 3) && free(x - 5, y) && free(x + 5, y);
   let moved = false;
-  if (ok(nx, c.y)) { c.x = nx; moved = true; }
-  if (ok(c.x, ny)) { c.y = ny; moved = true; }
+  const stuck = !ok(c.x, c.y); // 어쩌다 물건 안에 끼었으면 어느 쪽으로든 걸어 나올 수 있게
+  if (stuck || ok(nx, c.y)) { c.x = nx; moved = true; }
+  if (stuck || ok(c.x, ny)) { c.y = ny; moved = true; }
   c.st += dt * sp / 9; c.step = Math.floor(c.st) % 4;
   return moved;
 }
@@ -42,7 +43,7 @@ function updateNPCs(dt) {
 /* ---------- 플레이어 ---------- */
 let stepT = 0, curZone = null, zoneT = 0;
 // 📱 휴대폰 조이스틱: 미는 방향 그대로(8방향보다 부드럽게) 걸어요. m = 얼마나 밀었는지 (0~1)
-const JOY = { on: false, x: 0, y: 0, m: 0 };
+const JOY = { on: false, x: 0, y: 0, m: 0, run: false }; // run: 📱 C 버튼으로 켠 달리기
 function updatePlayer(dt) {
   let dx = 0, dy = 0;
   const joy = state === 'play' && JOY.on && JOY.m > 0.2;
@@ -56,7 +57,7 @@ function updatePlayer(dt) {
     if (down('ArrowLeft')) dx -= 1; if (down('ArrowRight')) dx += 1;
   }
   player.moving = !!(dx || dy);
-  player.running = (down('ShiftLeft', 'ShiftRight') || (joy && JOY.m > 0.92)) && !hpTired(); // 체력이 바닥나면 못 달려요 · 조이스틱은 끝까지 밀어야 달려요
+  player.running = (down('ShiftLeft', 'ShiftRight') || (joy && (JOY.m > 0.92 || JOY.run))) && !hpTired(); // 체력이 바닥나면 못 달려요 · 조이스틱은 끝까지 밀어야 달려요
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);

@@ -3,8 +3,40 @@
    숨은 유령을 찾으면 "놀랐지?" 하고 도망가요 → 쫓아가 잡으면
    같이 춤추고 기념사진 📸 → 유령성 앨범에 모아요.
    다섯 장을 다 모으면 👻 꼬마 유령 모자 선물!
+   그다음엔 계절마다 유령들이 계절 옷을 입고 나와서 🌸🌻🍁⛄ 계절 앨범을 새로 모아요 (완성하면 유령 가구)
+   가끔 ✨ 반짝 유령이 나와요: 잡으면 🪙10 · 다섯 장 다 모으면 🎈 반짝 유령 풍선
    ========================================================= */
 if (!S.isle.album || typeof S.isle.album !== 'object') S.isle.album = {};
+if (!S.isle.salbum || typeof S.isle.salbum !== 'object') S.isle.salbum = { 0: {}, 1: {}, 2: {}, 3: {} };
+if (!S.isle.shinyAlbum || typeof S.isle.shinyAlbum !== 'object') S.isle.shinyAlbum = {};
+const GHOST_SHINY_P = 0.12;
+const ALBUM_PAGES = [
+  { id: 'base', name: '📖 기본 앨범', short: '기본' },
+  { id: 's0', name: '🌸 봄 앨범', short: '봄', season: 0 }, { id: 's1', name: '🌻 여름 앨범', short: '여름', season: 1 },
+  { id: 's2', name: '🍁 가을 앨범', short: '가을', season: 2 }, { id: 's3', name: '⛄ 겨울 앨범', short: '겨울', season: 3 },
+  { id: 'shiny', name: '✨ 반짝 앨범', short: '반짝' },
+];
+const albumOf = (page) => page === 'base' ? S.isle.album : page === 'shiny' ? S.isle.shinyAlbum : (S.isle.salbum[page.slice(1)] = S.isle.salbum[page.slice(1)] || {});
+const albumN = (page) => Object.keys(albumOf(page)).length;
+const baseAlbumDone = () => albumN('base') >= GHOST_PALS.length;
+const ghostCos = () => (baseAlbumDone() ? S.season : -1); // 기본 앨범을 다 채우면 계절 옷을 입고 나와요
+// 계절 앨범 선물: 유령 가구
+const GHOST_FURN = [
+  { id: 'ghost_s0', name: '유령 벚꽃 등불', emoji: '🌸' }, { id: 'ghost_s1', name: '유령 수박 의자', emoji: '🍉' },
+  { id: 'ghost_s2', name: '유령 단풍 액자', emoji: '🍁' }, { id: 'ghost_s3', name: '유령 눈사람', emoji: '⛄' },
+];
+GHOST_FURN.forEach((f, k) => {
+  FURNITURE.push({ ...f, price: 0, prize: true });
+  FURN_DEFAULT[f.id] = [4.6 - k * 1.3, -3.4];
+  FURN_ART[f.id] = () => art(24, 30, 12, 28, (g) => {
+    shadow(g, 12, 28, 8);
+    if (k === 0) { px('#5b3a20', 11, 14, 2, 14, g); px('#5b3a20', 7, 27, 10, 1, g); g.globalAlpha = 0.5; disc('#ffe0ee', 12, 9, 7, g); g.globalAlpha = 1; drawGhost(g, 12, 16, 0, 0.9); for (const [dx, dy] of [[-5, -10], [0, -12], [5, -10]]) disc('#ff8fb1', 12 + dx, 16 + dy, 1.5, g); }
+    else if (k === 1) { px('#3f9a3a', 3, 18, 18, 4, g); px('#e8423a', 4, 15, 16, 4, g); for (let i = 0; i < 4; i++) px('#2b1a12', 6 + i * 4, 16, 1, 1, g); px('#5b3a20', 5, 22, 2, 6, g); px('#5b3a20', 17, 22, 2, 6, g); drawGhost(g, 12, 16, 0, 0.9); }
+    else if (k === 2) { px('#8a5a2b', 3, 3, 18, 22, g); px('#2a2250', 5, 5, 14, 18, g); drawGhost(g, 12, 21, 0, 0.9); px('#ff9f43', 15, 6, 3, 3, g); px('#e8603a', 6, 17, 3, 3, g); }
+    else { disc('#ffffff', 12, 22, 6, g); disc('#ffffff', 12, 13, 5, g); px('#2b1a12', 10, 12, 1, 1, g); px('#2b1a12', 13, 12, 1, 1, g); px('#ff9f43', 12, 14, 2, 1, g); px('#e0435a', 7, 17, 10, 2, g); g.globalAlpha = 0.55; drawGhost(g, 19, 14, 0, 1); g.globalAlpha = 1; }
+  });
+});
+SHOP_ITEMS.push({ id: 'ghostballoon', name: '반짝 유령 풍선', emoji: '🎈', price: 0, slot: 'hand' });
 const GHOST_PALS = [
   { name: '뽀야', acc: 'ribbon', c: '#ff8fb1', line: '뽀야는 리본이 제일 좋아! 🎀' },
   { name: '두리', acc: 'bow', c: '#5d8fd6', line: '두리는 나비넥타이 신사야 🎩' },
@@ -14,10 +46,22 @@ const GHOST_PALS = [
 ];
 SHOP_ITEMS.push({ id: 'ghosthat', name: '꼬마 유령 모자', emoji: '👻', price: 0, slot: 'hat' });
 // 유령 친구마다 다른 장신구
-function drawGhostPal(g, x, y, t, i, a = 1, sleepy = false) {
-  drawGhost(g, x, y, t, a, sleepy);
+function drawGhostPal(g, x, y, t, i, a = 1, sleepy = false, o = {}) {
+  const shiny = !!o.shiny, cos = o.cos === undefined ? ghostCos() : o.cos;
+  const b = Math.sin(t * 2.4 + x) * 2;
+  if (shiny) { g.globalAlpha = a * 0.35; disc('#ffe066', x, y - 12 + b, 12, g); g.globalAlpha = 1; }
+  drawGhost(g, x, y, t, a, sleepy, shiny ? '#ffe88a' : '#f4f0ff');
   const P = GHOST_PALS[i]; if (!P) return;
-  const b = Math.sin(t * 2.4 + x) * 2; g.globalAlpha = a;
+  g.globalAlpha = a;
+  if (shiny) for (let k = 0; k < 3; k++) { const p = (t * 0.8 + k / 3) % 1; if (p < 0.5) px('#ffffff', x - 9 + k * 9, y - 24 + b + p * 4, 1, 1, g); }
+  if (cos >= 0) { // 🌸🌻🍁⛄ 계절 옷 (머리 장식 대신 · 나비넥타이는 그대로)
+    if (P.acc === 'bow') { px(P.c, x - 4, y - 9 + b, 3, 3, g); px(P.c, x + 2, y - 9 + b, 3, 3, g); px('#2b3a6a', x - 1, y - 8 + b, 3, 1, g); }
+    if (cos === 0) for (let k = 0; k < 5; k++) { disc(k % 2 ? '#ffffff' : '#ff9fc0', x - 6 + k * 3, y - 20 + b - (k === 2 ? 1 : 0), 1.5, g); }
+    else if (cos === 1) { px('#3f9a3a', x - 6, y - 21 + b, 12, 2, g); px('#e8423a', x - 5, y - 24 + b, 10, 3, g); px('#e8423a', x - 3, y - 25 + b, 6, 1, g); px('#2b1a12', x - 2, y - 23 + b, 1, 1, g); px('#2b1a12', x + 2, y - 23 + b, 1, 1, g); }
+    else if (cos === 2) { px('#ff9f43', x + 1, y - 25 + b, 5, 3, g); px('#ff9f43', x + 2, y - 27 + b, 3, 2, g); px('#e8603a', x + 3, y - 23 + b, 1, 3, g); }
+    else { px('#e0435a', x - 6, y - 25 + b, 12, 4, g); px('#ffffff', x - 7, y - 22 + b, 14, 2, g); disc('#ffffff', x, y - 26 + b, 2, g); }
+    g.globalAlpha = 1; return;
+  }
   if (P.acc === 'ribbon') { px(P.c, x + 2, y - 23 + b, 3, 3, g); px(P.c, x + 6, y - 23 + b, 3, 3, g); px('#d9455f', x + 5, y - 22 + b, 1, 1, g); }
   else if (P.acc === 'bow') { px(P.c, x - 4, y - 9 + b, 3, 3, g); px(P.c, x + 2, y - 9 + b, 3, 3, g); px('#2b3a6a', x - 1, y - 8 + b, 3, 1, g); }
   else if (P.acc === 'leaf') { px(P.c, x - 3, y - 23 + b, 6, 2, g); px('#3f8a4a', x - 1, y - 25 + b, 2, 2, g); }
@@ -26,15 +70,16 @@ function drawGhostPal(g, x, y, t, i, a = 1, sleepy = false) {
   g.globalAlpha = 1;
 }
 // 술래잡기 상태 (화면 하나에 한 마리만)
-const GTAG = { on: false, i: -1, x: 0, y: 0, phase: '', t: 0, home: null, say: 0 };
+const GTAG = { on: false, i: -1, x: 0, y: 0, phase: '', t: 0, home: null, say: 0, shiny: false };
 const GTAG_BOX = [10 * T, 12 * T, 41 * T, 28 * T]; // 이 안에서만 도망가요
-const GTAG_TIME = 30;
+const GTAG_TIME = 15; // 15초 안에 잡아요
 function ghostFound(i, gx, gy) {
   if (GTAG.on) return;
-  Object.assign(GTAG, { on: true, i, x: gx, y: gy - 4, phase: 'boo', t: 0, home: { x: gx, y: gy }, say: 2.5 });
-  beep(220, 0.25, 'square', 0.05); beep(880, 0.2, 'sine', 0.06, 0.15);
-  say(GTAG, pick(['놀랐지? 👻 잡아 봐라~!', '부우~! 놀랐지? 헤헤, 날 잡아 봐!', '들켰다! 하지만 잡히진 않을걸~ 👻']), 2.4, `꼬마 유령 ${GHOST_PALS[i].name}`);
-  toast('👻 유령이 도망가요! 쫓아가서 잡아요 (Shift: 달리기)', 3);
+  const shiny = Math.random() < GHOST_SHINY_P;
+  Object.assign(GTAG, { on: true, i, x: gx, y: gy - 4, phase: 'boo', t: 0, home: { x: gx, y: gy }, say: 2.5, shiny, cos: ghostCos() });
+  beep(220, 0.25, 'square', 0.05); beep(880, 0.2, 'sine', 0.06, 0.15); if (shiny) beep(1320, 0.3, 'sine', 0.05, 0.3);
+  say(GTAG, shiny ? '✨ 반짝반짝~ 놀랐지? 날 잡으면 행운이야! 👻' : pick(['놀랐지? 👻 잡아 봐라~!', '부우~! 놀랐지? 헤헤, 날 잡아 봐!', '들켰다! 하지만 잡히진 않을걸~ 👻']), 2.4, `${shiny ? '✨ 반짝 ' : '꼬마 '}유령 ${GHOST_PALS[i].name}`);
+  toast(shiny ? '✨ 반짝 유령이에요! 15초 안에 잡아요 (Shift: 달리기)' : '👻 유령이 도망가요! 15초 안에 잡아요 (Shift: 달리기)', 3);
 }
 function updateGhostTag(dt) {
   if (!GTAG.on) return;
@@ -47,7 +92,7 @@ function updateGhostTag(dt) {
     if (GTAG.t > GTAG_TIME) { // 놓쳤어요: 원래 자리로 숨어요
       say(GTAG, '헤헤, 다음에 또 놀자~ 👻', 2, `꼬마 유령 ${GHOST_PALS[GTAG.i].name}`); toast('👻 유령이 다시 숨어 버렸어요… 숨은 곳을 또 찾아봐요', 3); GTAG.on = false; return;
     }
-    const tired = clamp(GTAG.t / 18, 0, 1); // 오래 도망가면 지쳐요
+    const tired = clamp(GTAG.t / 10, 0, 1); // 오래 도망가면 지쳐요
     let sp, vx, vy;
     if (d < 95) { sp = 70 - tired * 34; vx = dx / d; vy = dy / d; const w = Math.sin(GTAG.t * 3.1 + GTAG.i) * 0.7; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
     else { sp = 14; vx = Math.sin(GTAG.t * 0.9); vy = Math.cos(GTAG.t * 1.3); if (GTAG.say <= 0) { GTAG.say = 4; say(GTAG, pick(['여기야 여기~ 👻', '느림보~ 헤헤', '부우~ 못 잡지?']), 1.6); } }
@@ -78,23 +123,30 @@ function catchGhost() {
 }
 let ghostFlash = 0;
 function takeGhostPhoto(i) {
-  const P = GHOST_PALS[i], first = !S.isle.album[i];
+  const P = GHOST_PALS[i], shiny = GTAG.shiny, cos = GTAG.cos;
+  const page = shiny ? 'shiny' : cos >= 0 ? `s${cos}` : 'base', A = albumOf(page), first = !A[i], pg = ALBUM_PAGES.find((x) => x.id === page);
   player.dir = 0; ghostFlash = 1; beep(1400, 0.05, 'square', 0.04); beep(900, 0.08, 'square', 0.03, 0.06);
-  S.isle.album[i] = { d: `${SEASONS[S.season][0]} ${S.seasonDay}일째`, look: { ...look }, eq: { ...myEq() } };
-  delete ALBUM_IMG[i];
+  A[i] = { d: `${SEASONS[S.season][0]} ${S.seasonDay}일째`, look: { ...look }, eq: { ...myEq() }, cos, shiny };
+  delete ALBUM_IMG[`${page}:${i}`];
   GTAG.phase = 'bye'; GTAG.t = 0;
-  const n = Object.keys(S.isle.album).length;
+  const n = albumN(page);
+  if (shiny) S.coins += 10;
   addXP(first ? 6 : 2, '유령 술래잡기'); persist(); renderBar();
-  say(GTAG, `찰칵! 📸 ${P.line}`, 2.4, `꼬마 유령 ${P.name}`);
-  toast(first ? `📸 ${P.name}와(과) 기념사진! 유령성 앨범에 붙였어요 (${n}/${GHOST_PALS.length})` : `📸 ${P.name}와(과) 새 기념사진으로 바꿔 붙였어요`, 3.2);
-  const found = ghostsFound().length;
-  if (found >= GHOST_SPOTS.length && S.isle.ghostDone !== dayKey()) { S.isle.ghostDone = dayKey(); S.coins += 10; persist(); renderBar(); addXP(10, '유령 술래잡기'); setTimeout(() => { sfx.fanfare(); toast('👻 오늘 밤 유령 다섯을 모두 잡았어요! 부우가 🪙10을 줬어요 (다음 밤에 또 숨어요)', 4); }, 2600); }
-  if (n >= GHOST_PALS.length && !S.owned.includes('ghosthat')) setTimeout(() => { sfx.fanfare(); gainWear('ghosthat', '📸 유령 앨범 완성! 유령 친구들이 '); }, found >= GHOST_SPOTS.length ? 5600 : 2600);
+  say(GTAG, `찰칵! 📸 ${shiny ? '반짝반짝 행운의 사진이야! ✨' : P.line}`, 2.4, `${shiny ? '✨ 반짝 ' : '꼬마 '}유령 ${P.name}`);
+  toast(`📸 ${P.name}와(과) ${shiny ? '반짝 ' : ''}기념사진! ${first ? `${pg.name}에 붙였어요 (${n}/${GHOST_PALS.length})` : `${pg.name}의 사진을 새로 바꿨어요`}${shiny ? ' · 🪙10' : ''}`, 3.4);
+  const found = ghostsFound().length; let wait = 2600;
+  const later = (fn) => { setTimeout(fn, wait); wait += 3000; };
+  if (found >= GHOST_SPOTS.length && S.isle.ghostDone !== dayKey()) { S.isle.ghostDone = dayKey(); S.coins += 10; persist(); renderBar(); addXP(10, '유령 술래잡기'); later(() => { sfx.fanfare(); toast('👻 오늘 밤 유령 다섯을 모두 잡았어요! 부우가 🪙10을 줬어요 (다음 밤에 또 숨어요)', 4); }); }
+  if (n >= GHOST_PALS.length) {
+    if (page === 'base' && !S.owned.includes('ghosthat')) later(() => { sfx.fanfare(); gainWear('ghosthat', '📸 유령 앨범 완성! 유령 친구들이 '); setTimeout(() => toast(`👻 이제 유령들이 계절 옷을 입고 나와요! ${SEASONS[S.season][1]} ${SEASONS[S.season][0]} 앨범을 모아 봐요`, 4), 4000); });
+    if (pg.season !== undefined) { const f = GHOST_FURN[pg.season]; if (!S.furniture.includes(f.id)) { S.furniture.push(f.id); persist(); later(() => { sfx.fanfare(); toast(`📸 ${pg.name} 완성! 유령들이 ${f.emoji} ${f.name}을(를) 내 집으로 보냈어요 (F로 꾸미기)`, 4.5); try { rebuildMyHouse(); } catch {} }); } }
+    if (page === 'shiny' && !S.owned.includes('ghostballoon')) later(() => { sfx.fanfare(); gainWear('ghostballoon', '✨ 반짝 앨범 완성! 유령 친구들이 '); });
+  }
 }
 milkTick.push(updateGhostTag);
 drawHooks.push((list) => { if (GTAG.on && SC.id === 'ghost') list.push({ y: GTAG.y + 6, draw: (g) => {
   const up = GTAG.phase === 'dance' ? Math.abs(Math.sin(POSE.t * 9)) * 4 : 0;
-  drawGhostPal(g, q(GTAG.x), q(GTAG.y - up), elapsed * (GTAG.phase === 'run' ? 3 : 1), GTAG.i, GTAG.phase === 'bye' ? Math.max(0, 1 - GTAG.t / 1.4) : 0.95);
+  drawGhostPal(g, q(GTAG.x), q(GTAG.y - up), elapsed * (GTAG.phase === 'run' ? 3 : 1), GTAG.i, GTAG.phase === 'bye' ? Math.max(0, 1 - GTAG.t / 1.4) : 0.95, false, { shiny: GTAG.shiny, cos: GTAG.cos });
   if (GTAG.phase === 'boo') { g.fillStyle = '#ffffff'; g.font = '10px Galmuri11, monospace'; g.textAlign = 'center'; g.fillText('!!', q(GTAG.x), q(GTAG.y - 30)); }
   if (GTAG.phase === 'run') { const left = Math.ceil(GTAG_TIME - GTAG.t); g.fillStyle = 'rgba(43,26,64,0.75)'; g.fillRect(q(GTAG.x) - 8, q(GTAG.y) - 38, 16, 8); g.fillStyle = '#fff'; g.font = '7px Galmuri11, monospace'; g.textAlign = 'center'; g.fillText(left, q(GTAG.x), q(GTAG.y) - 31); }
 } }); });
@@ -102,30 +154,45 @@ screenHooks.push((g) => { if (ghostFlash > 0) { g.fillStyle = `rgba(255,255,255,
 
 /* ---------- 📸 앨범 ---------- */
 const ALBUM_IMG = {};
-function ghostPhotoCanvas(i) {
-  const p = S.isle.album[i], c = document.createElement('canvas'); c.width = 80; c.height = 60;
+let albumPage = 'base';
+function ghostPhotoCanvas(page, i) {
+  const p = albumOf(page)[i], pg = ALBUM_PAGES.find((x) => x.id === page), c = document.createElement('canvas'); c.width = 80; c.height = 60;
   const g = c.getContext('2d');
-  const sky = g.createLinearGradient(0, 0, 0, 60); sky.addColorStop(0, '#2a2250'); sky.addColorStop(1, '#5a4a8a'); g.fillStyle = sky; g.fillRect(0, 0, 80, 60);
-  disc('#fff6c8', 66, 11, 6, g); disc('#2a2250', 69, 9, 5, g);
+  const sky = g.createLinearGradient(0, 0, 0, 60); sky.addColorStop(0, page === 'shiny' ? '#3a2a10' : '#2a2250'); sky.addColorStop(1, page === 'shiny' ? '#8a6a2a' : '#5a4a8a'); g.fillStyle = sky; g.fillRect(0, 0, 80, 60);
+  disc('#fff6c8', 66, 11, 6, g); disc(page === 'shiny' ? '#3a2a10' : '#2a2250', 69, 9, 5, g);
   for (const [sx, sy] of [[8, 8], [22, 14], [40, 6], [52, 18]]) px('#ffffff', sx, sy, 1, 1, g);
-  px('#4a6a5a', 0, 46, 80, 14, g); px('#3a5a4a', 0, 46, 80, 2, g);
+  const ground = pg.season === 3 ? '#e8f0f8' : pg.season === 2 ? '#8a6a3a' : pg.season === 0 ? '#7a9a6a' : '#4a6a5a';
+  px(ground, 0, 46, 80, 14, g); px('rgba(0,0,0,0.15)', 0, 46, 80, 2, g);
+  if (pg.season === 0) for (let k = 0; k < 6; k++) px('#ffb4c8', 4 + k * 13, 14 + (k % 3) * 9, 2, 2, g);
+  if (pg.season === 2) for (let k = 0; k < 5; k++) px('#ff9f43', 6 + k * 15, 20 + (k % 2) * 12, 2, 2, g);
+  if (pg.season === 3) for (let k = 0; k < 10; k++) px('#ffffff', 3 + k * 8, 6 + (k % 4) * 9, 1, 1, g);
   px('#8a8aa0', 6, 34, 9, 12, g); disc('#8a8aa0', 10, 34, 4, g); px('#6a6a80', 9, 37, 3, 1, g); px('#6a6a80', 10, 36, 1, 4, g);
   if (p) {
     drawCritter(g, 34, 54, validLook(p.look), 0, 0, 0.3, p.eq || {});
-    drawGhostPal(g, 54, 52, 0.6, i, 0.95);
-    g.fillStyle = '#ffd84a'; g.font = '6px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText('♥', 44, 22);
+    drawGhostPal(g, 54, 52, 0.6, i, 0.95, false, { shiny: !!p.shiny, cos: p.cos === undefined ? -1 : p.cos });
+    g.fillStyle = '#ffd84a'; g.font = '6px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText(p.shiny ? '✦' : '♥', 44, 22);
   } else { g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = '20px Galmuri11, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 40, 32); }
   return c;
 }
-const ghostPhotoURL = (i) => ALBUM_IMG[i] || (ALBUM_IMG[i] = ghostPhotoCanvas(i).toDataURL());
-function openGhostAlbum() {
-  sfx.ok();
-  const n = Object.keys(S.isle.album).length;
+const ghostPhotoURL = (page, i) => ALBUM_IMG[`${page}:${i}`] || (ALBUM_IMG[`${page}:${i}`] = ghostPhotoCanvas(page, i).toDataURL());
+const albumHint = (page) => {
+  const pg = ALBUM_PAGES.find((x) => x.id === page), n = albumN(page), done = n >= GHOST_PALS.length;
+  if (page === 'base') return done ? '👻 기본 앨범 완성! 꼬마 유령 모자를 받았어요. 이제 유령들이 계절 옷을 입고 나와요' : '밤에 유령섬에 숨은 유령을 찾아 잡으면 같이 사진을 찍어요';
+  if (page === 'shiny') return done ? '✨ 반짝 앨범 완성! 🎈 반짝 유령 풍선을 받았어요' : '가끔 나오는 ✨ 반짝 유령을 잡으면 이 앨범에 붙어요 (잡을 때마다 🪙10)';
+  const f = GHOST_FURN[pg.season];
+  if (!baseAlbumDone()) return '기본 앨범을 먼저 다 채우면 유령들이 계절 옷을 입고 나와요';
+  return done ? `${pg.name} 완성! ${f.emoji} ${f.name}을(를) 받았어요` : `${SEASONS[pg.season][0]}에 유령을 잡으면 이 앨범에 붙어요 · 완성하면 ${f.emoji} ${f.name}${pg.season === S.season ? ' (지금 계절!)' : ''}`;
+};
+function openGhostAlbum(page = albumPage) {
+  albumPage = page; sfx.ok();
+  const pg = ALBUM_PAGES.find((x) => x.id === page);
   openMenu({
-    title: `📸 유령 앨범 (${n}/${GHOST_PALS.length})`,
-    desc: () => `<span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${GHOST_PALS.map((P, i) => `<span style="text-align:center;font-size:12px"><img src="${ghostPhotoURL(i)}" width="120" height="90" style="image-rendering:pixelated;border:3px solid ${S.isle.album[i] ? P.c : '#6a5a7a'};border-radius:4px;display:block"><span>${S.isle.album[i] ? `${P.name} · ${S.isle.album[i].d}` : '아직 못 찍었어요'}</span></span>`).join('')}</span>`
-      + (n >= GHOST_PALS.length ? '<br>👻 앨범 완성! 꼬마 유령 모자를 받았어요' : '<br>밤에 유령섬에 숨은 유령을 찾아 잡으면 같이 사진을 찍어요'),
-    items: () => [{ label: '앨범 덮기', act: () => false }],
+    title: `📸 유령 앨범 · ${pg.name} (${albumN(page)}/${GHOST_PALS.length})`,
+    desc: () => `<span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${GHOST_PALS.map((P, i) => { const p = albumOf(page)[i]; return `<span style="text-align:center;font-size:12px"><img src="${ghostPhotoURL(page, i)}" width="120" height="90" style="image-rendering:pixelated;border:3px solid ${p ? (p.shiny ? '#ffd84a' : P.c) : '#6a5a7a'};border-radius:4px;display:block"><span>${p ? `${P.name} · ${p.d}` : '아직 못 찍었어요'}</span></span>`; }).join('')}</span><br>${albumHint(page)}`,
+    items: () => [
+      ...ALBUM_PAGES.filter((x) => x.id !== page).map((x) => ({ label: `${x.name} 넘기기`, right: `${albumN(x.id)}/${GHOST_PALS.length}${albumN(x.id) >= GHOST_PALS.length ? ' ✅' : ''}`, act: () => { setTimeout(() => openGhostAlbum(x.id), 0); return false; } })),
+      { label: '앨범 덮기', act: () => false },
+    ],
   });
 }
 function drawGhostAlbumWall(g, x, y, t) {

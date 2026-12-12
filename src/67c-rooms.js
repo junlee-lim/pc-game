@@ -47,9 +47,12 @@ const roomDraw = (sc, lx, ly, fn, solidW = 0) => {
 };
 const roomTalk = (who, lines) => owlTalk(who, lines); // 60b-owl.js 대화창
 // 하루 한 번 쉬기 (체력)
-function restOnce(key, hp, why, line, item) {
-  const done = isleToday(key);
+// spot: 쉬는 자리 (끝나면 원래 서 있던 자리로 돌아와요 · 건초더미처럼 막힌 곳에 갇히지 않게)
+function restOnce(key, hp, why, line, item, spot) {
+  const done = isleToday(key), back = { x: player.x, y: player.y, dir: player.dir };
+  if (spot) { player.x = spot.x; player.y = spot.y; player.dir = 0; }
   doPose('zen', { dur: 2.6, item, done: () => { if (!done) { isleMark(key); gainHP(hp, why); addXP(2, why); } sfx.ding(); say(player, done ? '한 번 더 쉬니까 좋다~ ☺️' : line, 2.6); } });
+  if (spot) { const keep = () => { if (POSE.kind === 'zen') POSE.back = back; }; keep(); setTimeout(keep, 0); }
 }
 
 /* ---------- 음식 · 특산물 ---------- */
@@ -89,11 +92,12 @@ defRoom('bamboo', { isl: 'bamboo', name: '🎋 대나무 암자', out: doorAt(25
   build(sc) {
     // 벽에 걸린 붓글씨 족자 (쓴 글자만 보여요)
     CALLI.forEach(([w], i) => roomDraw(sc, -4 + i * 1.6, -3.4, (g, x, y) => {
-      const has = roomGet('calli', []).includes(w); px('#8a5a2b', x - 6, y - 30, 12, 2, g); px(has ? '#fff6e6' : 'rgba(255,246,230,.35)', x - 5, y - 28, 10, 18, g); px('#8a5a2b', x - 6, y - 10, 12, 2, g);
+      const has = roomGet('calli', []).includes(w), gr = has ? calliGrade(w) : 0; px('#8a5a2b', x - 6, y - 30, 12, 2, g); px(has ? (gr >= 3 ? '#fff0b0' : '#fff6e6') : 'rgba(255,246,230,.35)', x - 5, y - 28, 10, 18, g); px(gr >= 3 ? '#e9b54a' : '#8a5a2b', x - 6, y - 10, 12, 2, g);
+      for (let k = 0; k < gr; k++) px('#ffd84a', x - 4 + k * 3, y - 7, 2, 2, g); // ⭐ 족자 등급 (67g-more.js)
       if (has) { g.fillStyle = '#2b1a12'; g.font = '7px Galmuri11, sans-serif'; g.textAlign = 'center'; g.fillText(w.length > 1 ? w[0] : w, x, y - 17); if (w.length > 1) g.fillText(w[1], x, y - 11); }
     }));
     roomDraw(sc, -2, 0.6, (g, x, y) => { px('#7a3a2a', x - 9, y - 4, 18, 5, g); px('#c8503a', x - 8, y - 5, 16, 4, g); px('#e8784a', x - 6, y - 5, 12, 1, g); });
-    roomAct(sc, -2, 0.6, '🧘 방석에 앉아 명상하기', () => { player.x = roomPos(sc, -2, 0.6).x; player.y = roomPos(sc, -2, 0.6).y + 1; player.dir = 0; restOnce('zen', 20, '명상', '마음이 맑아졌어… 🍃', '🍃'); }, 16);
+    roomAct(sc, -2, 0.6, '🧘 방석에 앉아 명상하기', () => { const p = roomPos(sc, -2, 0.6); restOnce('zen', 20, '명상', '마음이 맑아졌어… 🍃', '🍃', { x: p.x, y: p.y + 1 }); }, 16);
     roomDraw(sc, 2.6, -1.4, (g, x, y) => { drawTable(g, x, y, '#5b3a20', 26); px('#fff6e6', x - 8, y - 15, 10, 3, g); px('#2b1a12', x + 5, y - 17, 2, 4, g); px('#3b3b48', x + 4, y - 14, 4, 2, g); }, 2);
     roomAct(sc, 2.6, -0.3, '🖌️ 오늘의 붓글씨 쓰기', () => openCalli());
     roomPut(sc, ART.bamboo(), -4.6, 2.6); roomPut(sc, ART.bamboo(), 4.6, 2.6);
@@ -148,7 +152,7 @@ defRoom('tent', { isl: 'oasis', name: '🐪 사막이 텐트', out: doorAt(13, 1
   build(sc) {
     roomDraw(sc, 0, 0.8, rug('#e8a830', '#f4d070', 44, 14));
     roomDraw(sc, -2.4, 0.4, (g, x, y) => { for (const [dx, c] of [[-6, '#8f6bd6'], [0, '#e0435a'], [6, '#3f9aa8']]) { disc(c, x + dx, y - 4, 5, g, 0.7); px('#ffd84a', x + dx - 1, y - 6, 2, 1, g); } });
-    roomAct(sc, -2.4, 0.9, '🛋️ 폭신 쿠션에서 쉬기', () => { player.x = roomPos(sc, -2.4, 0.4).x; player.y = roomPos(sc, -2.4, 0.4).y + 2; player.dir = 0; restOnce('cushion', 12, '텐트 쉬기', '사막 바람 소리가 자장가 같아… 💤', '💤'); }, 16);
+    roomAct(sc, -2.4, 0.9, '🛋️ 폭신 쿠션에서 쉬기', () => { const p = roomPos(sc, -2.4, 0.4); restOnce('cushion', 12, '텐트 쉬기', '사막 바람 소리가 자장가 같아… 💤', '💤', { x: p.x, y: p.y + 2 }); }, 16);
     roomDraw(sc, 2.6, -2.2, (g, x, y) => { shadow(g, x, y, 10); px('#7a4a20', x - 10, y - 12, 20, 12, g); px('#c98a2e', x - 10, y - 12, 20, 2, g); px('#ffd84a', x - 2, y - 9, 4, 3, g); px('#f4e2b8', x - 7, y - 18, 14, 6, g); px('#c8503a', x - 2, y - 16, 4, 1, g); px('#c8503a', x - 1, y - 17, 2, 3, g); }, 2);
     roomAct(sc, 2.6, -1.1, '🗺️ 사막 보물 지도 사기 (🪙6)', () => buyTreasureMap());
   } });
@@ -206,6 +210,11 @@ defRoom('observatory', { isl: 'star', name: '🔭 별빛 천문대', out: doorAt
       PLANETS.forEach(([, c], i) => { const r = 6 + i * 2.2, a = t * (1.2 - i * 0.12) + i; const seen = roomGet('planets', []).includes(i); g.globalAlpha = seen ? 1 : 0.4; disc(c, x + Math.cos(a) * r, y - 22 + Math.sin(a) * r * 0.4, i === 4 || i === 5 ? 2 : 1.4, g); g.globalAlpha = 1; });
     }, 2);
     roomAct(sc, -2.2, 0.3, '🪐 행성 모형 살펴보기', () => openPlanets());
+    // 🪐 행성 퀴즈 칠판 · 🌌 천체 망원경 (67g-more.js)
+    roomDraw(sc, -4.6, -3.2, (g, x, y) => { px('#5b3a20', x - 13, y - 30, 26, 20, g); px('#2f4a3a', x - 11, y - 28, 22, 16, g); px('#ffffff', x - 8, y - 25, 6, 1, g); px('#ffffff', x - 8, y - 21, 10, 1, g); disc('#e8d8a8', x + 6, y - 21, 3, g); px('#e8d8a8', x + 1, y - 21, 10, 1, g); px('#ffffff', x - 3, y - 17, 3, 3, g); });
+    roomAct(sc, -4.6, -2.1, '🪐 별님 박사의 행성 퀴즈 (하루 한 번)', () => openPlanetQuiz());
+    roomDraw(sc, 0.8, -3.0, (g, x, y, t) => { shadow(g, x, y, 10); px('#5a5a6a', x - 6, y - 2, 12, 2, g); px('#8a8aa0', x - 1, y - 12, 3, 11, g); g.save(); g.translate(x, y - 14); g.rotate(-0.6); px('#c3a6ff', -4, -16, 8, 18, g); px('#8a6ad6', -5, -18, 10, 3, g); px('#e8e0ff', -3, -15, 2, 14, g); g.restore(); if (isNight() && Math.sin(t * 4) > 0.5) px('#ffffff', x + 10, y - 30, 1, 1, g); }, 1);
+    roomAct(sc, 0.8, -1.9, '🌌 천체 망원경으로 오늘 밤 행성 찾기 (밤에만)', () => openSkyScope());
     roomDraw(sc, 3, -1.4, (g, x, y, t) => { shadow(g, x, y, 12); g.globalAlpha = 0.35; disc('#bfe6ff', x, y - 16, 12, g, 1.1); g.globalAlpha = 1; px('#c3a6ff', x - 12, y - 3, 24, 3, g); for (let i = 0; i < 3; i++) px('#ffffff', x - 6 + i * 6, y - 20 + Math.sin(t * 2 + i) * 4, 1, 1, g); });
     roomAct(sc, 3, -0.2, '🧑‍🚀 무중력 체험하기', () => {
       const p = roomPos(sc, 3, -1.4); player.x = p.x; player.y = p.y; player.dir = 0; say(player, '우와~ 몸이 둥실둥실! 🌌', 2);
@@ -269,7 +278,7 @@ defRoom('barn', { isl: 'berry', name: '🐮 딸기섬 헛간', out: doorAt(13, 1
       }, 14);
     });
     roomDraw(sc, 3.6, 1.2, (g, x, y) => { shadow(g, x, y, 14); disc('#d8b050', x, y - 8, 14, g, 0.6); disc('#e8c870', x - 2, y - 10, 10, g, 0.5); for (let i = 0; i < 6; i++) px('#c8a040', x - 10 + i * 4, y - 12 + (i % 2) * 3, 1, 4, g); }, 2);
-    roomAct(sc, 3.6, 2.2, '🌾 건초더미에서 낮잠 자기', () => { player.x = roomPos(sc, 3.6, 1.4).x; player.y = roomPos(sc, 3.6, 1.4).y; player.dir = 0; restOnce('hay', 12, '건초 낮잠', '음~ 햇볕 냄새 나는 건초… 쿨쿨 💤', '💤'); });
+    roomAct(sc, 3.6, 2.2, '🌾 건초더미에서 낮잠 자기', () => restOnce('hay', 12, '건초 낮잠', '음~ 햇볕 냄새 나는 건초… 쿨쿨 💤', '💤', roomPos(sc, 3.6, 1.4)));
   } });
 
 /* ---------- 🚢 가라앉은 배 ---------- */
@@ -317,7 +326,16 @@ milkTick.push((dt) => { if (WHEEL.t > 0) WHEEL.t = Math.max(0, WHEEL.t - dt); })
 defRoom('candy', { isl: 'candy', name: '🍭 과자 집', out: { x: 24 * T + 8, y: 14 * T + 10 }, hint: '오븐에서 레시피대로 과자를 구워요',
   room: { w: 10, d: 7, wall: '#ffd8e8', stripe: '#ffb4c8', wallPat: 'heart', floor: 'check', floorColor: '#f4c890', accent: '#ff8fb1' },
   // 바깥 '과자 집 꾸미기'는 문 옆으로 비켜요
-  fix(I) { const it = I.sc.inter.find((o) => o.x === 24 * T + 8 && o.y === 14.6 * T); if (it) { it.x = 27 * T + 4; it.y = 14.4 * T; } },
+  fix(I) {
+    const it = I.sc.inter.find((o) => o.x === 24 * T + 8 && o.y === 14.6 * T); if (!it) return;
+    it.x = 21 * T + 2; it.y = 14.4 * T; // 집 왼쪽: 🍬 알사탕 바구니 앞에서 꾸며요
+    I.anim(21 * T + 2, 14 * T + 4, (g, x, y, t) => { // 알사탕 바구니 + 반짝
+      x = q(x); y = q(y); shadow(g, x, y, 7);
+      px('#c98a52', x - 6, y - 7, 12, 7, g); px('#a86a3a', x - 6, y - 7, 12, 1, g); px('#a86a3a', x - 2, y - 7, 1, 7, g); px('#a86a3a', x + 2, y - 7, 1, 7, g);
+      for (const [dx, c] of [[-4, '#ff6b8a'], [0, '#7fd3ff'], [4, '#ffd84a'], [-2, '#8fe08a'], [2, '#c8b0ff']]) disc(c, x + dx, y - 8 - (Math.abs(dx) === 2 ? 2 : 0), 2, g);
+      if (Math.sin(t * 3) > 0.6) px('#ffffff', x + 4, y - 13, 1, 1, g);
+    });
+  },
   build(sc) {
     roomDraw(sc, 0, -2.4, (g, x, y, t) => drawOven(g, x, y, t), 3);
     roomAct(sc, 0, -1.2, '🧁 오븐으로 과자 굽기', () => openBaking());

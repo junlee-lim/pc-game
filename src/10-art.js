@@ -228,6 +228,8 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
   if (eq.hand === 'balloon') { px('#ffffff', x + 7, y - 30 + bob, 1, 20, g); disc('#ff6b8a', x + 7, y - 33 + bob, 4, g, 1.2); }
   if (eq.hand === 'fishbag') { px('#ffffff', x + 7, y - 16 + bob, 1, 4, g); disc('#bfe8ff', x + 7, y - 10 + bob, 3, g); px('#ff9f43', x + 6, y - 10 + bob, 2, 1, g); }
   if (eq.hand && eq.hand.startsWith('plush_')) DINO_HAND(g, eq.hand, x + 8, y - 8 + bob); // 🦕 공룡 인형 (67d-dino.js)
+  if (eq.hand === 'ghostballoon') { px('#ffffff', x + 7, y - 26 + bob, 1, 16, g); const gy = y - 33 + bob + Math.sin(t * 2) * 1; disc('#ffe88a', x + 7, gy, 4, g); px('#ffe88a', x + 3, gy, 9, 4, g); px('#ffe88a', x + 3, gy + 4, 2, 1, g); px('#ffe88a', x + 7, gy + 4, 2, 1, g); px('#ffe88a', x + 10, gy + 4, 2, 1, g); px('#3b3060', x + 5, gy - 1, 1, 2, g); px('#3b3060', x + 8, gy - 1, 1, 2, g); if (Math.sin(t * 5) > 0.6) px('#ffffff', x + 12, gy - 4, 1, 1, g); } // 🎈 반짝 유령 풍선
+  if (eq.hand === 'mybrush') { px('#c98a52', x + 7, y - 22 + bob, 2, 12, g); px('#e9b54a', x + 7, y - 12 + bob, 2, 1, g); px('#2b1a12', x + 6, y - 11 + bob, 4, 3, g); px('#2b1a12', x + 7, y - 8 + bob, 2, 1, g); } // 🖌️ 명필 붓
   if (eq.hand === 'parasol') { px(PAL.woodDark, x + 7, y - 30 + bob, 1, 20, g); for (let i = 0; i < 7; i++) px(i % 2 ? '#fff6e6' : '#ff8fb1', x - 2 + i * 3, y - 33 + bob + Math.abs(i - 3) * 0.6, 3, 3, g); }
   const hy = y - 21 + bob;
   if (ears === 'bunny') { for (const s of [-1, 1]) { px(dark, x + s * 4 - 2, hy - 15, 5, 10, g); px(body, x + s * 4 - 1, hy - 14, 3, 9, g); if (dir !== 1) px(cheek, x + s * 4, hy - 12, 1, 6, g); } }
@@ -275,6 +277,7 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
     disc('#f4f0ff', x, gy - 2, 5, g, 0.9); px('#f4f0ff', x - 5, gy - 2, 10, 5, g); for (let i = 0; i < 3; i++) px('#f4f0ff', x - 5 + i * 4, gy + 3 + (i % 2), 3, 1, g);
     px('#3b3060', x - 2, gy - 3, 1, 2, g); px('#3b3060', x + 2, gy - 3, 1, 2, g); px('#ff9fc0', x - 4, gy, 1, 1, g); px('#ff9fc0', x + 4, gy, 1, 1, g);
   }
+  else if (hat === 'saturnband') { px('#5d3a8a', x - 7, hy - 7, 14, 2, g); px('#5d3a8a', x - 1, hy - 10, 2, 3, g); disc('#e8c070', x, hy - 13, 3, g); px('#fff6c8', x - 1, hy - 15, 1, 1, g); px('#c8a0ff', x - 6, hy - 13, 12, 1, g); px('#c8a0ff', x - 5, hy - 12, 1, 1, g); px('#c8a0ff', x + 4, hy - 14, 1, 1, g); } // 🪐 토성 고리 머리띠
   else if (hat === 'crown') { px('#e9b54a', x - 5, hy - 10, 10, 4, g); for (let i = 0; i < 3; i++) px('#e9b54a', x - 5 + i * 4, hy - 13, 2, 3, g); px('#d9455f', x - 1, hy - 9, 2, 2, g); }
   else if (hat === 'ribbon' || hat === 'blossom' || hat === 'flower') { const c = hat === 'blossom' ? '#ffb4c8' : '#ff6b8a'; px(c, x + 2, hy - 9, 4, 4, g); px(c, x + 7, hy - 9, 4, 4, g); px(shade(0xff6b8a, 0.7), x + 5, hy - 8, 3, 2, g); }
   else if (hat === 'melonhat') { disc('#3f9a3a', x, hy - 7, 7, g, 0.5); disc('#e8423a', x, hy - 8, 6, g, 0.4); px('#2b1a12', x - 2, hy - 9, 1, 1, g); px('#2b1a12', x + 2, hy - 8, 1, 1, g); }

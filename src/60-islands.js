@@ -269,13 +269,18 @@ SOUVENIRS.forEach((v, i) => (v.slot = SKY_SLOTS[i % SKY_SLOTS.length]));
 const skyObjs = {};
 const skyAll = () => [...SOUVENIRS, ...myArtSouvenirs()]; // 가게 기념품 + 내가 그린 기념품 (60c-myart.js)
 const skyLayout = (id) => S.skyLayout[id] || [...(skyAll().find((v) => v.id === id) || { slot: [0, 0] }).slot, 0, 0];
+let SKYV = null; // ☁️ 친구 하늘섬 구경 중이면 친구 기념품 · 그림으로 보여요 (67h-skyvisit.js)
+const skyPlace = (o, sc, L) => { o.x = (sc.cx + clamp(+L[0] || 0, -17, 17)) * T; o.y = (sc.cy + clamp(+L[1] || 0, -11, 11)) * T + 8; };
 function refreshSky(sc = ISL_SCENES.sky) {
+  if (!sc) return;
+  const V = SKYV;
   for (const v of skyAll()) {
     const o = skyObjs[v.id]; if (!o) continue;
-    const L = skyLayout(v.id);
-    o.x = (sc.cx + clamp(+L[0] || 0, -17, 17)) * T; o.y = (sc.cy + clamp(+L[1] || 0, -11, 11)) * T + 8;
-    o.off = !S.skyItems.includes(v.id) || !!L[3];
+    const L = V ? V.layout[v.id] || [...v.slot, 0, 0] : skyLayout(v.id);
+    skyPlace(o, sc, L);
+    o.off = V ? v.custom || !V.items.includes(v.id) || !!L[3] : !S.skyItems.includes(v.id) || !!L[3]; // 구경 중엔 내 그림은 숨겨요
   }
+  if (V) for (const o of V.objs) { const L = V.layout[o.vid] || [...o.slot, 0, 0]; skyPlace(o, sc, L); o.off = !V.items.includes(o.vid) || !!L[3]; }
 }
 
 /* ---------- 섬 장면 만들기 (처음 갈 때 지어요) ---------- */
@@ -352,6 +357,7 @@ function openSouvenirShop() {
 const SD = { idx: 0, list: [] };
 function startSkyDeco() {
   if (SC.id !== 'sky') return;
+  if (SKYV) { sfx.no(); toast(`☁️ ${SKYV.name}님의 하늘섬은 구경만 할 수 있어요`, 2.6); return; }
   SD.list = skyAll().filter((v) => S.skyItems.includes(v.id));
   if (!SD.list.length) { sfx.no(); toast('아직 기념품이 없어요. 별빛섬 기념품 가게에서 사 보세요 🎁', 3); return; }
   for (const v of SD.list) if (!S.skyLayout[v.id]) S.skyLayout[v.id] = skyLayout(v.id);
