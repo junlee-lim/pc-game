@@ -61,8 +61,10 @@ const cleanEq = (eq) => {
 // 내 모습: 색은 0xRRGGBB 숫자, 귀는 정해진 것 중 하나 (자세한 검사는 게임 쪽에서 한 번 더 해요)
 const cleanLook = (l) => (l && typeof l === 'object' ? {
   color: Number.isInteger(l.color) && l.color >= 0 && l.color <= 0xffffff ? l.color : 0xfff1df,
-  ears: ['bear', 'cat', 'bunny'].includes(l.ears) ? l.ears : 'bear',
+  ears: ['bear', 'cat', 'bunny', 'none'].includes(l.ears) ? l.ears : 'bear',
   accent: Number.isInteger(l.accent) && l.accent >= 0 && l.accent <= 0xffffff ? l.accent : 0xffa3b8,
+  face: str(l.face, 12) || 'basic', // 표정 · 안경 (자세한 검사는 게임 쪽에서)
+  glasses: str(l.glasses, 12) || 'none',
 } : null);
 const PET_IDS = ['dog', 'cat', 'chick', 'hamster', 'bunny', 'fox', 'penguin', 'dragon', 'unicorn'];
 const petItem = (v) => { const id = str(v, 12); return /^p[a-z]+$/.test(id) ? id : ''; };

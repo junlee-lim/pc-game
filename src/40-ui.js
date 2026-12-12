@@ -16,7 +16,7 @@ function updateHUD() {
   }
   // 상호작용 안내
   const pr = $('prompt');
-  if (['deco', 'fish', 'stars', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout', 'onhang'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
+  if (['deco', 'fish', 'stars', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout', 'onhang', 'name'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
   if (near && state === 'play') { const t = `<kbd>E</kbd> ${escHtml(near.label)}`; if (pr.innerHTML !== t) pr.innerHTML = t; pr.classList.remove('hidden'); }
   else pr.classList.add('hidden');
 }
@@ -185,13 +185,44 @@ function openLookMenu(first = false) {
     title: first ? '🐻 반가워요! 내 모습을 골라 볼까요?' : '🐻 내 모습 바꾸기',
     desc: () => '<kbd>←</kbd><kbd>→</kbd> 로 바꿔 보세요. 온라인 친구들에게도 이 모습으로 보여요!',
     items: () => [
+      { label: '✏️ 이름', right: escHtml(ON.name), act: () => { const keep = { ...cur }; setTimeout(() => openNameBox(false, () => { look = { ...keep }; openLookMenu(first); }), 0); return false; } },
       row('🎨', '몸 색', LOOK_COLORS, 'color'), row('👂', '귀 모양', LOOK_EARS, 'ears'), row('🌸', '볼터치', LOOK_ACCENTS, 'accent'),
-      { label: '🎲 아무거나!', act: () => { cur.color = pick(LOOK_COLORS)[0]; cur.ears = pick(LOOK_EARS)[0]; cur.accent = pick(LOOK_ACCENTS)[0]; look = { ...cur }; sfx.select(); return true; } },
+      row('😊', '표정', LOOK_FACES, 'face'), row('👓', '안경', LOOK_GLASSES, 'glasses'),
+      { label: '🎲 아무거나!', act: () => { for (const [k, l] of [['color', LOOK_COLORS], ['ears', LOOK_EARS], ['accent', LOOK_ACCENTS], ['face', LOOK_FACES], ['glasses', LOOK_GLASSES]]) cur[k] = pick(l)[0]; look = { ...cur }; sfx.select(); return true; } },
       { label: '✅ 이걸로 할래요', act: () => { saved = true; S.look = { ...cur }; persist(); sfx.ok(); setTimeout(() => say(player, first ? '안녕! 오늘은 뭐 하고 놀까? 🌼' : '짠~ 어때요? ✨', 3), 200); return false; } },
     ],
-    onClose: () => { if (saved) return; look = before; if (first) { S.look = { ...before }; persist(); } },
+    onClose: () => { if (saved || naming) return; look = before; if (first) { S.look = { ...before }; persist(); } },
   });
 }
+
+/* ---------- ✏️ 이름 짓기 (처음 시작할 때 · 내 모습 바꾸기에서) ---------- */
+let naming = false;
+const nameBox = document.createElement('div');
+nameBox.id = 'nameBox'; nameBox.className = 'panel hidden';
+nameBox.innerHTML = '<h2>✏️ 이름을 지어 주세요</h2><p class="desc">마을 친구들과 온라인 친구들에게 이 이름으로 보여요 (12글자까지)</p><input maxlength="12" autocomplete="off" spellcheck="false"><div class="btns"><button type="button" class="ok">✅ 이걸로 할래요</button><button type="button" class="no">그대로 둘래요</button></div>';
+document.body.appendChild(nameBox);
+const nameInput = nameBox.querySelector('input');
+let nameThen = null;
+function openNameBox(first, then) {
+  naming = true; nameThen = then; keys.clear(); state = 'name';
+  nameBox.querySelector('h2').textContent = first ? '🌼 반가워요! 이름이 뭐예요?' : '✏️ 이름 바꾸기';
+  nameBox.querySelector('.no').textContent = first ? `"${ON.name}"(으)로 할래요` : '그대로 둘래요';
+  nameInput.value = first ? '' : ON.name; nameInput.placeholder = ON.name;
+  nameBox.classList.remove('hidden'); setTimeout(() => nameInput.focus(), 30);
+}
+function closeNameBox(ok) {
+  const v = nameInput.value.replace(/[<>\u0000-\u001f]/g, '').trim();
+  if (ok && v && v !== ON.name) setOnlineName(v);
+  nameBox.classList.add('hidden'); nameInput.blur(); keys.clear(); naming = false; state = 'play';
+  sfx.ok(); const f = nameThen; nameThen = null; if (f) f();
+}
+nameInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); closeNameBox(true); }
+  else if (e.code === 'Escape') { e.preventDefault(); closeNameBox(false); }
+});
+nameBox.querySelector('.ok').addEventListener('click', () => closeNameBox(true));
+nameBox.querySelector('.no').addEventListener('click', () => closeNameBox(false));
 
 /* ---------- Esc 메뉴 ---------- */
 // 자주 쓰는 것만 앞에 두고, 소리 · 저장 코드 같은 건 ⚙️ 설정 안에 모아 둬요
@@ -293,7 +324,7 @@ function startGame() {
   setHelp(save.get('helpOpen', true));
   mmCanvas.classList.remove('hidden');
   sfx.ok(); renderBar();
-  if (!S.look) setTimeout(() => openLookMenu(true), 500);
+  if (!S.look) setTimeout(() => openNameBox(true, () => openLookMenu(true)), 500);
   else setTimeout(() => say(player, '안녕! 오늘은 뭐 하고 놀까? 🌼', 3), 500);
   if (document.body.classList.contains('touch') && !save.get('touchTip', false)) { save.set('touchTip', true); setTimeout(() => toast('🕹️ 왼쪽 조이스틱으로 걷고 A 버튼으로 이용해요 · 왼쪽 위 H 를 누르면 조작 안내가 나와요', 5), 1200); }
   if (save.get('helpOpen', true)) setTimeout(() => { if (!$('help').classList.contains('hidden')) { setHelp(false); toast('조작 안내는 왼쪽 위 H 동그라미(또는 H 키)로 다시 볼 수 있어요', 3); } }, 20000);

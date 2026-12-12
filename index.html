@@ -73,6 +73,13 @@
     #savebox textarea { width: 100%; height: 110px; box-sizing: border-box; padding: 8px; resize: none; font: 12px/1.4 monospace; color: var(--ink); background: #fff8e8; border: 3px solid var(--wood-dark); outline: none; word-break: break-all; }
     #savebox .foot { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
     #savebox .ok { color: #2f7a2e; } #savebox .err { color: #c0392b; }
+    #nameBox { left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(420px, 92vw); padding: 22px 24px 18px; z-index: 21; }
+    #nameBox h2 { margin: 0 0 6px; font-size: 19px; color: var(--wood-dark); }
+    #nameBox .desc { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+    #nameBox input { width: 100%; box-sizing: border-box; padding: 10px 12px; font: 18px Galmuri11, monospace; color: var(--ink); background: #fff8e8; border: 3px solid var(--wood-dark); outline: none; }
+    #nameBox .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    #nameBox button { flex: 1; padding: 9px 10px; font: 14px Galmuri11, monospace; color: var(--ink); background: #ffe9a8; border: 3px solid var(--wood); cursor: pointer; }
+    #nameBox button.no { background: #f8eedc; border-color: #d8c4a0; }
 
     /* 대화창 */
     #talk { left: 50%; bottom: 100px; transform: translateX(-50%); width: min(780px, 94vw); padding: 22px 28px 22px; font-size: 17px; line-height: 1.65; }
@@ -540,15 +547,19 @@ const hearts = (name) => '❤️'.repeat(friendLv(name)) + '🤍'.repeat(5 - fri
 
 /* ---------- 내 모습 (3D 버전과 같은 목록) ---------- */
 const LOOK_COLORS = [[0xfff1df, '크림'], [0xc69a6b, '코코아'], [0xffd6e2, '딸기우유'], [0xcde8ff, '하늘'], [0xd8f5e8, '민트'], [0xfff3b0, '바나나'], [0xe6dcff, '라벤더'], [0xd9d4d0, '구름 회색'], [0x8a8a92, '먹구름']];
-const LOOK_EARS = [['bear', '🐻 곰'], ['cat', '🐱 고양이'], ['bunny', '🐰 토끼']];
+const LOOK_EARS = [['bear', '🐻 곰'], ['cat', '🐱 고양이'], ['bunny', '🐰 토끼'], ['none', '🙂 귀 없음']];
+const LOOK_FACES = [['basic', '동글 눈'], ['happy', '웃는 눈'], ['sparkle', '반짝 눈'], ['smile', '활짝 웃음'], ['cat', '고양이 입'], ['wink', '윙크'], ['shy', '부끄부끄'], ['sleepy', '졸린 눈']];
+const LOOK_GLASSES = [['none', '안경 없음'], ['round', '동글 안경'], ['square', '네모 안경'], ['gold', '금테 안경'], ['half', '반달 안경'], ['heart', '하트 안경']];
 const LOOK_ACCENTS = [[0xffa3b8, '분홍'], [0xffb37a, '살구'], [0xff7f7f, '빨강'], [0xc3a6ff, '보라'], [0x8fc8ff, '파랑']];
-const DEFAULT_LOOK = { color: 0xfff1df, ears: 'bear', accent: 0xffa3b8 };
+const DEFAULT_LOOK = { color: 0xfff1df, ears: 'bear', accent: 0xffa3b8, face: 'basic', glasses: 'none' };
 function validLook(l) {
   const ok = (list, v) => list.some((o) => o[0] === v);
   return l && typeof l === 'object' ? {
     color: ok(LOOK_COLORS, l.color) ? l.color : DEFAULT_LOOK.color,
     ears: ok(LOOK_EARS, l.ears) ? l.ears : DEFAULT_LOOK.ears,
     accent: ok(LOOK_ACCENTS, l.accent) ? l.accent : DEFAULT_LOOK.accent,
+    face: ok(LOOK_FACES, l.face) ? l.face : DEFAULT_LOOK.face,
+    glasses: ok(LOOK_GLASSES, l.glasses) ? l.glasses : DEFAULT_LOOK.glasses,
   } : { ...DEFAULT_LOOK };
 }
 const validEq = (eq) => { const out = {}; if (eq && typeof eq === 'object') for (const s of ['hat', 'face', 'hand']) if (SHOP_ITEMS.some((i) => i.id === eq[s])) out[s] = eq[s]; return out; };
@@ -783,6 +794,7 @@ function drawSteam(g, x, y, t) {
 }
 
 /* ---------- 동물 친구 (플레이어 · NPC · 온라인 친구 공용) ---------- */
+const CAT_EAR = ['.D....', '.DD...', 'DBBD..', 'DBPBD.', 'DBPPBD', 'DBBBBD', '.DBBBD']; // 왼쪽 고양이 귀 (x-7 부터)
 // look: { color, ears, accent } (3D 버전과 같은 값), dir: 0 아래 1 위 2 왼쪽 3 오른쪽, step: 걷는 동작 0~3
 function drawCritter(g, x, y, look, dir, step, t, eq) {
   look = look || DEFAULT_LOOK; eq = eq || {};
@@ -803,18 +815,31 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
   if (eq.hand === 'parasol') { px(PAL.woodDark, x + 7, y - 30 + bob, 1, 20, g); for (let i = 0; i < 7; i++) px(i % 2 ? '#fff6e6' : '#ff8fb1', x - 2 + i * 3, y - 33 + bob + Math.abs(i - 3) * 0.6, 3, 3, g); }
   const hy = y - 21 + bob;
   if (ears === 'bunny') { for (const s of [-1, 1]) { px(dark, x + s * 4 - 2, hy - 15, 5, 10, g); px(body, x + s * 4 - 1, hy - 14, 3, 9, g); if (dir !== 1) px(cheek, x + s * 4, hy - 12, 1, 6, g); } }
-  else if (ears === 'cat') { for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) px(dark, x + s * 5 - (s < 0 ? i : 4 - i) - 1, hy - 9 + i, i + 2, 1, g); px(body, x + s * 5 - 1, hy - 6, 2, 2, g); } }
-  else { for (const s of [-1, 1]) { disc(dark, x + s * 6, hy - 6, 3, g); disc(body, x + s * 6, hy - 6, 2, g); if (dir !== 1) px(cheek, x + s * 6, hy - 6, 1, 1, g); } }
+  else if (ears === 'cat') { // 위로 쫑긋 솟은 세모 귀 (D 테두리 · B 털 · P 귀 안쪽), 오른쪽 귀는 거울처럼
+    const C = { D: dark, B: body, P: dir === 1 ? body : cheek };
+    CAT_EAR.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (C[row[c]]) for (const sd of [-1, 1]) px(C[row[c]], sd < 0 ? x - 7 + c : x + 6 - c, hy - 12 + r, 1, 1, g); });
+  }
+  else if (ears === 'bear') { for (const s of [-1, 1]) { disc(dark, x + s * 6, hy - 6, 3, g); disc(body, x + s * 6, hy - 6, 2, g); if (dir !== 1) px(cheek, x + s * 6, hy - 6, 1, 1, g); } }
+  // none: 귀 없음 (동글동글 머리만)
   disc(dark, x, hy, 8, g, 0.88); disc(body, x, hy, 7, g, 0.84);
+  const face = look.face || 'basic', E = '#2b1a12';
   if (dir === 0) {
     const blink = Math.sin(t * 2.1 + x * 0.37) > 0.985;
-    if (blink) { px('#2b1a12', x - 4, hy, 2, 1, g); px('#2b1a12', x + 3, hy, 2, 1, g); }
-    else { px('#2b1a12', x - 4, hy - 1, 2, 3, g); px('#2b1a12', x + 3, hy - 1, 2, 3, g); px('#ffffff', x - 4, hy - 1, 1, 1, g); px('#ffffff', x + 3, hy - 1, 1, 1, g); }
-    px(cheek, x - 6, hy + 2, 2, 1, g); px(cheek, x + 5, hy + 2, 2, 1, g); px('#2b1a12', x, hy + 2, 1, 1, g);
+    for (const ex of [x - 4, x + 3]) drawEye(g, ex, hy, face === 'wink' && ex > x ? 'happy' : face === 'wink' ? 'basic' : face, blink, ex < x);
+    px(cheek, x - 6, hy + 2, 2, 1, g); px(cheek, x + 5, hy + 2, 2, 1, g); px(E, x, hy + 2, 1, 1, g);
+    if (face === 'happy' || face === 'wink') { px(E, x - 1, hy + 3, 1, 1, g); px(E, x + 1, hy + 3, 1, 1, g); } // 방긋
+    else if (face === 'smile') { px(E, x - 1, hy + 3, 3, 1, g); px('#e0435a', x - 1, hy + 4, 3, 1, g); px('#ff8fa3', x, hy + 4, 1, 1, g); } // 입을 활짝
+    else if (face === 'cat') { px(E, x - 2, hy + 3, 1, 1, g); px(E, x - 1, hy + 4, 1, 1, g); px(E, x, hy + 3, 1, 1, g); px(E, x + 1, hy + 4, 1, 1, g); px(E, x + 2, hy + 3, 1, 1, g); } // ω
+    else if (face === 'shy') { px(cheek, x - 7, hy + 1, 3, 2, g); px(cheek, x + 5, hy + 1, 3, 2, g); }
+    drawGlasses(g, x, hy, look.glasses, 0);
     if (eq.face === 'glasses') { px('#1e1e28', x - 6, hy - 2, 5, 3, g); px('#1e1e28', x + 2, hy - 2, 5, 3, g); px('#1e1e28', x - 1, hy - 1, 3, 1, g); }
   } else if (dir >= 2) {
-    const s = dir === 2 ? -1 : 1;
-    px('#2b1a12', x + s * 4 - (s < 0 ? 1 : 0), hy - 1, 2, 3, g); px(cheek, x + s * 5 - (s < 0 ? 1 : 0), hy + 2, 2, 1, g); px('#2b1a12', x + s * 7, hy + 1, 1, 1, g);
+    const s = dir === 2 ? -1 : 1, ex = x + s * 4 - (s < 0 ? 1 : 0);
+    const shut = face === 'happy' || face === 'sleepy' || face === 'shy';
+    if (shut) { px(E, ex, hy, 2, 1, g); if (face === 'happy') px(E, ex + (s < 0 ? 0 : 1), hy - 1, 1, 1, g); } else px(E, ex, hy - 1, 2, face === 'sparkle' ? 4 : 3, g);
+    px(cheek, x + s * 5 - (s < 0 ? 1 : 0), hy + 2, face === 'shy' ? 3 : 2, 1, g); px(E, x + s * 7, hy + 1, 1, 1, g);
+    if (face === 'smile') px('#e0435a', x + s * 6, hy + 3, 1, 1, g);
+    drawGlasses(g, x, hy, look.glasses, s);
   }
   if (eq.face) drawFaceItem(g, x, hy, eq.face, dir);
   // 모자
@@ -828,6 +853,32 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
   else if (hat === 'knithat') { disc('#ff8fb1', x, hy - 6, 7, g, 0.6); px('#fff3d6', x - 7, hy - 5, 14, 2, g); disc('#ffffff', x, hy - 11, 2, g); }
   else if (hat === 'starband') { px('#7a5ad6', x - 7, hy - 7, 14, 2, g); px('#ffd84a', x - 1, hy - 11, 3, 3, g); px('#ffd84a', x - 2, hy - 10, 5, 1, g); }
   else if (hat) { px('#5d8fd6', x - 6, hy - 10, 12, 5, g); px('#3f6db0', x - 7, hy - 6, 14, 2, g); px('#ffffff', x - 1, hy - 12, 2, 2, g); }
+}
+
+/* ---------- 😊 표정 · 👓 안경 (내 모습에서 골라요) ---------- */
+// 눈 하나 (ex: 왼쪽 위 픽셀, left: 왼쪽 눈인가요)
+function drawEye(g, ex, hy, face, blink, left) {
+  const E = '#2b1a12';
+  if (face === 'happy') { px(E, ex - 1, hy, 1, 1, g); px(E, ex, hy - 1, 2, 1, g); px(E, ex + 2, hy, 1, 1, g); return; } // ^
+  if (face === 'sleepy') { px(E, ex - 1, hy + 1, 4, 1, g); return; } // —
+  if (face === 'shy') { const a = left ? ex : ex + 1, b = left ? ex + 1 : ex; px(E, a, hy - 1, 1, 1, g); px(E, b, hy, 1, 1, g); px(E, a, hy + 1, 1, 1, g); return; } // > <
+  if (blink) { px(E, ex, hy, 2, 1, g); return; }
+  if (face === 'sparkle') { px(E, ex, hy - 2, 2, 4, g); px('#ffffff', ex, hy - 2, 1, 1, g); px('#ffffff', ex + 1, hy + 1, 1, 1, g); return; } // 반짝
+  px(E, ex, hy - 1, 2, 3, g); px('#ffffff', ex, hy - 1, 1, 1, g);
+}
+// 안경: 앞모습(s 0)은 두 알, 옆모습(s -1 · 1)은 한 알과 다리
+const GLASS_COL = { round: '#2b2b33', square: '#7a4a28', gold: '#d9a520', half: '#5b4a8a', heart: '#ff5c8a' };
+function drawGlasses(g, x, hy, kind, s) {
+  const c = GLASS_COL[kind]; if (!c) return;
+  const lens = (l) => { // l: 알 왼쪽 끝 (가로 6 · 세로 6)
+    if (kind === 'heart') { g.globalAlpha = 0.35; px(c, l + 1, hy - 1, 4, 3, g); g.globalAlpha = 1; px(c, l, hy - 2, 2, 1, g); px(c, l + 4, hy - 2, 2, 1, g); px(c, l, hy - 1, 1, 2, g); px(c, l + 5, hy - 1, 1, 2, g); px(c, l + 1, hy + 1, 1, 1, g); px(c, l + 4, hy + 1, 1, 1, g); px(c, l + 2, hy + 2, 2, 1, g); return; }
+    if (kind !== 'half') px(c, l + (kind === 'square' ? 0 : 1), hy - 3, kind === 'square' ? 6 : 4, 1, g);
+    px(c, l, hy - (kind === 'half' ? 0 : 2), 1, kind === 'half' ? 2 : 4, g); px(c, l + 5, hy - (kind === 'half' ? 0 : 2), 1, kind === 'half' ? 2 : 4, g);
+    px(c, l + (kind === 'square' ? 0 : 1), hy + 2, kind === 'square' ? 6 : 4, 1, g);
+    g.globalAlpha = 0.18; px('#ffffff', l + 1, hy - 2, 4, 4, g); g.globalAlpha = 1; // 반짝 유리
+  };
+  if (!s) { lens(x - 6); lens(x + 1); px(c, x, hy - 1, 1, 1, g); return; }
+  lens(s < 0 ? x - 7 : x + 2); px(c, s < 0 ? x - 1 : x - 2, hy - 1, 4, 1, g); // 다리는 귀 쪽으로
 }
 
 /* ---------- 🎭 가면 · 얼굴 소품 (선글라스는 위에서 따로) ----------
@@ -1558,7 +1609,7 @@ function updateHUD() {
   }
   // 상호작용 안내
   const pr = $('prompt');
-  if (['deco', 'fish', 'stars', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout', 'onhang'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
+  if (['deco', 'fish', 'stars', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout', 'onhang', 'name'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
   if (near && state === 'play') { const t = `<kbd>E</kbd> ${escHtml(near.label)}`; if (pr.innerHTML !== t) pr.innerHTML = t; pr.classList.remove('hidden'); }
   else pr.classList.add('hidden');
 }
@@ -1727,13 +1778,44 @@ function openLookMenu(first = false) {
     title: first ? '🐻 반가워요! 내 모습을 골라 볼까요?' : '🐻 내 모습 바꾸기',
     desc: () => '<kbd>←</kbd><kbd>→</kbd> 로 바꿔 보세요. 온라인 친구들에게도 이 모습으로 보여요!',
     items: () => [
+      { label: '✏️ 이름', right: escHtml(ON.name), act: () => { const keep = { ...cur }; setTimeout(() => openNameBox(false, () => { look = { ...keep }; openLookMenu(first); }), 0); return false; } },
       row('🎨', '몸 색', LOOK_COLORS, 'color'), row('👂', '귀 모양', LOOK_EARS, 'ears'), row('🌸', '볼터치', LOOK_ACCENTS, 'accent'),
-      { label: '🎲 아무거나!', act: () => { cur.color = pick(LOOK_COLORS)[0]; cur.ears = pick(LOOK_EARS)[0]; cur.accent = pick(LOOK_ACCENTS)[0]; look = { ...cur }; sfx.select(); return true; } },
+      row('😊', '표정', LOOK_FACES, 'face'), row('👓', '안경', LOOK_GLASSES, 'glasses'),
+      { label: '🎲 아무거나!', act: () => { for (const [k, l] of [['color', LOOK_COLORS], ['ears', LOOK_EARS], ['accent', LOOK_ACCENTS], ['face', LOOK_FACES], ['glasses', LOOK_GLASSES]]) cur[k] = pick(l)[0]; look = { ...cur }; sfx.select(); return true; } },
       { label: '✅ 이걸로 할래요', act: () => { saved = true; S.look = { ...cur }; persist(); sfx.ok(); setTimeout(() => say(player, first ? '안녕! 오늘은 뭐 하고 놀까? 🌼' : '짠~ 어때요? ✨', 3), 200); return false; } },
     ],
-    onClose: () => { if (saved) return; look = before; if (first) { S.look = { ...before }; persist(); } },
+    onClose: () => { if (saved || naming) return; look = before; if (first) { S.look = { ...before }; persist(); } },
   });
 }
+
+/* ---------- ✏️ 이름 짓기 (처음 시작할 때 · 내 모습 바꾸기에서) ---------- */
+let naming = false;
+const nameBox = document.createElement('div');
+nameBox.id = 'nameBox'; nameBox.className = 'panel hidden';
+nameBox.innerHTML = '<h2>✏️ 이름을 지어 주세요</h2><p class="desc">마을 친구들과 온라인 친구들에게 이 이름으로 보여요 (12글자까지)</p><input maxlength="12" autocomplete="off" spellcheck="false"><div class="btns"><button type="button" class="ok">✅ 이걸로 할래요</button><button type="button" class="no">그대로 둘래요</button></div>';
+document.body.appendChild(nameBox);
+const nameInput = nameBox.querySelector('input');
+let nameThen = null;
+function openNameBox(first, then) {
+  naming = true; nameThen = then; keys.clear(); state = 'name';
+  nameBox.querySelector('h2').textContent = first ? '🌼 반가워요! 이름이 뭐예요?' : '✏️ 이름 바꾸기';
+  nameBox.querySelector('.no').textContent = first ? `"${ON.name}"(으)로 할래요` : '그대로 둘래요';
+  nameInput.value = first ? '' : ON.name; nameInput.placeholder = ON.name;
+  nameBox.classList.remove('hidden'); setTimeout(() => nameInput.focus(), 30);
+}
+function closeNameBox(ok) {
+  const v = nameInput.value.replace(/[<>\u0000-\u001f]/g, '').trim();
+  if (ok && v && v !== ON.name) setOnlineName(v);
+  nameBox.classList.add('hidden'); nameInput.blur(); keys.clear(); naming = false; state = 'play';
+  sfx.ok(); const f = nameThen; nameThen = null; if (f) f();
+}
+nameInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); closeNameBox(true); }
+  else if (e.code === 'Escape') { e.preventDefault(); closeNameBox(false); }
+});
+nameBox.querySelector('.ok').addEventListener('click', () => closeNameBox(true));
+nameBox.querySelector('.no').addEventListener('click', () => closeNameBox(false));
 
 /* ---------- Esc 메뉴 ---------- */
 // 자주 쓰는 것만 앞에 두고, 소리 · 저장 코드 같은 건 ⚙️ 설정 안에 모아 둬요
@@ -1835,7 +1917,7 @@ function startGame() {
   setHelp(save.get('helpOpen', true));
   mmCanvas.classList.remove('hidden');
   sfx.ok(); renderBar();
-  if (!S.look) setTimeout(() => openLookMenu(true), 500);
+  if (!S.look) setTimeout(() => openNameBox(true, () => openLookMenu(true)), 500);
   else setTimeout(() => say(player, '안녕! 오늘은 뭐 하고 놀까? 🌼', 3), 500);
   if (document.body.classList.contains('touch') && !save.get('touchTip', false)) { save.set('touchTip', true); setTimeout(() => toast('🕹️ 왼쪽 조이스틱으로 걷고 A 버튼으로 이용해요 · 왼쪽 위 H 를 누르면 조작 안내가 나와요', 5), 1200); }
   if (save.get('helpOpen', true)) setTimeout(() => { if (!$('help').classList.contains('hidden')) { setHelp(false); toast('조작 안내는 왼쪽 위 H 동그라미(또는 H 키)로 다시 볼 수 있어요', 3); } }, 20000);

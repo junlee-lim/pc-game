@@ -209,6 +209,7 @@ function drawSteam(g, x, y, t) {
 }
 
 /* ---------- 동물 친구 (플레이어 · NPC · 온라인 친구 공용) ---------- */
+const CAT_EAR = ['.D....', '.DD...', 'DBBD..', 'DBPBD.', 'DBPPBD', 'DBBBBD', '.DBBBD']; // 왼쪽 고양이 귀 (x-7 부터)
 // look: { color, ears, accent } (3D 버전과 같은 값), dir: 0 아래 1 위 2 왼쪽 3 오른쪽, step: 걷는 동작 0~3
 function drawCritter(g, x, y, look, dir, step, t, eq) {
   look = look || DEFAULT_LOOK; eq = eq || {};
@@ -229,18 +230,31 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
   if (eq.hand === 'parasol') { px(PAL.woodDark, x + 7, y - 30 + bob, 1, 20, g); for (let i = 0; i < 7; i++) px(i % 2 ? '#fff6e6' : '#ff8fb1', x - 2 + i * 3, y - 33 + bob + Math.abs(i - 3) * 0.6, 3, 3, g); }
   const hy = y - 21 + bob;
   if (ears === 'bunny') { for (const s of [-1, 1]) { px(dark, x + s * 4 - 2, hy - 15, 5, 10, g); px(body, x + s * 4 - 1, hy - 14, 3, 9, g); if (dir !== 1) px(cheek, x + s * 4, hy - 12, 1, 6, g); } }
-  else if (ears === 'cat') { for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) px(dark, x + s * 5 - (s < 0 ? i : 4 - i) - 1, hy - 9 + i, i + 2, 1, g); px(body, x + s * 5 - 1, hy - 6, 2, 2, g); } }
-  else { for (const s of [-1, 1]) { disc(dark, x + s * 6, hy - 6, 3, g); disc(body, x + s * 6, hy - 6, 2, g); if (dir !== 1) px(cheek, x + s * 6, hy - 6, 1, 1, g); } }
+  else if (ears === 'cat') { // 위로 쫑긋 솟은 세모 귀 (D 테두리 · B 털 · P 귀 안쪽), 오른쪽 귀는 거울처럼
+    const C = { D: dark, B: body, P: dir === 1 ? body : cheek };
+    CAT_EAR.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (C[row[c]]) for (const sd of [-1, 1]) px(C[row[c]], sd < 0 ? x - 7 + c : x + 6 - c, hy - 12 + r, 1, 1, g); });
+  }
+  else if (ears === 'bear') { for (const s of [-1, 1]) { disc(dark, x + s * 6, hy - 6, 3, g); disc(body, x + s * 6, hy - 6, 2, g); if (dir !== 1) px(cheek, x + s * 6, hy - 6, 1, 1, g); } }
+  // none: 귀 없음 (동글동글 머리만)
   disc(dark, x, hy, 8, g, 0.88); disc(body, x, hy, 7, g, 0.84);
+  const face = look.face || 'basic', E = '#2b1a12';
   if (dir === 0) {
     const blink = Math.sin(t * 2.1 + x * 0.37) > 0.985;
-    if (blink) { px('#2b1a12', x - 4, hy, 2, 1, g); px('#2b1a12', x + 3, hy, 2, 1, g); }
-    else { px('#2b1a12', x - 4, hy - 1, 2, 3, g); px('#2b1a12', x + 3, hy - 1, 2, 3, g); px('#ffffff', x - 4, hy - 1, 1, 1, g); px('#ffffff', x + 3, hy - 1, 1, 1, g); }
-    px(cheek, x - 6, hy + 2, 2, 1, g); px(cheek, x + 5, hy + 2, 2, 1, g); px('#2b1a12', x, hy + 2, 1, 1, g);
+    for (const ex of [x - 4, x + 3]) drawEye(g, ex, hy, face === 'wink' && ex > x ? 'happy' : face === 'wink' ? 'basic' : face, blink, ex < x);
+    px(cheek, x - 6, hy + 2, 2, 1, g); px(cheek, x + 5, hy + 2, 2, 1, g); px(E, x, hy + 2, 1, 1, g);
+    if (face === 'happy' || face === 'wink') { px(E, x - 1, hy + 3, 1, 1, g); px(E, x + 1, hy + 3, 1, 1, g); } // 방긋
+    else if (face === 'smile') { px(E, x - 1, hy + 3, 3, 1, g); px('#e0435a', x - 1, hy + 4, 3, 1, g); px('#ff8fa3', x, hy + 4, 1, 1, g); } // 입을 활짝
+    else if (face === 'cat') { px(E, x - 2, hy + 3, 1, 1, g); px(E, x - 1, hy + 4, 1, 1, g); px(E, x, hy + 3, 1, 1, g); px(E, x + 1, hy + 4, 1, 1, g); px(E, x + 2, hy + 3, 1, 1, g); } // ω
+    else if (face === 'shy') { px(cheek, x - 7, hy + 1, 3, 2, g); px(cheek, x + 5, hy + 1, 3, 2, g); }
+    drawGlasses(g, x, hy, look.glasses, 0);
     if (eq.face === 'glasses') { px('#1e1e28', x - 6, hy - 2, 5, 3, g); px('#1e1e28', x + 2, hy - 2, 5, 3, g); px('#1e1e28', x - 1, hy - 1, 3, 1, g); }
   } else if (dir >= 2) {
-    const s = dir === 2 ? -1 : 1;
-    px('#2b1a12', x + s * 4 - (s < 0 ? 1 : 0), hy - 1, 2, 3, g); px(cheek, x + s * 5 - (s < 0 ? 1 : 0), hy + 2, 2, 1, g); px('#2b1a12', x + s * 7, hy + 1, 1, 1, g);
+    const s = dir === 2 ? -1 : 1, ex = x + s * 4 - (s < 0 ? 1 : 0);
+    const shut = face === 'happy' || face === 'sleepy' || face === 'shy';
+    if (shut) { px(E, ex, hy, 2, 1, g); if (face === 'happy') px(E, ex + (s < 0 ? 0 : 1), hy - 1, 1, 1, g); } else px(E, ex, hy - 1, 2, face === 'sparkle' ? 4 : 3, g);
+    px(cheek, x + s * 5 - (s < 0 ? 1 : 0), hy + 2, face === 'shy' ? 3 : 2, 1, g); px(E, x + s * 7, hy + 1, 1, 1, g);
+    if (face === 'smile') px('#e0435a', x + s * 6, hy + 3, 1, 1, g);
+    drawGlasses(g, x, hy, look.glasses, s);
   }
   if (eq.face) drawFaceItem(g, x, hy, eq.face, dir);
   // 모자
@@ -254,6 +268,32 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
   else if (hat === 'knithat') { disc('#ff8fb1', x, hy - 6, 7, g, 0.6); px('#fff3d6', x - 7, hy - 5, 14, 2, g); disc('#ffffff', x, hy - 11, 2, g); }
   else if (hat === 'starband') { px('#7a5ad6', x - 7, hy - 7, 14, 2, g); px('#ffd84a', x - 1, hy - 11, 3, 3, g); px('#ffd84a', x - 2, hy - 10, 5, 1, g); }
   else if (hat) { px('#5d8fd6', x - 6, hy - 10, 12, 5, g); px('#3f6db0', x - 7, hy - 6, 14, 2, g); px('#ffffff', x - 1, hy - 12, 2, 2, g); }
+}
+
+/* ---------- 😊 표정 · 👓 안경 (내 모습에서 골라요) ---------- */
+// 눈 하나 (ex: 왼쪽 위 픽셀, left: 왼쪽 눈인가요)
+function drawEye(g, ex, hy, face, blink, left) {
+  const E = '#2b1a12';
+  if (face === 'happy') { px(E, ex - 1, hy, 1, 1, g); px(E, ex, hy - 1, 2, 1, g); px(E, ex + 2, hy, 1, 1, g); return; } // ^
+  if (face === 'sleepy') { px(E, ex - 1, hy + 1, 4, 1, g); return; } // —
+  if (face === 'shy') { const a = left ? ex : ex + 1, b = left ? ex + 1 : ex; px(E, a, hy - 1, 1, 1, g); px(E, b, hy, 1, 1, g); px(E, a, hy + 1, 1, 1, g); return; } // > <
+  if (blink) { px(E, ex, hy, 2, 1, g); return; }
+  if (face === 'sparkle') { px(E, ex, hy - 2, 2, 4, g); px('#ffffff', ex, hy - 2, 1, 1, g); px('#ffffff', ex + 1, hy + 1, 1, 1, g); return; } // 반짝
+  px(E, ex, hy - 1, 2, 3, g); px('#ffffff', ex, hy - 1, 1, 1, g);
+}
+// 안경: 앞모습(s 0)은 두 알, 옆모습(s -1 · 1)은 한 알과 다리
+const GLASS_COL = { round: '#2b2b33', square: '#7a4a28', gold: '#d9a520', half: '#5b4a8a', heart: '#ff5c8a' };
+function drawGlasses(g, x, hy, kind, s) {
+  const c = GLASS_COL[kind]; if (!c) return;
+  const lens = (l) => { // l: 알 왼쪽 끝 (가로 6 · 세로 6)
+    if (kind === 'heart') { g.globalAlpha = 0.35; px(c, l + 1, hy - 1, 4, 3, g); g.globalAlpha = 1; px(c, l, hy - 2, 2, 1, g); px(c, l + 4, hy - 2, 2, 1, g); px(c, l, hy - 1, 1, 2, g); px(c, l + 5, hy - 1, 1, 2, g); px(c, l + 1, hy + 1, 1, 1, g); px(c, l + 4, hy + 1, 1, 1, g); px(c, l + 2, hy + 2, 2, 1, g); return; }
+    if (kind !== 'half') px(c, l + (kind === 'square' ? 0 : 1), hy - 3, kind === 'square' ? 6 : 4, 1, g);
+    px(c, l, hy - (kind === 'half' ? 0 : 2), 1, kind === 'half' ? 2 : 4, g); px(c, l + 5, hy - (kind === 'half' ? 0 : 2), 1, kind === 'half' ? 2 : 4, g);
+    px(c, l + (kind === 'square' ? 0 : 1), hy + 2, kind === 'square' ? 6 : 4, 1, g);
+    g.globalAlpha = 0.18; px('#ffffff', l + 1, hy - 2, 4, 4, g); g.globalAlpha = 1; // 반짝 유리
+  };
+  if (!s) { lens(x - 6); lens(x + 1); px(c, x, hy - 1, 1, 1, g); return; }
+  lens(s < 0 ? x - 7 : x + 2); px(c, s < 0 ? x - 1 : x - 2, hy - 1, 4, 1, g); // 다리는 귀 쪽으로
 }
 
 /* ---------- 🎭 가면 · 얼굴 소품 (선글라스는 위에서 따로) ----------
