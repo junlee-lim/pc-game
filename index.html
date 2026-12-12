@@ -1470,7 +1470,7 @@ function render() {
   const list = [];
   for (const o of SC.tall) if (o.under) ctx.drawImage(o.img, Math.round(o.x - o.ax), Math.round(o.y - o.ay)); // 바닥에 깔린 것 먼저
   for (const o of SC.tall) if (!o.under && !o.off && o.x > camX - 80 && o.x < camX + VW + 80 && o.y > camY - 10 && o.y < camY + VH + 90) list.push(o);
-  for (const n of npcs) if (n.sc === SC) list.push({ y: n.y, c: n });
+  for (const n of npcs) if (n.sc === SC && !n.hide) list.push({ y: n.y, c: n }); // hide: 같이 놀기처럼 따로 그리는 중
   if (state !== 'title' && !player.hide) list.push({ y: player.y, me: true });
   for (const fn of drawHooks) { try { fn(list); } catch (e) { reportErr('drawHook', e); } }
   list.sort((a, b) => a.y - b.y);
@@ -1531,7 +1531,7 @@ function updateHUD() {
   }
   // 상호작용 안내
   const pr = $('prompt');
-  if (['deco', 'fish', 'stars', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
+  if (['deco', 'fish', 'stars', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
   if (near && state === 'play') { const t = `<kbd>E</kbd> ${escHtml(near.label)}`; if (pr.innerHTML !== t) pr.innerHTML = t; pr.classList.remove('hidden'); }
   else pr.classList.add('hidden');
 }
@@ -1786,6 +1786,7 @@ addEventListener('keydown', (e) => {
   if (state === 'skydeco') { skyDecoKey(code); return; }
   if (state === 'fireworks') { if (['Escape', 'KeyE'].includes(code)) endFireworks(true); return; }
   if (state === 'rest') { if (restT > 0.8) endRest(); return; }
+  if (state === 'hangout') { hangKey(code); return; }
   if (funKey(code)) return;
   if (state === 'talk') { if (['KeyE', 'Enter', 'Space', 'Escape'].includes(code)) nextTalk(); return; }
   if (state !== 'play') return;
@@ -2550,7 +2551,7 @@ keyHooks.push((code) => { if (code === 'KeyK') { openFriendBook(); return true; 
 // ---------- 48-house.js ----------
 /* =========================================================
    🏠 집 안 — 내 집 (침대 · 옷장 · 카탈로그 · 가구 배치 · 집 넓히기 · 월세)
-              동물 친구 집 (차 마시기) · 🌐 온라인 친구 집
+              동물 친구 집 (같이 놀기는 48b-hangout.js) · 🌐 온라인 친구 집
    가구 자리는 3D 버전과 같은 저장(layout: 방 가운데에서 몇 칸 [x, y, 회전, 보관])을 써요.
    ========================================================= */
 for (const [k, d] of [['furniture', []], ['layout', {}], ['houseLv', 1], ['rentDue', null]]) if (S[k] === undefined) S[k] = save.get(k, d);
@@ -2774,7 +2775,7 @@ function buildFriendRoom(name) {
   const sc = buildRoom({ id: 'friend:' + name, roomId: 'npc' + name, w: 12, d: 9, wall: D.wall, stripe: D.stripe, floor: 'tile', floorColor: D.floorColor, accent: D.accent, name: `🏡 ${name}네 집` });
   D.decor(sc);
   const t = roomPut(sc, ROOM_ART.table, -0.5, 1.6, 3, 1);
-  sc.inter.push({ ...roomPos(sc, -0.5, 2.8), r: 20, label: '🍵 같이 차 마시기', action: () => teaTime(name) });
+  sc.inter.push({ ...roomPos(sc, -0.5, 2.8), r: 20, label: '🏡 같이 놀기 (차 · 간식 · 보드게임 · 이야기 · 노래)', action: () => openHangout(name) });
   const hs = FRIEND_HOUSES.find((h) => h[0] === name);
   addExit(sc, () => ({ x: hs[2] * T + 8, y: (hs[3] + 1.6) * T }), () => {
     const n = npcByName(name); if (n && n.sc === sc) { n.sc = OUTDOOR; n.x = hs[2] * T + 24; n.y = (hs[3] + 1.8) * T; n.tx = null; n.wait = 2; }
@@ -2795,14 +2796,6 @@ function visitFriendHouse(name) {
     if (!S.visited[name]) { S.visited[name] = 1; persist(); setTimeout(() => { if (n) addFriendship(n, 3, true); addXP(5, '첫 방문'); toast(`🏡 ${name}네 집에 처음 놀러 왔어요! 호감도가 올랐어요`, 3.2); }, 1300); }
   });
 }
-function teaTime(name) {
-  const n = npcByName(name), key = name + '_tea';
-  if (S.visited[key] === dayKey()) { say(n || player, '차는 아까 마셨잖아~ 배가 출렁출렁해 😆', 2.6, n ? name : ''); return; }
-  S.visited[key] = dayKey(); persist(); sfx.ding();
-  say(player, '후~ 따뜻하다… 🍵', 2.2);
-  if (n) { setTimeout(() => say(n, pick(['같이 마시니까 더 맛있다!', '이 차는 내가 제일 아끼는 거야~', '다음에도 또 놀러 와 💕']), 3, name), 1200); addFriendship(n, 2); }
-}
-
 /* ---------- 바깥 문에 연결 ---------- */
 // 내 집 · 친구 집 문 앞 상호작용을 진짜 들어가기로 바꿔요 (20-map.js 의 안내 문구 대신)
 for (const it of interactables) {
@@ -2810,6 +2803,157 @@ for (const it of interactables) {
   const m = it.label && it.label.match(/^🏡 (.+)네 집$/);
   if (m) { const name = m[1]; Object.defineProperty(it, 'label', { get: () => (friendLv(name) >= 1 ? `🏡 ${name}네 집에 들어가기` : `🔒 ${name}네 집 (❤️1개 필요)`) }); it.action = () => visitFriendHouse(name); }
 }
+
+// ---------- 48b-hangout.js ----------
+/* =========================================================
+   🏡 동물 친구 집에서 같이 놀기
+   차 마시기 · 간식 · 보드게임 · 옛날이야기 · 노래 — 친구가 진짜로 옆에 같이 앉아서 해요
+   (식탁 양쪽 방석에 마주 앉거나, 바닥에 나란히 앉거나, 나란히 서서 노래해요)
+   아무 키(📱 화면 버튼)나 누르면 중간에 그만할 수 있어요. 끝까지 하면 호감도가 올라요
+   ========================================================= */
+const HANG = { on: false, act: null, n: null, name: '', sc: null, t: 0, lines: [], li: 0, me: null, fr: null, back: null, frBack: null, win: false };
+const HANG_STORY = {
+  모모: ['옛날 옛적에, 생선을 너무 좋아하는 고양이가 살았대.', '그 고양이는 매일 밤 몰래 연못에 갔는데…', '알고 보니 물고기랑 친구가 돼서 같이 놀았던 거래! …바로 나야 😸'],
+  콩이: ['내가 처음 떡볶이를 먹은 날 얘기 해 줄까?', '너무 매워서 눈물이 났는데, 그래도 숟가락을 못 놓겠더라~', '그날부터 매운 거 마니아가 됐지! 헤헤 🌶️'],
+  보리: ['저기… 별 이야기 들어 볼래?', '밤하늘의 별은 다 누군가의 소원이래.', '그래서 나도 매일 하나씩 빌어… 너랑 계속 친구 하게 해 달라고 ⭐'],
+  솜이: ['…특별히 들려줄게. 겨울 왕국 이야기야.', '눈으로 된 성에 새하얀 고양이 공주가 살았는데,', '공주는 차가워 보여도 사실 따뜻한 친구가 갖고 싶었대. …흠, 그냥 이야기야 ❄️'],
+  두부: ['우리 할머니가 들려주신 이야기야.', '수박씨를 심으면, 정성만큼 큰 수박이 열린대.', '그래서 나는 매일 밭에 가서 "잘 자라라~" 해 줘 🍉'],
+};
+// 할 수 있는 놀이: seat = table(식탁에 마주 앉기) · floor(바닥 방석에 나란히) · stand(나란히 서기)
+const HANG_ACTS = [
+  { id: 'tea', label: '🍵 같이 차 마시기', seat: 'table', dur: 9, xp: 2,
+    lines: (nm) => [[0.6, 'me', '후~ 따뜻하다… 🍵'], [2.6, 'fr', pick(['같이 마시니까 더 맛있다!', '이 차는 내가 제일 아끼는 거야~', '향이 참 좋지?'])], [5, 'me', '홀짝… 마음까지 따뜻해져'], [7, 'fr', pick(['다음에도 또 놀러 와 💕', '이렇게 앉아 있으니까 좋다~'])]],
+    done: '🍵 따뜻한 차를 나눠 마셨어요' },
+  { id: 'snack', label: '🍪 간식 나눠 먹기', seat: 'table', dur: 8, xp: 2, hp: 15,
+    lines: (nm) => [[0.6, 'fr', pick(['짠~ 내가 직접 구운 쿠키야!', '내가 아끼는 간식 꺼내 왔어~'])], [2.6, 'me', '와, 맛있겠다! 잘 먹을게 🍪'], [4.8, 'fr', '어때? 맛있지? 헤헤'], [6.6, 'me', '냠냠… 최고야!']],
+    done: '🍪 간식을 나눠 먹었어요 · 💪 체력 +15' },
+  { id: 'game', label: '🎲 보드게임 하기', seat: 'table', dur: 10, xp: 3,
+    lines: (nm) => [[0.6, 'fr', '주사위 굴린다~ 데굴데굴!'], [3, 'me', '앗, 내 차례! 좋은 숫자 나와라…'], [5.5, 'fr', pick(['으아, 함정 칸이다!', '오예~ 두 칸 더!'])], [8, HANG.win ? 'me' : 'fr', HANG.win ? '내가 먼저 도착! 이겼다 🎉' : '내가 이겼다~ 다음엔 봐줄게 😝']],
+    done: () => (HANG.win ? '🎲 보드게임에서 이겼어요!' : '🎲 아깝게 졌어요. 그래도 재밌었어요!') },
+  { id: 'story', label: '📖 옛날이야기 듣기', seat: 'floor', dur: 11, xp: 2,
+    lines: (nm) => { const s = HANG_STORY[nm] || HANG_STORY.모모; return [[0.6, 'fr', s[0]], [3.8, 'fr', s[1]], [7, 'fr', s[2]], [9.6, 'me', '우와… 재밌다! 👏']]; },
+    done: '📖 재미있는 이야기를 들었어요' },
+  { id: 'sing', label: '🎵 같이 노래 부르기', seat: 'stand', dur: 8, xp: 2, song: true,
+    lines: (nm) => [[0.4, 'fr', '하나, 둘, 셋~ 🎵'], [2.2, 'me', '♪ 랄랄라~'], [4.2, 'fr', '♪ 룰루~ 랄라~'], [6.4, 'me', '우리 화음 완벽했어! 🎶']],
+    done: '🎵 신나게 노래를 불렀어요' },
+];
+// 친구 집 식탁: 방 가운데에서 (-0.5, 1.6)
+const hangSeats = (sc, seat) => {
+  const tb = roomPos(sc, -0.5, 1.6);
+  if (seat === 'table') return { me: { x: tb.x - 24, y: tb.y + 1, dir: 3 }, fr: { x: tb.x + 24, y: tb.y + 1, dir: 2 }, tb };
+  if (seat === 'floor') { const p = roomPos(sc, 1.6, 3.4); return { me: { x: p.x - 11, y: p.y, dir: 0 }, fr: { x: p.x + 11, y: p.y, dir: 0 }, tb }; }
+  const p = roomPos(sc, 1.6, 3.2); return { me: { x: p.x - 12, y: p.y, dir: 0 }, fr: { x: p.x + 12, y: p.y, dir: 0 }, tb };
+};
+const hangDone = (name, id) => S.visited[`${name}_${id}`] === dayKey();
+function openHangout(name) {
+  const n = npcByName(name);
+  if (!n || n.sc !== SC) return;
+  sfx.ok();
+  openMenu({
+    title: `🏡 ${name}와(과) 같이 놀기`,
+    desc: () => '뭐 하고 놀까? 친구가 옆에 앉아서 같이 해요.<br>끝까지 하면 친해져요 (놀이마다 하루 한 번)',
+    items: () => [
+      ...HANG_ACTS.map((a) => ({ label: a.label, right: hangDone(name, a.id) ? '✅ 오늘 했어요' : '', act: () => { setTimeout(() => startHangout(name, a), 0); return false; } })),
+      { label: '그만두기', act: () => false },
+    ],
+  });
+}
+function startHangout(name, a) {
+  const n = npcByName(name);
+  if (!n || n.sc !== SC || state !== 'play') return;
+  if (riding) riding = false;
+  const st = hangSeats(SC, a.seat);
+  Object.assign(HANG, { on: true, act: a, n, name, sc: SC, t: 0, li: 0, me: st.me, fr: st.fr, tb: st.tb, back: { x: player.x, y: player.y }, frBack: { x: n.x, y: n.y }, win: Math.random() < 0.55, noteT: 0 });
+  HANG.lines = a.lines(name);
+  state = 'busy'; fadeDir = 1;
+  fadeFn = () => {
+    player.hide = true; player.x = st.me.x; player.y = st.me.y; player.dir = st.me.dir; // 앉은 자리를 친구에게도 알려요
+    n.hide = true; n.x = st.fr.x; n.y = st.fr.y; n.dir = st.fr.dir; n.step = 0;
+    fadeDir = -1; state = 'hangout';
+    $('prompt').innerHTML = `${a.label} · 아무 키나 누르면 그만해요`; $('prompt').classList.remove('hidden');
+  };
+}
+function endHangout(early) {
+  if (!HANG.on) return;
+  const { n, name, act: a } = HANG;
+  HANG.on = false; state = 'play'; player.hide = false; $('prompt').classList.add('hidden');
+  player.x = HANG.back.x; player.y = HANG.back.y; player.dir = 1;
+  if (n) { n.hide = false; n.x = HANG.frBack.x; n.y = HANG.frBack.y; }
+  if (early) { if (n) say(n, '벌써 가? 다음에 또 하자~', 2.2, name); return; }
+  const key = `${name}_${a.id}`, first = S.visited[key] !== dayKey();
+  S.visited[key] = dayKey();
+  if (a.hp) gainHP(a.hp, a.label.slice(0, 2));
+  if (first) { if (n) addFriendship(n, 2); addXP(a.xp, a.label.slice(2).trim()); }
+  persist(); sfx.fanfare();
+  toast(`${typeof a.done === 'function' ? a.done() : a.done}${first ? ` · 💗 ${name}와(과) 더 친해졌어요` : ''}`, 3);
+}
+function hangKey(code) { if (HANG.t > 0.8 || code === 'Escape') endHangout(true); }
+function updateHangout(dt) {
+  if (state !== 'hangout' || !HANG.on) return;
+  if (SC !== HANG.sc) { endHangout(true); return; }
+  HANG.t += dt;
+  while (HANG.li < HANG.lines.length && HANG.t >= HANG.lines[HANG.li][0]) {
+    const [, who, text] = HANG.lines[HANG.li++];
+    if (who === 'me') say(player, text, 2.4); else say(HANG.n, text, 2.6, HANG.name);
+  }
+  if (HANG.act.song && (HANG.noteT -= dt) <= 0) { HANG.noteT = 0.32; beep(pick([523, 587, 659, 784, 880]), 0.25, 'triangle', 0.04); }
+  if (HANG.act.id === 'game' && Math.random() < dt * 0.6) beep(700 + Math.random() * 300, 0.06, 'square', 0.02); // 주사위 · 말 옮기는 소리
+  if (HANG.t >= HANG.act.dur) endHangout(false);
+}
+
+/* ---------- 그리기: 앉은 모습 · 식탁 위 소품 ---------- */
+// 방석에 앉은 모습 (다리는 방석에 가려지고 몸이 살짝 내려가요)
+function drawSitter(g, x, y, lk, dir, eq, cushion) {
+  x = q(x); y = q(y);
+  disc('#8a4a5a', x, y - 1, 7, g, 0.45); disc(cushion, x, y - 2, 6, g, 0.42); px('#ffffff', x - 3, y - 4, 2, 1, g); // 방석
+  const br = Math.sin(elapsed * 1.8 + x * 0.1) > 0 ? 0 : 1; // 숨 쉬듯 살짝
+  g.save(); g.beginPath(); g.rect(x - 24, y - 70, 48, 66); g.clip();
+  drawCritter(g, x, y + 3 + br * 0.5, lk, dir, 0, elapsed, eq);
+  g.restore();
+}
+// 나란히 서서 노래: 박자에 맞춰 통통
+function drawSinger(g, x, y, lk, dir, eq, ph) {
+  const hop = Math.sin(elapsed * 7 + ph) > 0.3 ? 1 : 0;
+  drawCritter(g, q(x), q(y) - hop, lk, dir, hop ? 1 : 3, elapsed, eq);
+  const k = (elapsed * 0.9 + ph * 0.3) % 1; g.globalAlpha = 1 - k; g.fillStyle = ph ? '#ff6b9a' : '#7a5ad6'; g.font = '8px Galmuri11, monospace'; g.textAlign = 'center';
+  g.fillText(ph ? '♫' : '♪', q(x) + (ph ? 8 : -8) + Math.sin(k * 6) * 2, q(y) - 34 - k * 14); g.globalAlpha = 1;
+}
+// 식탁 위: 찻잔 · 쿠키 · 보드게임 (마시는 동안 찻잔을 들어 올려요)
+function drawTableProps(g) {
+  const a = HANG.act, tx = q(HANG.tb.x), ty = q(HANG.tb.y) - 14, t = HANG.t;
+  if (a.id === 'tea') {
+    for (const [s, sipAt] of [[-1, 4.6], [1, 2.2]]) {
+      const sip = t > sipAt && t < sipAt + 1.4, cx = sip ? tx + s * 17 : tx + s * 7, cy = sip ? ty - 6 : ty;
+      const mug = s < 0 ? ['#ff8fb1', '#c95a7a'] : ['#8fb8ff', '#4a6fb0']; // 내 컵 · 친구 컵
+      px(mug[1], cx - 3, cy - 3, 7, 6, g); px(mug[0], cx - 2, cy - 2, 5, 4, g); px('#8a5a3c', cx - 2, cy - 2, 5, 1, g); px(mug[1], cx + (s < 0 ? 4 : -4), cy - 1, 1, 2, g);
+      if (!sip) { const k = (elapsed * 0.8 + s) % 1; g.globalAlpha = 0.6 * (1 - k); px('#ffffff', cx + Math.round(Math.sin(k * 6 + s)), cy - 4 - k * 6, 1, 2, g); g.globalAlpha = 1; }
+    }
+    disc('#c98a52', tx, ty - 1, 3.4, g, 0.8); disc('#ffd166', tx, ty - 1, 2.6, g, 0.75); px('#c98a52', tx - 1, ty - 5, 2, 1, g); px('#c98a52', tx + 3, ty - 2, 2, 1, g); // 찻주전자
+  } else if (a.id === 'snack') {
+    disc('#d8c8b0', tx, ty, 7, g, 0.45); disc('#ffffff', tx, ty - 1, 6, g, 0.42); // 접시
+    const left = Math.max(0, 5 - Math.floor(t / 1.4)); // 하나씩 줄어들어요
+    for (let i = 0; i < left; i++) { const cx = tx - 4 + (i % 3) * 4, cy = ty - 2 + Math.floor(i / 3) * 2; disc('#c98a52', cx, cy, 1.6, g); px('#5b2e14', cx, cy - 1, 1, 1, g); }
+  } else if (a.id === 'game') {
+    px('#5b8f4a', tx - 9, ty - 4, 18, 8, g); px('#7fcf6b', tx - 8, ty - 3, 16, 6, g);
+    for (let i = 0; i < 4; i++) px(i % 2 ? '#ffd166' : '#ffffff', tx - 7 + i * 4, ty - 1, 2, 2, g); // 칸
+    const step = Math.floor(t / 1.2);
+    px('#ff6b9a', tx - 7 + (step % 4) * 4, ty - 3, 2, 3, g); px('#5d8fd6', tx - 7 + ((step + 2) % 4) * 4, ty, 2, 3, g); // 말
+    const roll = Math.floor(elapsed * 10) % 6; px('#ffffff', tx + 10, ty - 1, 3, 3, g); px('#2b1a12', tx + 11, ty, 1, 1, g); if (roll > 2) px('#2b1a12', tx + 10, ty - 1, 1, 1, g); // 주사위
+  }
+}
+drawHooks.push((list) => {
+  if (!HANG.on || state !== 'hangout' || SC !== HANG.sc) return;
+  const a = HANG.act, n = HANG.n, nEq = FRIEND_INFO[n.name] ? npcEq(n) : {};
+  const accent = FRIEND_ROOMS[HANG.name] ? FRIEND_ROOMS[HANG.name].accent : '#ff8fb1';
+  if (a.seat === 'stand') {
+    list.push({ y: HANG.me.y, draw: (g) => drawSinger(g, HANG.me.x, HANG.me.y, look, 0, S.equipped, 0) });
+    list.push({ y: HANG.fr.y, draw: (g) => drawSinger(g, HANG.fr.x, HANG.fr.y, n.look, 0, nEq, 1) });
+    return;
+  }
+  list.push({ y: HANG.me.y, draw: (g) => drawSitter(g, HANG.me.x, HANG.me.y, look, HANG.me.dir, S.equipped, '#ffd6e2') });
+  list.push({ y: HANG.fr.y, draw: (g) => drawSitter(g, HANG.fr.x, HANG.fr.y, n.look, HANG.fr.dir, nEq, accent) });
+  if (a.seat === 'table') list.push({ y: HANG.tb.y + 2, draw: drawTableProps });
+});
 
 // ---------- 49-catch.js ----------
 /* =========================================================
@@ -6503,6 +6647,7 @@ function frame() {
   run('SkyDeco', () => { if (state === 'skydeco') updateSkyDeco(dt); });
   run('Fireworks', () => { if (state === 'fireworks') updateFireworks(dt); });
   run('updateFun', () => updateFun(dt));
+  run('updateHangout', () => updateHangout(dt));
   run('updateOnPlay', () => updateOnPlay(dt));
   run('updateIslands', () => updateIslands(dt));
   run('updateSeasons', () => updateSeasons(dt));

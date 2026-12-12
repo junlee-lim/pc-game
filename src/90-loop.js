@@ -33,6 +33,7 @@ function frame() {
   run('SkyDeco', () => { if (state === 'skydeco') updateSkyDeco(dt); });
   run('Fireworks', () => { if (state === 'fireworks') updateFireworks(dt); });
   run('updateFun', () => updateFun(dt));
+  run('updateHangout', () => updateHangout(dt));
   run('updateOnPlay', () => updateOnPlay(dt));
   run('updateIslands', () => updateIslands(dt));
   run('updateSeasons', () => updateSeasons(dt));
