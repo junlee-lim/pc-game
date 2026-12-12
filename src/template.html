@@ -73,13 +73,31 @@
     #savebox textarea { width: 100%; height: 110px; box-sizing: border-box; padding: 8px; resize: none; font: 12px/1.4 monospace; color: var(--ink); background: #fff8e8; border: 3px solid var(--wood-dark); outline: none; word-break: break-all; }
     #savebox .foot { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
     #savebox .ok { color: #2f7a2e; } #savebox .err { color: #c0392b; }
-    #nameBox { left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(420px, 92vw); padding: 22px 24px 18px; z-index: 21; }
-    #nameBox h2 { margin: 0 0 6px; font-size: 19px; color: var(--wood-dark); }
-    #nameBox .desc { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
-    #nameBox input { width: 100%; box-sizing: border-box; padding: 10px 12px; font: 18px Galmuri11, monospace; color: var(--ink); background: #fff8e8; border: 3px solid var(--wood-dark); outline: none; }
-    #nameBox .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    #nameBox button { flex: 1; padding: 9px 10px; font: 14px Galmuri11, monospace; color: var(--ink); background: #ffe9a8; border: 3px solid var(--wood); cursor: pointer; }
-    #nameBox button.no { background: #f8eedc; border-color: #d8c4a0; }
+    #nameBox, #askBox { left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(420px, 92vw); padding: 22px 24px 18px; z-index: 21; }
+    #nameBox h2, #askBox h2 { margin: 0 0 6px; font-size: 19px; color: var(--wood-dark); }
+    #nameBox .desc, #askBox .desc { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+    #nameBox input, #askBox input { width: 100%; box-sizing: border-box; padding: 10px 12px; font: 18px Galmuri11, monospace; color: var(--ink); background: #fff8e8; border: 3px solid var(--wood-dark); outline: none; }
+    #nameBox .btns, #askBox .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    #nameBox button, #askBox button { flex: 1; padding: 9px 10px; font: 14px Galmuri11, monospace; color: var(--ink); background: #ffe9a8; border: 3px solid var(--wood); cursor: pointer; }
+    #nameBox button.no, #askBox button.no { background: #f8eedc; border-color: #d8c4a0; }
+    #artBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(660px, 96vw); max-height: 96vh; overflow: auto; padding: 14px 16px; z-index: 21; scrollbar-width: none; }
+    #artBox h2 { margin: 0 0 8px; font-size: 17px; color: var(--wood-dark); }
+    #artBox .row { display: flex; gap: 12px; align-items: flex-start; }
+    #artBox .board { border: 3px solid var(--wood-dark); touch-action: none; cursor: crosshair; image-rendering: pixelated; flex: none; }
+    #artBox .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    #artBox .pal { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    #artBox .pal button { aspect-ratio: 1; min-height: 22px; border: 2px solid var(--wood-dark); cursor: pointer; padding: 0; }
+    #artBox .pal button.on { outline: 3px solid #ff6f91; outline-offset: 1px; }
+    #artBox .tools { display: flex; flex-wrap: wrap; gap: 4px; }
+    #artBox .tools button, #artBox .btns button { padding: 5px 7px; font: 12px Galmuri11, monospace; color: var(--ink); background: #f8eedc; border: 2px solid #d8c4a0; cursor: pointer; }
+    #artBox .tools button.on { background: #ffe9a8; border-color: var(--wood); }
+    #artBox .nm { width: 100%; box-sizing: border-box; padding: 6px 8px; font: 14px Galmuri11, monospace; color: var(--ink); background: #fff8e8; border: 2px solid var(--wood-dark); outline: none; }
+    #artBox .btns { display: flex; gap: 6px; } #artBox .btns button { flex: 1; font-size: 13px; padding: 8px; } #artBox .btns .ok { background: #ffe9a8; border-color: var(--wood); }
+    @media (max-height: 500px) {
+      #artBox { padding: 8px 10px; } #artBox h2 { font-size: 14px; margin-bottom: 4px; } #artBox .side { gap: 5px; }
+      #artBox .pal { grid-template-columns: repeat(8, 1fr); gap: 3px; } #artBox .pal button { aspect-ratio: auto; min-height: 0; height: 20px; }
+      #artBox .tools button { padding: 3px 5px; font-size: 11px; } #artBox .nm { padding: 4px 6px; font-size: 12px; } #artBox .btns button { padding: 6px; }
+    }
     #rotateTip { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(43, 26, 16, .88); align-items: center; justify-content: center; padding: 16px; }
     body.touch:not(.portrait-ok) #rotateTip { display: none; }
     @media (orientation: portrait) { body.touch:not(.portrait-ok) #rotateTip { display: flex; } }

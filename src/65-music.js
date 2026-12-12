@@ -17,6 +17,14 @@ const SONGS = {
   star: { bpm: 66, root: 64, scale: MAJ, prog: [0, 5, 3, 4, 0, 5, 1, 4], lead: 'sine', leadVol: 0.034, rhythm: 'x.......x...x...', arp: 'sine', bass: 'sine', seed: 17, echo: 0.45, bell: true },
   berry: { bpm: 116, root: 65, scale: MAJ, prog: [0, 4, 0, 4, 3, 0, 4, 0], lead: 'square', leadVol: 0.02, rhythm: 'x.x.xx.xx.x.x...', arp: 'triangle', bass: 'square', seed: 19 },
   sky: { bpm: 76, root: 69, scale: PENTA, prog: [0, 3, 4, 3, 0, 3, 4, 0], lead: 'sine', leadVol: 0.034, rhythm: 'x...x...x.x.....', arp: 'triangle', bass: 'sine', seed: 23, echo: 0.4, bell: true },
+  snow: { bpm: 72, root: 72, scale: MAJ, prog: [0, 3, 4, 0, 5, 3, 1, 4], lead: 'sine', leadVol: 0.03, rhythm: 'x...x...x.x.....', arp: 'sine', bass: 'sine', seed: 31, echo: 0.4, bell: true },
+  bamboo: { bpm: 70, root: 62, scale: PENTA, prog: [0, 2, 3, 0, 4, 3, 2, 0], lead: 'sine', leadVol: 0.034, rhythm: 'x.....x.x...x...', arp: 'triangle', bass: 'sine', seed: 37, echo: 0.35 },
+  garden: { bpm: 104, root: 67, scale: MAJ, prog: [0, 3, 4, 0, 0, 5, 3, 4], lead: 'triangle', leadVol: 0.03, rhythm: 'x.x.x...x.xx....', arp: 'triangle', bass: 'triangle', seed: 43 },
+  fossil: { bpm: 96, root: 57, scale: PENTA, prog: [0, 3, 0, 4, 0, 3, 4, 0], lead: 'square', leadVol: 0.02, rhythm: 'x..x..x...x.x...', arp: 'triangle', bass: 'triangle', seed: 53, swing: true },
+  candy: { bpm: 124, root: 72, scale: MAJ, prog: [0, 4, 5, 3, 0, 4, 3, 4], lead: 'square', leadVol: 0.018, rhythm: 'x.xxx.x.x.xxx...', arp: 'square', bass: 'triangle', seed: 61 },
+  ghost: { bpm: 80, root: 57, scale: MIN, prog: [0, 5, 3, 4, 0, 5, 6, 4], lead: 'triangle', leadVol: 0.03, rhythm: 'x..x....x..x....', arp: 'sine', bass: 'triangle', seed: 67, echo: 0.45 },
+  oasis: { bpm: 92, root: 62, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 0, 4, 0, 1, 3, 0], lead: 'triangle', leadVol: 0.032, rhythm: 'x.x..x..x.x..x..', arp: 'triangle', bass: 'triangle', seed: 71, swing: true },
+  light: { bpm: 84, root: 64, scale: MAJ, prog: [0, 4, 5, 3, 0, 4, 1, 4], lead: 'sine', leadVol: 0.034, rhythm: 'x...x.x.x.......', arp: 'sine', bass: 'sine', seed: 79, echo: 0.3 },
   sea: { bpm: 72, root: 62, scale: MAJ, prog: [0, 5, 3, 4, 5, 3, 1, 4], lead: 'sine', leadVol: 0.034, rhythm: 'x.....x...x.....', arp: 'sine', bass: 'sine', seed: 29, echo: 0.5, bubble: true },
 };
 // 곡마다 8마디 멜로디를 정해 둬요 (늘 같은 멜로디가 나오도록 고정 난수)
