@@ -166,7 +166,7 @@ function applyPeer(p, d) {
   }
   if (d.look) p.look = validLook(d.look);
   if (d.eq) p.eq = validEq(d.eq);
-  if ('pet' in d) p.pet = d.pet && PET_KINDS[d.pet.k] ? { k: d.pet.k, n: String(d.pet.n || '').slice(0, 8), c: clamp(d.pet.c | 0, 0, 2), h: PET_ITEMS[d.pet.h] && PET_ITEMS[d.pet.h].slot === 'h' ? d.pet.h : '', nk: PET_ITEMS[d.pet.nk] && PET_ITEMS[d.pet.nk].slot === 'nk' ? d.pet.nk : '' } : null;
+  if ('pet' in d) p.pet = d.pet && PET_KINDS[d.pet.k] ? { k: d.pet.k, n: String(d.pet.n || '').slice(0, 8), c: clamp(d.pet.c | 0, 0, PET_COLOR_N - 1), h: PET_ITEMS[d.pet.h] && PET_ITEMS[d.pet.h].slot === 'h' ? d.pet.h : '', nk: PET_ITEMS[d.pet.nk] && PET_ITEMS[d.pet.nk].slot === 'nk' ? d.pet.nk : '' } : null;
 }
 // 같은 도트 마을에서, 같은 장면(바깥 '' · 같은 집)에 있을 때 보여요
 const peerVisible = (p) => !p.hid && p.isl === curIslId() && p.room === SC.roomId;

@@ -1,33 +1,34 @@
 /* =========================================================
    🐾 펫 친구
    - 잡화점 → 🐾 펫 친구 데려오기 (희귀 펫 🐲 아기 용 · 🦄 유니콘은 조건을 채우면 열려요)
-   - 털 색 3가지 · 펫 소품(머리 · 목) · 내 방 🐾 펫 쿠션에서 쉬어요
+   - 털 색 5가지 · 펫 소품(머리 · 목) · 내 방 🐾 펫 쿠션에서 쉬어요
    - 쓰다듬기 · 간식 · 🎾 공 던지기(Q) · 🎪 재주(R · 친밀도가 오르면 하나씩 배워요)
    - 🍖 배부름: 놀수록 배가 고파져요. 배고프면 느리게 따라오고 재주를 안 부려요
    - 온라인 친구에게도 보이고, 친구 펫과 마주치면 서로 반겨요
    ========================================================= */
 const PET_KINDS = {
   dog: { name: '강아지', emoji: '🐶', price: 60, def: '멍멍이', ear: 'flop', tail: 'wag', say: ['멍멍! 🐾', '왈왈~!', '멍! (꼬리 살랑)'],
-    colors: [['갈색', '#e2b07a', '#8a5a33', '#fff3e0'], ['하양', '#fbf8f4', '#b8b0a8', '#ffe9e0'], ['까망', '#4a3e38', '#221a16', '#a89888', '#ffd84a']] },
+    colors: [['갈색', '#e2b07a', '#8a5a33', '#fff3e0'], ['하양', '#fbf8f4', '#b8b0a8', '#ffe9e0'], ['까망', '#4a3e38', '#221a16', '#a89888', '#ffd84a'], ['크림', '#f6deb0', '#b89060', '#fff8ea'], ['회색', '#b4b0ac', '#6e6a66', '#f0ece8']] },
   cat: { name: '고양이', emoji: '🐱', price: 60, def: '야옹이', ear: 'point', tail: 'up', say: ['야옹~ 🐾', '냥!', '그르릉… 😽'],
-    colors: [['치즈', '#f2a65a', '#b8692a', '#fff3e0'], ['회색', '#a8b0bc', '#6a7280', '#eef2f6'], ['까망', '#3b3540', '#1e1a22', '#7a7080', '#ffd84a']] },
+    colors: [['치즈', '#f2a65a', '#b8692a', '#fff3e0'], ['회색', '#a8b0bc', '#6a7280', '#eef2f6'], ['까망', '#3b3540', '#1e1a22', '#7a7080', '#ffd84a'], ['하양', '#fbf8f4', '#b8b0a8', '#ffe9e0'], ['고등어', '#9a8a6a', '#5a4a32', '#efe6d4']] },
   chick: { name: '병아리', emoji: '🐥', price: 40, def: '삐약이', round: 'chick', say: ['삐약삐약! 🐣', '삐약~', '삐! 삐!'],
-    colors: [['노랑', '#ffd84a', '#e0a82a', '#fff2a8'], ['하양', '#ffffff', '#d0c8c0', '#ffffff'], ['분홍', '#ffc4d8', '#e090a8', '#ffe0ea']] },
+    colors: [['노랑', '#ffd84a', '#e0a82a', '#fff2a8'], ['하양', '#ffffff', '#d0c8c0', '#ffffff'], ['분홍', '#ffc4d8', '#e090a8', '#ffe0ea'], ['하늘', '#bfe3ff', '#7aa8d0', '#eaf6ff'], ['연두', '#c8f0a0', '#88b860', '#f0ffe0']] },
   hamster: { name: '햄스터', emoji: '🐹', price: 45, def: '쪼꼬', ear: 'round', say: ['찍찍! 🌻', '(볼 빵빵) 찍~', '찍찍찍!'],
-    colors: [['하양', '#f6efe6', '#b39c88', '#ffd9a0'], ['골든', '#f0b870', '#a8703a', '#ffffff'], ['회색', '#b8b0b0', '#7a7070', '#f0eaea']] },
+    colors: [['하양', '#f6efe6', '#b39c88', '#ffd9a0'], ['골든', '#f0b870', '#a8703a', '#ffffff'], ['회색', '#b8b0b0', '#7a7070', '#f0eaea'], ['크림', '#fbe6c4', '#c0a070', '#fff8ec'], ['까망', '#4a4040', '#221c1c', '#c8b8b0', '#ffd84a']] },
   bunny: { name: '토끼', emoji: '🐰', price: 55, def: '깡총이', ear: 'long', tail: 'puff', say: ['(코 씰룩씰룩) 🐰', '깡총깡총~', '당근 좋아요! 🥕'],
-    colors: [['하양', '#ffffff', '#c8c0c0', '#ffd0dc'], ['갈색', '#c8a080', '#7a5a40', '#f6e8dc'], ['회색', '#a8a8b4', '#6a6a78', '#ececf2']] },
+    colors: [['하양', '#ffffff', '#c8c0c0', '#ffd0dc'], ['갈색', '#c8a080', '#7a5a40', '#f6e8dc'], ['회색', '#a8a8b4', '#6a6a78', '#ececf2'], ['분홍', '#ffd6e4', '#d090a8', '#fff2f6'], ['까망', '#3e3a40', '#1e1a20', '#8a8090', '#ffd84a']] },
   fox: { name: '여우', emoji: '🦊', price: 70, def: '여울이', ear: 'bigpoint', tail: 'bush', say: ['캥! 🦊', '(꼬리 살랑살랑)', '킁킁, 뭔가 있어요!'],
-    colors: [['주황', '#ff9a4a', '#c0602a', '#ffffff'], ['눈여우', '#f4f8ff', '#b8c4d8', '#ffffff'], ['은빛', '#9aa4b4', '#5a6274', '#ffffff']] },
+    colors: [['주황', '#ff9a4a', '#c0602a', '#ffffff'], ['눈여우', '#f4f8ff', '#b8c4d8', '#ffffff'], ['은빛', '#9aa4b4', '#5a6274', '#ffffff'], ['벚꽃', '#ffb8cc', '#d07090', '#ffffff'], ['까망', '#3a3238', '#1c181c', '#ffffff', '#ffd84a']] },
   penguin: { name: '펭귄', emoji: '🐧', price: 70, def: '뒤뚱이', round: 'penguin', say: ['꾸왁! 🐧', '(뒤뚱뒤뚱)', '시원한 게 좋아요~ ❄️'],
-    colors: [['까망', '#3b4250', '#1e222a', '#ffffff'], ['아기 회색', '#b8bcc4', '#7a7e88', '#ffffff'], ['파랑', '#5a8ad6', '#2f5aa0', '#ffffff']] },
+    colors: [['까망', '#3b4250', '#1e222a', '#ffffff'], ['아기 회색', '#b8bcc4', '#7a7e88', '#ffffff'], ['파랑', '#5a8ad6', '#2f5aa0', '#ffffff'], ['분홍', '#f0a0bc', '#b05a7a', '#ffffff'], ['초록', '#5aaa7a', '#2f6a48', '#ffffff']] },
   dragon: { name: '아기 용', emoji: '🐲', price: 150, def: '용용이', ear: 'horn2', tail: 'spike', wings: true, rare: true, say: ['크앙~! (작은 불꽃) 🔥', '용용! 🐲', '(날개 파닥파닥)'],
-    colors: [['초록', '#7fd36a', '#3f8a3a', '#fff2a8'], ['분홍', '#ffa8c8', '#c0607f', '#fff0d0'], ['보라', '#b89aff', '#6a4ac0', '#ffe8ff']],
+    colors: [['초록', '#7fd36a', '#3f8a3a', '#fff2a8'], ['분홍', '#ffa8c8', '#c0607f', '#fff0d0'], ['보라', '#b89aff', '#6a4ac0', '#ffe8ff'], ['파랑', '#6ab8ff', '#2f6ab0', '#e8f6ff'], ['금빛', '#ffd060', '#c08a20', '#fff6d0']],
     lock: () => Object.values(S.miniLv || {}).some((v) => v >= 5), hint: '미니게임 하나를 Lv.5 까지 올리면 열려요' },
   unicorn: { name: '유니콘', emoji: '🦄', price: 150, def: '반짝이', ear: 'unicorn', tail: 'mane', rare: true, say: ['히힝~ ✨', '(반짝반짝) 🌈', '꿈 같은 하루예요~'],
-    colors: [['하양', '#ffffff', '#c8c0d8', '#ffffff'], ['분홍', '#ffd6e6', '#d08aa8', '#fff4f8'], ['보라', '#e2d6ff', '#9a86d0', '#f8f4ff']],
+    colors: [['하양', '#ffffff', '#c8c0d8', '#ffffff'], ['분홍', '#ffd6e6', '#d08aa8', '#fff4f8'], ['보라', '#e2d6ff', '#9a86d0', '#f8f4ff'], ['하늘', '#d6ecff', '#8aaad0', '#f4faff'], ['민트', '#d0f6e6', '#80c0a0', '#f4fff9']],
     lock: () => Object.values(S.pets || {}).some((p) => p.love >= 100), hint: '펫 한 마리와 친밀도 💗100 이 되면 열려요' },
 };
+const PET_COLOR_N = 5; // 펫마다 털 색 5가지
 const RAINBOW = ['#ff8fb1', '#ffd166', '#9fe3c8', '#9fd6ff', '#c3a6ff'];
 // 펫 소품: 머리(h) · 목(nk) 한 개씩
 const PET_ITEMS = {
@@ -47,7 +48,7 @@ const PET_TREAT = 3; // 간식 값 🪙
 S.pets = save.get('pets', {}); // { dog: { n, love, hunger, c, h, nk, …Day } }
 S.petOn = save.get('petOn', null); // 지금 데리고 다니는 펫
 S.petItems = save.get('petItems', []); // 산 펫 소품 (모든 펫이 같이 써요)
-for (const [k, p] of Object.entries(S.pets)) { if (!PET_KINDS[k]) delete S.pets[k]; else { p.hunger = clamp(p.hunger ?? 80, 0, 100); p.c = clamp(p.c | 0, 0, 2); p.love = clamp(p.love | 0, 0, 100); } }
+for (const [k, p] of Object.entries(S.pets)) { if (!PET_KINDS[k]) delete S.pets[k]; else { p.hunger = clamp(p.hunger ?? 80, 0, 100); p.c = clamp(p.c | 0, 0, PET_COLOR_N - 1); p.love = clamp(p.love | 0, 0, 100); } }
 const isTouch = () => document.body.classList.contains('touch');
 const myPet = () => (S.petOn && S.pets[S.petOn] ? S.pets[S.petOn] : null);
 const petLoveTxt = (v) => '💗'.repeat(Math.floor(v / 20)) + '🤍'.repeat(5 - Math.floor(v / 20));
@@ -177,6 +178,15 @@ function petIdle(dt) {
 }
 // 펫이 하는 말 (말풍선 자리는 펫 머리 위)
 const petSpeaker = { get x() { return PET.x; }, get y() { return PET.y + 26; }, get hidden() { return !myPet() || PET.sc !== SC; } };
+// 📊 시계 판에 펫 상태를 실시간으로 (이름 · 친밀도 · 배부름 · 지금 하는 일)
+function petHudKey() { const p = myPet(); return p ? [S.petOn, p.n, p.c, p.love, p.hunger, PET.pose, PET.trick ? PET.trick.id : '', BALL ? 1 : 0, PET.sc === SC ? 1 : 0].join(',') : ''; }
+function petHud(touch) {
+  const p = myPet(); if (!p) return '';
+  const K = PET_KINDS[S.petOn], hungry = p.hunger < 25;
+  const doing = PET.trick ? '🎪' : BALL ? '🎾' : PET.pose === 'sleep' ? '💤' : hungry ? '배고파요!' : PET.pose === 'sit' ? '기다려요' : '';
+  if (touch) return `<span class="pethud">${K.emoji}💗${p.love} 🍖<b class="${hungry ? 'low' : ''}">${p.hunger}</b></span>`;
+  return `<br><span class="pethud">${K.emoji} ${escHtml(p.n)} 💗${p.love} 🍖<b class="${hungry ? 'low' : ''}">${p.hunger}</b>${doing ? ` <small>${doing}</small>` : ''}</span>`;
+}
 function petSay(text, dur = 2) { const p = myPet(); if (p) say(petSpeaker, text, dur, escHtml(p.n)); }
 keyHooks.push((code) => { if (code === 'KeyQ' && state === 'play' && myPet()) { throwBall(); return true; } return false; });
 // 🎪 R: 배운 재주를 차례대로 부려요 (앉아 → 손! → 빙글빙글 …)
@@ -394,7 +404,7 @@ function openPetMenu() {
         } });
         list.push({ label: '🎾 공 던지기', right: isTouch() ? '바라보는 쪽으로' : 'Q · 바라보는 쪽으로', act: () => { setTimeout(throwBall, 120); return false; } });
         list.push({ label: '🎪 재주 부리기', right: `${isTouch() ? '' : 'R · '}${TRICKS.filter((t) => p.love >= t.love).length}/${TRICKS.length}`, act: () => { setTimeout(openTrickMenu, 0); return false; } });
-        list.push({ label: '🎨 털 색 바꾸기', right: `${PET_KINDS[S.petOn].colors[p.c][0]} → ${PET_KINDS[S.petOn].colors[(p.c + 1) % 3][0]}`, act: () => { p.c = (p.c + 1) % 3; persist(); sfx.select(); PET.hop = 0.35; return true; } });
+        list.push({ label: '🎨 털 색 바꾸기', right: `${PET_KINDS[S.petOn].colors[p.c][0]} → ${PET_KINDS[S.petOn].colors[(p.c + 1) % PET_COLOR_N][0]}`, act: () => { p.c = (p.c + 1) % PET_COLOR_N; persist(); sfx.select(); PET.hop = 0.35; return true; } });
         list.push({ label: '🎀 소품 입히기', right: [p.h, p.nk].filter(Boolean).map((id) => PET_ITEMS[id].emoji).join(' ') || (S.petItems.length ? '' : '펫 소품 가게에서 사요'), act: () => { setTimeout(openPetDress, 0); return false; } });
         list.push({ label: '✏️ 이름 바꾸기', right: escHtml(p.n), act: () => {
           setTimeout(() => {

@@ -5,14 +5,14 @@ let hudKey = '';
 function updateHUD() {
   const se = SEASONS[S.season] || SEASONS[1];
   const now = performance.now(), pop = [xpPop && now < xpPop.until ? xpPop.text : '', HP.pop && now < HP.pop.until ? HP.pop.text : ''].filter(Boolean).join(' · ');
-  const hp = Math.ceil(S.hp), key = `${S.season}|${S.seasonDay}|${clockText()}|${S.timeStop ? 1 : 0}|${S.coins}|${S.level}|${S.xp}|${hp}|${pop}`;
+  const hp = Math.ceil(S.hp), key = `${S.season}|${S.seasonDay}|${clockText()}|${S.timeStop ? 1 : 0}|${S.coins}|${S.level}|${S.xp}|${hp}|${pop}|${petHudKey()}`;
   placeBag();
   if (key !== hudKey) {
     hudKey = key;
     const xpW = Math.min(100, (S.xp / xpNeed(S.level)) * 100), sky = nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️', hpCls = hp <= 0 ? 'zero' : hp <= 30 ? 'low' : '';
     if (document.body.classList.contains('touch')) // 휴대폰: 두 줄로 작게
-      $('clock').innerHTML = `<div class="l1"><span class="day">${se[1]}${se[0]} ${S.seasonDay}일</span> ${sky}${clockText()}${S.timeStop ? '⏸️' : ''} 🪙<span class="coin">${S.coins}</span></div><div class="l2"><span class="lv">⭐${S.level}</span><span class="xpbar"><i style="width:${xpW}%"></i></span><span class="hpl">💪</span><span class="hpbar ${hpCls}"><i style="width:${hp}%"></i></span></div><span class="xppop">${pop}</span>`;
-    else $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}${S.timeStop ? '⏸️' : ''}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}</span> <span class="xpbar"><i style="width:${Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><br><span class="hpl">💪 체력</span> <span class="hpbar ${hp <= 0 ? 'zero' : hp <= 30 ? 'low' : ''}" title="체력 ${hp}/100"><i style="width:${hp}%"></i></span><span class="xppop">${pop}</span>`;
+      $('clock').innerHTML = `<div class="l1"><span class="day">${se[1]}${se[0]} ${S.seasonDay}일</span> ${sky}${clockText()}${S.timeStop ? '⏸️' : ''} 🪙<span class="coin">${S.coins}</span></div><div class="l2"><span class="lv">⭐${S.level}</span><span class="xpbar"><i style="width:${xpW}%"></i></span><span class="hpl">💪</span><span class="hpbar ${hpCls}"><i style="width:${hp}%"></i></span>${petHud(true)}</div><span class="xppop">${pop}</span>`;
+    else $('clock').innerHTML = `<span class="day">${se[1]} ${se[0]} ${S.seasonDay}일째</span><br>${nightAmount() > 0.5 ? '🌙' : sunsetAmount() > 0.3 ? '🌇' : '☀️'} ${clockText()}${S.timeStop ? '⏸️' : ''}<br>🪙 <span class="coin">${S.coins}</span> 코인<br><span class="lv">⭐ Lv.${S.level}</span> <span class="xpbar"><i style="width:${Math.min(100, (S.xp / xpNeed(S.level)) * 100)}%"></i></span><br><span class="hpl">💪 체력</span> <span class="hpbar ${hp <= 0 ? 'zero' : hp <= 30 ? 'low' : ''}" title="체력 ${hp}/100"><i style="width:${hp}%"></i></span>${petHud(false)}<span class="xppop">${pop}</span>`;
   }
   // 상호작용 안내
   const pr = $('prompt');

@@ -393,7 +393,7 @@ function buildFriendRoom(name) {
 }
 function visitFriendHouse(name) {
   const n = npcByName(name);
-  if (friendLv(name) < 1) { sfx.no(); say(player, '똑똑… 아직은 문이 잠겨 있어.', 2); toast(`🔒 ${name}와(과) 조금 더 친해지면 집에 초대해 줄 거예요 (❤️1개 필요 · K 친구 수첩)`, 3.6); return; }
+  if (friendLv(name) < VISIT_LV) { sfx.no(); say(player, '똑똑… 아직은 문이 잠겨 있어.', 2); toast(`🔒 ${name}와(과) 조금 더 친해지면 집에 초대해 줄 거예요 (❤️${VISIT_LV}개 필요 · K 친구 수첩)`, 3.6); return; }
   if (riding) riding = false;
   if (follower === n) setFollower(null);
   const sc = buildFriendRoom(name);
@@ -409,5 +409,5 @@ function visitFriendHouse(name) {
 for (const it of interactables) {
   if (it.label && it.label.startsWith('🏠 내 집')) { it.label = '🏠 내 집에 들어가기'; it.action = () => enterMyHouse(); }
   const m = it.label && it.label.match(/^🏡 (.+)네 집$/);
-  if (m) { const name = m[1]; Object.defineProperty(it, 'label', { get: () => (friendLv(name) >= 1 ? `🏡 ${name}네 집에 들어가기` : `🔒 ${name}네 집 (❤️1개 필요)`) }); it.action = () => visitFriendHouse(name); }
+  if (m) { const name = m[1]; Object.defineProperty(it, 'label', { get: () => (friendLv(name) >= VISIT_LV ? `🏡 ${name}네 집에 들어가기` : `🔒 ${name}네 집 (❤️${VISIT_LV}개 필요)`) }); it.action = () => visitFriendHouse(name); }
 }

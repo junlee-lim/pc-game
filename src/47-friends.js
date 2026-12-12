@@ -29,6 +29,7 @@ const FRIEND_INFO = {
     ['너랑 있으면 마음이 말랑말랑해져~', '같이 해먹에 누워 있고 싶다…'],
     ['서두르지 않아도 넌 이미 최고의 친구야.', '오늘도 내 옆에 있어 줘서 고마워~ 🍉'] ] },
 };
+const VISIT_LV = 2; // 💗 하트 2개부터 친구 집에 놀러 갈 수 있어요
 const FRIEND_BDAY = { 모모: [0, 14], 콩이: [1, 23], 보리: [2, 7], 솜이: [3, 18], 두부: [1, 5] }; // [계절, 날]
 const bdayText = (name) => { const [s, d] = FRIEND_BDAY[name]; return `${SEASONS[s][1]} ${SEASONS[s][0]} ${d}일`; };
 const isBirthday = (name) => { const b = FRIEND_BDAY[name]; return !!b && b[0] === S.season && b[1] === S.seasonDay; };
@@ -86,7 +87,7 @@ function talkTo(n) {
       { label: '🛍️ 좋아하는 건 어디서 구해?', act: () => { askWhere(n); return false; } },
       ...(lv >= 3 ? [follower === n ? { label: '👋 산책 그만하기', act: () => { setFollower(null); return false; } } : { label: '🚶 같이 산책하자', act: () => { setFollower(n); return false; } }] : []),
       ...(lv >= DRESS_LV ? [{ label: '👗 꾸며 주기', right: lv >= DRESS_FACE_LV ? '소품 · 표정 · 안경' : '소품', act: () => { setTimeout(() => openDressMenu(n), 0); return false; } }] : []),
-      ...(lv >= 1 && SC.outdoor ? [{ label: `🏡 ${n.name}네 집에 놀러 가기`, act: () => { setTimeout(() => visitFriendHouse(n.name), 0); return false; } }] : []),
+      ...(lv >= VISIT_LV && SC.outdoor ? [{ label: `🏡 ${n.name}네 집에 놀러 가기`, act: () => { setTimeout(() => visitFriendHouse(n.name), 0); return false; } }] : []),
       { label: '닫기', act: () => false },
     ],
     onClose: () => { if (n.talk > 2) n.talk = 1.2; },
@@ -166,7 +167,7 @@ function openFriendBook(back) {
   sfx.ok();
   openMenu({
     title: '📒 친구 수첩',
-    desc: () => `하트를 모으면: 1개 친구 집 놀러 가기 · 2개 좋아하는 것 알기 · 3개 같이 산책 · 5개 단짝!<br>하루에 친해질 수 있는 양이 정해져 있어요. 매일 말 걸고 선물하면 조금씩 친해져요<br>이름을 고르면 좋아하는 것과 🛍️ 어디서 구하는지 볼 수 있어요<br>🎂 내 생일: ${myBdayText()}${isMyRealBday() || isMyGameBday() ? ' (오늘!)' : ''}`,
+    desc: () => `하트를 모으면: 2개 좋아하는 것 알기 · 친구 집 놀러 가기 · 3개 같이 산책 · 꾸며 주기 · 5개 단짝!<br>하루에 친해질 수 있는 양이 정해져 있어요. 매일 말 걸고 선물하면 조금씩 친해져요<br>이름을 고르면 좋아하는 것과 🛍️ 어디서 구하는지 볼 수 있어요<br>🎂 내 생일: ${myBdayText()}${isMyRealBday() || isMyGameBday() ? ' (오늘!)' : ''}`,
     items: () => [
       ...npcs.map((n) => ({ label: `${isBirthday(n.name) ? '🎂 ' : ''}${n.name} · ${FRIEND_INFO[n.name].intro}`, right: `${S.favKnown[n.name] ? BAG_INFO()[FRIEND_INFO[n.name].fav].emoji + ' ' : ''}${hearts(n.name)}`,
         act: () => { setTimeout(() => openFriendPage(n), 0); return false; } })),
