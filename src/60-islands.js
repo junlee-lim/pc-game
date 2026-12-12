@@ -280,7 +280,7 @@ const curIslId = () => (SC.outdoor ? SC.islId : 'px:main');
 function openFerry(fromId) {
   sfx.ok();
   const dests = [['main', '🌼', '포근섬', '집이 있는 섬'], ...['palm', 'mush', 'star', 'berry', 'sea'].map((id) => [id, ISL_DEFS[id].emoji, ISL_DEFS[id].name, ISL_DEFS[id].desc])].filter((d) => d[0] !== fromId);
-  openMenu({ title: '🚤 통통배 선착장', desc: () => '어느 섬으로 갈까요? 배는 공짜예요!', items: () => [...dests.map(([id, e, n, d]) => ({ label: `${e} ${n}`, right: d, act: () => { setTimeout(() => travelTo(id), 0); return false; } })), { label: '그만두기', act: () => false }] });
+  openMenu({ title: '🚤 통통배 선착장', desc: () => '어느 섬으로 갈까요? 배는 공짜예요!', items: () => [...dests.map(([id, e, n, d]) => ({ label: `${e} ${n}`, act: () => { setTimeout(() => travelTo(id), 0); return false; } })), { label: '그만두기', act: () => false }] });
 }
 function travelTo(id, how = 'boat') {
   if (riding) riding = false;

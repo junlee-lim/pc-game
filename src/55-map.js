@@ -61,6 +61,9 @@ function updateMinimap(dt) {
   const t = mmTog.textContent, want = mmShow ? '−' : '+';
   if (t !== want) { mmTog.textContent = want; mmTog.title = mmShow ? '지도 접기' : '지도 펼치기'; }
   mmTog.style.top = Math.round(cb.bottom + 12 + 4) + 'px'; mmTog.style.right = '20px';
+  // 지도를 접으면 그 밑의 할 일 목록이 빈자리로 올라와요
+  const gd = $('guide');
+  if (gd && !touch) { const top = Math.round(mmShow ? mmCanvas.getBoundingClientRect().bottom + 16 : cb.bottom + 50) + 'px'; if (gd.style.top !== top) gd.style.top = top; }
   if ((mmT -= dt) > 0) return; mmT = 0.15;
   paintMap(mmg, MM.px, false);
   if (state === 'bigmap') paintMap(bmg, BM.px, true);

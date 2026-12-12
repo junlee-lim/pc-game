@@ -29,7 +29,7 @@ if (TOUCH) {
       <div class="trow">
         <button class="tb small hidden" id="tbike" data-k="KeyB" title="자전거 타기 · 내리기">🚲</button>
         <button class="tb small" id="thome" title="내 집 가기">🏠</button>
-        <button class="tb small" data-k="KeyF" title="가방 · 꾸미기">🍙</button>
+        <button class="tb small" data-k="KeyF" title="가방 열기 · 꾸미기">🎒</button>
       </div>
       <div class="trow big">
         <button class="tb mid" data-k="Space" title="점프 · 낚시 · 미니게임">B</button>
@@ -151,11 +151,11 @@ if (TOUCH) {
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🍙 또는 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 🍙 가 가구)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 아래 🎒 버튼이 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")
-  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', F: '🍙', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
+  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', F: '🎒', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
   const fixKbd = (root) => { for (const k of root.querySelectorAll ? root.querySelectorAll('kbd:not([data-t])') : []) { k.dataset.t = 1; const t = k.textContent.trim(); if (KEY_NAME[t]) k.textContent = KEY_NAME[t]; } };
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'KBD') fixKbd(n.parentNode); else fixKbd(n); } }).observe(document.body, { childList: true, subtree: true });
   fixKbd(document.body);
