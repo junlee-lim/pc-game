@@ -96,7 +96,7 @@ function talkTo(n) {
 function chatWith(n) {
   const info = FRIEND_INFO[n.name];
   const tier = [0, 0, 1, 2, 2, 3][friendLv(n.name)];
-  let lines = [...info.lines[tier]];
+  let lines = chatLines(n, tier); // 단계별 여러 대사 + 상황 대사 (47d-chat.js)
   if (isBirthday(n.name) && S.bdayGift[n.name] !== S.dayCount) lines = [pick(['헤헤, 오늘 내 생일이야! 🎂', '오늘 무슨 날인지 알아? 바로 내 생일! 🎉'])];
   const myB = myBdayGreet(n); if (myB) lines = [...myB]; // 🎂 내 생일엔 축하 + 선물 (47c-mybday.js)
   if (S.friendDay[n.name] !== S.dayCount) { S.friendDay[n.name] = S.dayCount; daily('talk'); addXP(2, '대화'); if (addFriendship(n, 2)) lines.push(`(${n.name}와(과) 조금 더 친해졌어요 💗)`); }
@@ -117,7 +117,7 @@ function giveGiftTo(n, key) {
   const firstToday = S.giftDay[n.name] !== S.dayCount;
   S.giftDay[n.name] = S.dayCount;
   let pts, line;
-  if (key === info.fav) { pts = 5; S.favKnown[n.name] = true; line = `꺄아! ${bagName(key)}! 내가 세상에서 제일 좋아하는 거야!! 💖`; sfx.fanfare(); }
+  if (key === info.fav) { pts = 5; S.favKnown[n.name] = true; if (firstToday) S.favGiftDay[n.name] = S.dayCount; line = `꺄아! ${bagName(key)}! 내가 세상에서 제일 좋아하는 거야!! 💖`; sfx.fanfare(); }
   else if (key === info.dislike) { pts = 1; line = `아… ${bagName(key)}… 고, 고마워… (별로 안 좋아하나 봐요)`; sfx.select(); }
   else { pts = seasonal ? 4 : 3; line = seasonal ? `${bagName(key)}! 여기선 쉽게 못 보는 거잖아! 고마워 ✨` : `${bagName(key)}? 나 주는 거야? 고마워~ 💕`; sfx.ding(); }
   if (!firstToday) { pts = 0; line += ' (오늘 벌써 선물 받았는데…! 내일 또 줘~)'; }
