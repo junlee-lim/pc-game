@@ -77,6 +77,7 @@ function endHangout(early) {
   S.visited[key] = dayKey();
   if (a.hp) gainHP(a.hp, a.label.slice(0, 2));
   if (first) { if (n) addFriendship(n, 2); addXP(a.xp, a.label.slice(2).trim()); }
+  daily('hangout'); if (a.board && HANG.win) daily('boardwin');
   persist(); sfx.fanfare();
   toast(`${typeof a.done === 'function' ? a.done() : a.done}${first ? ` · 💗 ${name}와(과) 더 친해졌어요` : ''}`, 3);
   if (a.board) { // 이기면 내가 신나서 한마디 · 지면 친구가 신나서 한마디

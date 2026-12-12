@@ -18,23 +18,30 @@ function addXP(n, why = '') {
 }
 let xpPop = null;
 
-/* ---------- 📋 오늘의 할 일 ---------- */
+/* ---------- 📋 오늘의 할 일 ----------
+   레벨에 맞춰 골라요: 처음엔 쉬운 것만, 레벨이 오를수록 목표가 많아지고 새 할 일이 열려요.
+   그날 정해진 목표 · 보상은 할 일에 같이 저장해요 (도중에 레벨이 올라도 그대로) */
 const dailyDef = (id) => DAILY_POOL.find((d) => d.id === id);
+const taskN = (t) => t.n || (dailyDef(t.id) || {}).n || ((dailyDef(t.id) || {}).ns || [1, 1])[1];
+const taskText = (t) => { const d = dailyDef(t.id); return d ? d.text.replace('{n}', taskN(t)) : '?'; };
 function ensureDaily() {
   if (S.daily && S.daily.day === S.dayCount) return;
-  // 도트 마을에서 할 수 있는 것들로만 골라요 (3D 버전에서 만든 할 일은 그대로 써요)
-  const pool = DAILY_POOL.filter((d) => d.px).sort(() => Math.random() - 0.5).slice(0, 3);
-  S.daily = { day: S.dayCount, tasks: pool.map((t) => ({ id: t.id, prog: 0, claimed: false })), bonus: false };
+  const lv = S.level, tier = dailyTier(lv);
+  // 도트 마을에서 할 수 있는 것 중, 지금 레벨에 열린 것만 골라요. 새로 열린 할 일(최근 2레벨)이 하나는 끼도록
+  const open = DAILY_POOL.filter((d) => d.px && d.lv <= lv).sort(() => Math.random() - 0.5);
+  const fresh = open.filter((d) => d.lv > 1 && d.lv >= lv - 1);
+  const pool = [...(fresh.length ? [fresh[0]] : []), ...open.filter((d) => d !== fresh[0])].slice(0, 3);
+  S.daily = { day: S.dayCount, lv, reward: dailyReward(lv), bonusR: dailyBonus(lv), tasks: pool.map((d) => ({ id: d.id, n: d.ns[tier], prog: 0, claimed: false })), bonus: false };
   persist();
 }
 function daily(ev, n = 1) {
   ensureDaily();
   let changed = false;
   for (const t of S.daily.tasks) {
-    const d = dailyDef(t.id);
-    if (!d || d.ev !== ev || t.prog >= d.n) continue;
-    t.prog = Math.min(d.n, t.prog + n); changed = true;
-    if (t.prog >= d.n) setTimeout(() => { sfx.ok(); toast(`📋 할 일 완료! ${d.text} — 광장 게시판에서 보상을 받아요`, 3.2); }, 400);
+    const d = dailyDef(t.id), need = taskN(t);
+    if (!d || d.ev !== ev || t.prog >= need) continue;
+    t.prog = Math.min(need, t.prog + n); changed = true;
+    if (t.prog >= need) setTimeout(() => { sfx.ok(); toast(`📋 할 일 완료! ${taskText(t)} — 광장 게시판에서 보상을 받아요`, 3.2); }, 400);
   }
   if (changed) persist();
 }
@@ -42,20 +49,21 @@ NEW_DAY_HOOKS.push(() => { ensureDaily(); setTimeout(() => toast('📋 오늘의
 // away: 메뉴에서 볼 때 (보상은 광장 게시판에서만 받아요)
 function openDaily(away = false) {
   ensureDaily(); sfx.ok();
+  const R = () => S.daily.reward || DAILY_REWARD, B = () => S.daily.bonusR || DAILY_BONUS; // 예전 저장은 원래 보상
   openMenu({
     title: `📋 오늘의 할 일 (${SEASONS[S.season][0]} ${S.seasonDay}일째)`,
-    desc: () => `하나 끝낼 때마다 🪙${DAILY_REWARD.coins} · ⭐${DAILY_REWARD.xp}XP, 셋 다 끝내면 보너스 🪙${DAILY_BONUS.coins} · ⭐${DAILY_BONUS.xp}XP!<br>내일 아침 6시에 새 할 일이 올라와요.${away ? '<br>🎁 보상은 <b>광장 게시판</b>(분수 옆)에서 받아요.' : ''}`,
+    desc: () => `⭐ Lv.${S.daily.lv || S.level} 할 일 · 하나 끝낼 때마다 🪙${R().coins} · ⭐${R().xp}XP, 셋 다 끝내면 보너스 🪙${B().coins} · ⭐${B().xp}XP!<br>레벨이 오르면 할 일이 어려워지고 보상도 커져요. 내일 아침 6시에 새 할 일이 올라와요.${away ? '<br>🎁 보상은 <b>광장 게시판</b>(분수 옆)에서 받아요.' : ''}`,
     items: () => [
       ...S.daily.tasks.map((t) => {
-        const d = dailyDef(t.id) || { text: '?', n: 1 }, done = t.prog >= d.n;
+        const need = taskN(t), done = t.prog >= need;
         return {
-          label: `${t.claimed ? '✅' : done ? '🎁' : '⬜'} ${d.text}`,
-          right: t.claimed ? '받았어요' : done ? '보상 받기!' : `${t.prog}/${d.n}`, dim: !done || t.claimed,
-          act: () => { if (!done || t.claimed) return true; if (away) { sfx.no(); toast('🎁 보상은 광장 게시판(분수 옆)에서 받아요'); return true; } t.claimed = true; S.coins += DAILY_REWARD.coins; persist(); sfx.coin(); addXP(DAILY_REWARD.xp, '오늘의 할 일'); return true; },
+          label: `${t.claimed ? '✅' : done ? '🎁' : '⬜'} ${taskText(t)}`,
+          right: t.claimed ? '받았어요' : done ? '보상 받기!' : `${t.prog}/${need}`, dim: !done || t.claimed,
+          act: () => { if (!done || t.claimed) return true; if (away) { sfx.no(); toast('🎁 보상은 광장 게시판(분수 옆)에서 받아요'); return true; } t.claimed = true; S.coins += R().coins; persist(); sfx.coin(); addXP(R().xp, '오늘의 할 일'); return true; },
         };
       }),
       { label: S.daily.bonus ? '✅ 보너스 받았어요' : '🌟 모두 끝내기 보너스', right: S.daily.bonus ? '' : `${S.daily.tasks.filter((t) => t.claimed).length}/3`, dim: S.daily.bonus || !S.daily.tasks.every((t) => t.claimed),
-        act: () => { if (S.daily.bonus || !S.daily.tasks.every((t) => t.claimed)) return true; if (away) { sfx.no(); toast('🎁 보상은 광장 게시판(분수 옆)에서 받아요'); return true; } S.daily.bonus = true; S.coins += DAILY_BONUS.coins; persist(); sfx.fanfare(); addXP(DAILY_BONUS.xp, '모두 완료!'); toast(`🌟 오늘 할 일을 모두 끝냈어요! 🪙${DAILY_BONUS.coins}`, 3); return true; } },
+        act: () => { if (S.daily.bonus || !S.daily.tasks.every((t) => t.claimed)) return true; if (away) { sfx.no(); toast('🎁 보상은 광장 게시판(분수 옆)에서 받아요'); return true; } S.daily.bonus = true; S.coins += B().coins; persist(); sfx.fanfare(); addXP(B().xp, '모두 완료!'); toast(`🌟 오늘 할 일을 모두 끝냈어요! 🪙${B().coins}`, 3); return true; } },
       { label: '닫기', act: () => false },
     ],
   });
