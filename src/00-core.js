@@ -78,14 +78,21 @@ const ctx = cv.getContext('2d');
 let SCALE = 3, VW = 400, VH = 260; // 도트 한 칸 = 화면 SCALE 픽셀, VW·VH = 화면에 보이는 도트 수
 // 화면은 실제 픽셀 크기로 그리고, 도트를 SCALE 배로 키워 그려요.
 // 그래서 카메라가 도트 1칸보다 잘게(1/SCALE 칸씩) 움직일 수 있어 화면이 부드럽게 흘러요.
+// 화면 크기는 캔버스가 실제로 차지한 크기(화면 전체)로 재요.
+// 휴대폰은 주소창이 숨거나 키보드가 닫힐 때 innerHeight 가 늦게 바뀌어서 아래가 비는 일이 있었어요
+const screenW = () => cv.clientWidth || innerWidth, screenH = () => cv.clientHeight || innerHeight;
 function resize() {
-  SCALE = clamp(Math.round(Math.min(innerWidth / 420, innerHeight / 270)), 2, 5);
-  VW = innerWidth / SCALE; VH = innerHeight / SCALE;
-  cv.width = innerWidth; cv.height = innerHeight;
-  cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+  const w = screenW(), h = screenH();
+  SCALE = clamp(Math.round(Math.min(w / 420, h / 270)), 2, 5);
+  VW = w / SCALE; VH = h / SCALE;
+  cv.width = w; cv.height = h;
   ctx.imageSmoothingEnabled = false;
 }
 addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 300));
+if (window.visualViewport) visualViewport.addEventListener('resize', () => resize());
+// 크기가 바뀌었는데 알림이 안 오는 경우도 있어서, 그릴 때마다 한 번씩 확인해요
+const checkSize = () => { if ((cv.width !== screenW() || cv.height !== screenH()) && state !== 'photo') resize(); };
 resize();
 
 // 점 · 원 그리기 (도트용)

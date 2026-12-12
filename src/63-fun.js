@@ -137,7 +137,7 @@ function startPhoto() {
 }
 function setPhotoZoom(z) {
   PH.z = clamp(z, -1, 3);
-  SCALE = Math.max(1, PH.base + PH.z); VW = innerWidth / SCALE; VH = innerHeight / SCALE;
+  SCALE = Math.max(1, PH.base + PH.z); VW = cv.width / SCALE; VH = cv.height / SCALE;
 }
 function endPhoto() {
   state = 'play'; PH.dx = PH.dy = 0;
