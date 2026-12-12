@@ -168,10 +168,10 @@ function buildHouseRoom(data, owner, fl = 0) {
     sc.inter.push({ ...ip(-hw + 2.8, -hd + 2.6), r: 18, get label() { const m = sleepMate(); return m ? `🛏️ ${m.name}님 옆에서 같이 자기` : mine ? '🛏️ 침대에서 잠자기' : `🛏️ ${owner.name}님 침대에서 자기`; }, action: () => sleepInBed() }); // 친구 집에서도 잘 수 있어요
     sc.inter.push({ ...ip(hw - 1.2, -hd + 2.1), r: 16, label: '👗 옷장 열기', action: () => notMine() || openCloset() });
     sc.inter.push({ ...ip(hw - 2.4, -hd + 5.5), r: 18, label: '📖 가구 카탈로그 · 집 꾸미기 · 넓히기', action: () => notMine() || openCatalog() });
-    // 탁자: 온라인 친구가 같은 방에 있으면 같이 놀기
-    const mate = () => [...ON.peers.values()].find((p) => peerVisible(p));
-    sc.inter.push({ ...ip(0, 1.9), r: 14, get label() { const m = mate(); return m ? `🍵 ${m.name}님과 탁자에서 놀기` : '🍵 탁자'; },
-      action: () => { const m = mate(); if (m) openOnHangMenu(m); else toast('🍵 온라인 친구가 놀러 오면 여기서 차 · 간식 · 말판 놀이 · 노래를 같이 해요', 3.2); } });
+    // 🍵 탁자: 온라인 친구와 같은 방에 있으면 여기서 같이 놀 걸 골라요 (친구가 여럿이면 누구와 놀지 먼저)
+    const mates = () => [...ON.peers.values()].filter((p) => peerVisible(p));
+    sc.inter.push({ ...ip(0, 1.9), r: 18, get label() { const m = mates(); return m.length > 1 ? '🍵 탁자에서 친구와 놀기' : m.length ? `🍵 ${m[0].name}님과 탁자에서 놀기` : '🍵 탁자'; },
+      action: () => { const m = mates(); if (m.length) openOnHangMenu(m); else toast(mine ? '🍵 온라인 친구가 놀러 오면 여기서 차 · 간식 · 말판 놀이 · 노래를 같이 해요' : '🍵 친구와 같은 방에 있으면 여기서 같이 놀 수 있어요', 3.2); } });
   } else {
     // 2층: 꾸미기 페인트 통 (내 집일 때)
     roomPut(sc, PAINT_ART, hw - 1.4, -hd + 1.3, 1, 1);
