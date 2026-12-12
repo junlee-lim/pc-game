@@ -136,7 +136,7 @@ const ISL_DEFS = {
     } });
     // 코코의 주스 가게 · 코코넛 바위 · 비치볼
     hangSign(I.put(ART.stall('#ffd166', ['#7a4a20', '#ffffff', '#7a4a20']), 20, 15, 8, 16), '코코 주스', 5, I.anim); I.block(19, 15, 21, 15); I.reserve(18, 13, 22, 17);
-    resident(I, 20, 14, { color: 0xffe0b8, ears: 'bunny', accent: 0xff9f8f }, '코코', ['어서 와~ 여긴 언제나 따뜻한 섬이야! 🌴', '야자수 아래 떨어진 코코넛은 마음껏 주워 가!', '모래성은 파도가 밤마다 쓸어 가. 매일 새로 쌓아 봐!'],
+    resident(I, 22, 15, { color: 0xffe0b8, ears: 'bunny', accent: 0xff9f8f }, '코코', // 가게 옆에 서 있어요 (뒤에 있으면 지붕에 얼굴이 가려져요) ['어서 와~ 여긴 언제나 따뜻한 섬이야! 🌴', '야자수 아래 떨어진 코코넛은 마음껏 주워 가!', '모래성은 파도가 밤마다 쓸어 가. 매일 새로 쌓아 봐!'],
       () => sellMenu('🥥 코코의 주스 가게', '갓 딴 코코넛으로 만든 주스예요!', () => [foodItem('coconut'), packItem('coconut'), sellItem('coco', 2)]), { hat: 'flower' });
     I.put(ART.rockBig(), 28, 26); I.block(28, 26); I.reserve(27, 25, 29, 27);
     I.act({ x: 28 * T + 8, y: 27.4 * T, r: 18, label: '🥥 코코넛 깨서 주스 만들기 (🥥1)', action: () => craftMenu('🥥 코코넛 깨기', { coco: 1 }, 'coconut') });
@@ -152,6 +152,7 @@ const ISL_DEFS = {
     resident(I, 29, 19, { color: 0xc69a6b, ears: 'bear', accent: 0xffd6b0 }, '부엉 할머니', ['호호, 버섯숲에 온 걸 환영한단다 🍄', '밤이 되면 버섯들이 반짝반짝 빛나지~', '작은 버섯을 따 오면 내가 사 주마. 수프도 끓여 줄게!'],
       () => sellMenu('🍲 부엉 할머니의 오두막', '"따끈한 수프 한 그릇 하고 가렴~"', () => [foodItem('soup'), packItem('soup'), sellItem('mushroom', 2)]), { face: 'glasses' });
     sc.lamps.push([26 * T + 8, 17 * T - 10]);
+    I.act({ x: 26 * T + 8, y: 18.3 * T, r: 14, label: '🚪 부엉 할머니네 들어가기', action: () => enterOwlHut() }); // 60b-owl.js
     I.put(ART.cauldron(), 22, 20); I.block(22, 20);
     I.anim(22 * T + 8, 20 * T + 6, (g, x, y, t) => { for (let i = 0; i < 3; i++) { const p = (t * 0.5 + i / 3) % 1; g.globalAlpha = 0.6 * (1 - p); disc('#ffffff', x + Math.sin(t * 2 + i) * 3, y - 12 - p * 16, 2 + p * 2, g); } g.globalAlpha = 1; });
     I.act({ x: 22 * T + 8, y: 21.4 * T, r: 18, label: '🍲 버섯 수프 끓이기 (🍄3)', action: () => craftMenu('🍲 큰 솥에 버섯 수프 끓이기', { mushroom: 3 }, 'soup') });
@@ -458,7 +459,7 @@ function updateStars(dt) {
   SG.t += dt;
   if (!SG.announced && SG.t > 2.4) {
     SG.announced = true; const c = SG.c;
-    if (!S.stars[c.id]) { S.stars[c.id] = 1; S.coins += 3; persist(); addXP(10, '별자리'); sfx.fanfare(); toast(`✨ 새 별자리 발견! ${c.emoji} ${c.name} (+3🪙)`, 3.4); }
+    if (!S.stars[c.id]) { S.stars[c.id] = 1; persist(); addXP(10, '별자리'); sfx.fanfare(); toast(`✨ 새 별자리 발견! ${c.emoji} ${c.name}`, 3.4); }
     else { sfx.ding(); toast(`${c.emoji} ${c.name}… 또 만났네! 반가워`, 2.6); }
   }
 }
@@ -505,7 +506,8 @@ screenHooks.push((g) => {
 const WISH_MAX = 3, WISH = { next: 1.2, stars: [] };
 const wishToday = () => (S.wishDay === dayKey() ? S.wishN : 0);
 function startWish() {
-  if (needNight(startWish)) return;
+  // 🌠 소원은 진짜 밤에만 (기다리기로 건너뛸 수 없어요)
+  if (todNow() < 1.5) { sfx.no(); openMenu({ title: '🌙 아직 밤이 아니에요', desc: () => `별똥별은 밤에만 떨어져요. 지금은 ${clockText()}이에요.<br>밤(저녁 7시쯤부터)이 되면 다시 와서 소원을 빌어요 🌠`, items: () => [{ label: '알겠어요', act: () => false }] }); return; }
   state = 'wish'; WISH.next = 1.2; WISH.stars = [];
   wishMsg();
 }

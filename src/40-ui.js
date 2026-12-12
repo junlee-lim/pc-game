@@ -104,7 +104,7 @@ let talk = null;
 function showTalk() {
   $('talk').classList.remove('hidden');
   $('talkWho').textContent = talk.n.name;
-  $('talkHearts').textContent = hearts(talk.n.name);
+  $('talkHearts').textContent = FRIEND_INFO[talk.n.name] ? hearts(talk.n.name) : ''; // 할머니 · 책 · 도마뱀은 하트 없이
   $('talkLine').textContent = talk.lines[talk.i];
   sfx.talk();
 }
