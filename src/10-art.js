@@ -227,6 +227,7 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
   // 들고 있는 것
   if (eq.hand === 'balloon') { px('#ffffff', x + 7, y - 30 + bob, 1, 20, g); disc('#ff6b8a', x + 7, y - 33 + bob, 4, g, 1.2); }
   if (eq.hand === 'fishbag') { px('#ffffff', x + 7, y - 16 + bob, 1, 4, g); disc('#bfe8ff', x + 7, y - 10 + bob, 3, g); px('#ff9f43', x + 6, y - 10 + bob, 2, 1, g); }
+  if (eq.hand && eq.hand.startsWith('plush_')) DINO_HAND(g, eq.hand, x + 8, y - 8 + bob); // 🦕 공룡 인형 (67d-dino.js)
   if (eq.hand === 'parasol') { px(PAL.woodDark, x + 7, y - 30 + bob, 1, 20, g); for (let i = 0; i < 7; i++) px(i % 2 ? '#fff6e6' : '#ff8fb1', x - 2 + i * 3, y - 33 + bob + Math.abs(i - 3) * 0.6, 3, 3, g); }
   const hy = y - 21 + bob;
   if (ears === 'bunny') { for (const s of [-1, 1]) { px(dark, x + s * 4 - 2, hy - 15, 5, 10, g); px(body, x + s * 4 - 1, hy - 14, 3, 9, g); if (dir !== 1) px(cheek, x + s * 4, hy - 12, 1, 6, g); } }
@@ -261,7 +262,20 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
   const hat = eq.hat;
   if (hat === 'party') { for (let i = 0; i < 9; i++) px(i % 3 === 0 ? '#ffd166' : '#ff8fb1', x - 4 + i * 0.45, hy - 7 - i, 9 - i, 1, g); disc('#ffffff', x, hy - 17, 1, g); }
   else if (hat === 'straw') { px('#c98a2e', x - 10, hy - 6, 20, 2, g); px('#e9b54a', x - 6, hy - 11, 12, 6, g); px('#d9455f', x - 6, hy - 7, 12, 2, g); px('#f3cf6a', x - 9, hy - 6, 18, 1, g); }
-  else if (hat === 'crown' || hat === 'helmet') { px('#e9b54a', x - 5, hy - 10, 10, 4, g); for (let i = 0; i < 3; i++) px('#e9b54a', x - 5 + i * 4, hy - 13, 2, 3, g); px('#d9455f', x - 1, hy - 9, 2, 2, g); }
+  else if (hat === 'helmet') { // 🧑‍🚀 머리를 감싼 동그란 유리 헬멧 + 흰 목 테두리 + 안테나
+    const R = 11, cy = hy - 1, rowW = (yy) => Math.floor(Math.sqrt(Math.max(0, R * R + R * 0.6 - yy * yy)));
+    g.globalAlpha = 0.22; disc('#bfe8ff', x, cy, R, g); g.globalAlpha = 1;
+    for (let yy = -R; yy <= R; yy++) { const w = rowW(yy), pw = Math.max(1, w - rowW(yy + (yy < 0 ? 1 : -1)) + 1); if (yy <= -R + 1 || yy >= R - 1) px('#d8ecf8', x - w, cy + yy, w * 2 + 1, 1, g); else { px('#d8ecf8', x - w, cy + yy, Math.min(pw, w), 1, g); px('#d8ecf8', x + w - Math.min(pw, w) + 1, cy + yy, Math.min(pw, w), 1, g); } }
+    px('#ffffff', x - 7, cy - 6, 2, 1, g); px('#ffffff', x - 8, cy - 5, 1, 2, g); px('#ffffff', x + 5, cy - 8, 1, 1, g); // 유리 반짝
+    px('#f4f4f8', x - 8, cy + R - 2, 17, 3, g); px('#9aa6b8', x - 8, cy + R, 17, 1, g); px('#5d8fd6', x - 2, cy + R - 1, 5, 1, g); // 목 테두리
+    px('#9aa6b8', x + 6, cy - R - 3, 1, 4, g); px(Math.sin(t * 4) > 0 ? '#ff5c6a' : '#ffd84a', x + 5, cy - R - 5, 3, 2, g); // 안테나 불빛
+  }
+  else if (hat === 'ghosthat') { // 👻 머리 위에 꼬마 유령이 폭 앉아 있어요
+    const b = Math.sin(t * 2.4) * 1.2, gy = hy - 10 + b;
+    disc('#f4f0ff', x, gy - 2, 5, g, 0.9); px('#f4f0ff', x - 5, gy - 2, 10, 5, g); for (let i = 0; i < 3; i++) px('#f4f0ff', x - 5 + i * 4, gy + 3 + (i % 2), 3, 1, g);
+    px('#3b3060', x - 2, gy - 3, 1, 2, g); px('#3b3060', x + 2, gy - 3, 1, 2, g); px('#ff9fc0', x - 4, gy, 1, 1, g); px('#ff9fc0', x + 4, gy, 1, 1, g);
+  }
+  else if (hat === 'crown') { px('#e9b54a', x - 5, hy - 10, 10, 4, g); for (let i = 0; i < 3; i++) px('#e9b54a', x - 5 + i * 4, hy - 13, 2, 3, g); px('#d9455f', x - 1, hy - 9, 2, 2, g); }
   else if (hat === 'ribbon' || hat === 'blossom' || hat === 'flower') { const c = hat === 'blossom' ? '#ffb4c8' : '#ff6b8a'; px(c, x + 2, hy - 9, 4, 4, g); px(c, x + 7, hy - 9, 4, 4, g); px(shade(0xff6b8a, 0.7), x + 5, hy - 8, 3, 2, g); }
   else if (hat === 'melonhat') { disc('#3f9a3a', x, hy - 7, 7, g, 0.5); disc('#e8423a', x, hy - 8, 6, g, 0.4); px('#2b1a12', x - 2, hy - 9, 1, 1, g); px('#2b1a12', x + 2, hy - 8, 1, 1, g); }
   else if (hat === 'beret') { disc('#d9622b', x - 1, hy - 7, 7, g, 0.45); px('#a8461c', x - 1, hy - 11, 2, 2, g); }

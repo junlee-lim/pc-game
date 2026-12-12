@@ -125,11 +125,11 @@ function openOwlOldStories() {
 
 /* ---------- 📚 버섯 책 ---------- */
 function openOwlBooks() {
-  sfx.ok();
+  sfx.ok(); doPose('read', { lock: false, keep: () => state === 'menu' || state === 'talk' || POSE.t < 0.2 });
   if (!S.owl.books) S.owl.books = {};
   const read = () => OWL_BOOKS.filter((b) => S.owl.books[b.id]).length;
   openMenu({
-    title: '📚 할머니네 책꽂이',
+    title: '📚 할머니네 책꽂이', side: true,
     desc: () => `버섯에 관한 책이 가득해요. 읽은 책 ${read()}/${OWL_BOOKS.length}${S.owl.booksGift ? ' · 🍄 버섯 박사!' : ' · 다 읽으면 할머니가 칭찬해 줄 거예요'}`,
     items: () => [
       ...OWL_BOOKS.map((b) => ({ label: b.title, right: S.owl.books[b.id] ? '✅ 읽었어요' : '새 책', act: () => {
@@ -152,7 +152,10 @@ function openOwlBooks() {
 const lizHearts = () => { const v = S.owl.liz || 0, f = Math.ceil(v / 2); return '💚'.repeat(f) + '🤍'.repeat(LIZ_MAX / 2 - f) + ` (${v}/${LIZ_MAX})`; };
 function feedLizard() {
   if (!(S.bag.mushroom > 0)) { sfx.no(); say(player, '버섯이 없네… 숲에서 따 와야겠다 🍄', 2.4); toast('🍄 버섯숲섬에서 딴 버섯을 초롱이에게 줄 수 있어요', 3); return; }
-  bagAdd('mushroom', -1); renderBar(); sfx.pop();
+  bagAdd('mushroom', -1); renderBar();
+  doPose('give', { item: '🍄', dur: 0.8, done: () => { sfx.pop(); feedLizard2(); } });
+}
+function feedLizard2() {
   const first = S.owl.lizDay !== S.dayCount;
   if (first) { S.owl.lizDay = S.dayCount; S.owl.liz = Math.min(LIZ_MAX, (S.owl.liz || 0) + 1); addXP(3, '초롱이 먹이'); }
   persist();

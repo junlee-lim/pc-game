@@ -70,10 +70,18 @@ const PET_IDS = ['dog', 'cat', 'chick', 'hamster', 'bunny', 'fox', 'penguin', 'd
 const petItem = (v) => { const id = str(v, 12); return /^p[a-z]+$/.test(id) ? id : ''; };
 const cleanPet = (p) => (p && typeof p === 'object' && PET_IDS.includes(p.k) ? { k: p.k, n: str(p.n, 8), c: Math.max(0, Math.min(4, Math.round(num(p.c, 9)))), h: petItem(p.h), nk: petItem(p.nk) } : null);
 const ACTS = ['hop', 'bike', 'jump', 'fish', 'ride', 'bath', 'rest', 'mini', 'photo', 'star', 'fire', 'follow', 'sleep', 'tea', 'snack', 'board', 'sing', 'nap'];
+const POSE_KINDS = ['rod', 'pick', 'give', 'dig', 'water', 'cook', 'craft', 'eat', 'drink', 'milk', 'shear', 'build', 'flute', 'read', 'raise', 'throw', 'look', 'inside', 'dance', 'float', 'zen', 'play'];
+const cleanPose = (p) => {
+  if (!p || typeof p !== 'object' || !POSE_KINDS.includes(p.k)) return null;
+  const o = { k: p.k, i: str(p.i, 8), c: /^#[0-9a-f]{3,6}$/i.test(p.c) ? p.c : '', ok: p.ok !== false, d: Math.max(0, Math.min(99, num(p.d, 99))) };
+  if (typeof p.ax === 'number' && typeof p.ay === 'number') { o.ax = num(p.ax); o.ay = num(p.ay); }
+  return o;
+};
 const cleanState = (m) => ({
   x: num(m.x), y: num(m.y), z: num(m.z), r: num(m.r, 100),
   mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look), pet: cleanPet(m.pet),
   act: ACTS.includes(m.act) ? m.act : '', // 지금 하는 놀이 (자전거 · 낚시 · 온천 …)
+  po: cleanPose(m.po), // 🙆 활동 모습 (낚싯대 · 물뿌리개 · 요리 …)
 });
 // 함께 아르바이트 화면 (신청한 사람 → 받은 사람)
 const COOP_STEPS = ['ask', 'ok', 'no', 'nojob', 'start', 'key', 'snap', 'end', 'quit', 'pt', 'fin'];

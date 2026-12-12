@@ -5,7 +5,7 @@
    - 그린 그림은 내 화면(내 저장)에만 있어요
    ========================================================= */
 if (!S.myArt) S.myArt = save.get('myArt', []); // [{ id, name, px: 400글자 }]
-const MYART_N = 20, MYART_MAX = 4, MYART_PRICE = 100;
+const MYART_N = 20, MYART_PRICE = 100; // 개수 제한 없이 그릴 때마다 🪙100
 const MYART_PAL = ['', '#2b1a12', '#ffffff', '#e8233a', '#ff8fb1', '#ff9f43', '#ffd84a', '#8fe08a', '#3f9a3a', '#7fd3ff', '#3f6fd8', '#8f6bd6', '#c8b0ff', '#8a5530', '#9a9aa8', '#ffd6b0'];
 const MYART_SLOTS = [[-4, -8], [4, -8], [-16, 0], [16, 0]];
 const myArtSouvenirs = () => S.myArt.map((a, i) => ({ id: a.id, name: a.name, emoji: '🎨', price: 0, custom: true, slot: MYART_SLOTS[i % MYART_SLOTS.length] }));
@@ -116,11 +116,10 @@ function placeMyArt(id) { // 하늘섬 장면이 이미 지어졌으면 바로 �
 function myArtShopItems() {
   const allBought = SOUVENIRS.every((v) => S.skyItems.includes(v.id));
   if (!allBought) return [{ label: '🎨 나만의 기념품 만들기', right: `🔒 기념품 ${SOUVENIRS.filter((v) => S.skyItems.includes(v.id)).length}/${SOUVENIRS.length}`, dim: true, act: () => { sfx.no(); toast('🎨 기념품 8가지를 모두 사면 내가 그린 기념품을 만들 수 있어요!', 3.2); return true; } }];
+  const redraw = (a) => setTimeout(() => openArtBoard(a.px, a.name, (r) => { if (!r) return; a.px = r.px; a.name = r.name || a.name; persist(); placeMyArt(a.id); sfx.fanfare(); toast(`🎨 ${a.name}을(를) 다시 그렸어요!`, 2.6); }), 0);
   return [
-    ...S.myArt.map((a) => ({ label: `🎨 ${a.name} 다시 그리기`, right: '공짜', act: () => {
-      setTimeout(() => openArtBoard(a.px, a.name, (r) => { if (!r) return; a.px = r.px; a.name = r.name || a.name; persist(); placeMyArt(a.id); sfx.fanfare(); toast(`🎨 ${a.name}을(를) 다시 그렸어요!`, 2.6); }), 0); return false;
-    } })),
-    ...(S.myArt.length < MYART_MAX ? [{ label: '🎨 나만의 기념품 새로 그리기', right: `🪙 ${MYART_PRICE} (${S.myArt.length}/${MYART_MAX})`, dim: S.coins < MYART_PRICE, act: () => {
+    // 🪙 낼 때마다 몇 개든 새로 그릴 수 있어요
+    { label: '🎨 나만의 기념품 새로 그리기', right: `🪙 ${MYART_PRICE}${S.myArt.length ? ` (지금 ${S.myArt.length}개)` : ''}`, dim: S.coins < MYART_PRICE, act: () => {
       if (S.coins < MYART_PRICE) { sfx.no(); toast(`코인이 ${MYART_PRICE - S.coins}개 더 필요해요 🪙`); return true; }
       setTimeout(() => openArtBoard(null, '', (r) => {
         if (!r) { toast('그리기를 그만뒀어요. 코인은 그대로예요'); return; }
@@ -129,6 +128,12 @@ function myArtShopItems() {
         S.coins -= MYART_PRICE; S.myArt.push({ id, name: r.name || `내 그림 ${S.myArt.length + 1}`, px: r.px }); S.skyItems.push(id); persist(); renderBar();
         placeMyArt(id); sfx.fanfare(); toast(`🎨 나만의 기념품 완성! 하늘섬에 놓였어요 ☁️ (🪙${MYART_PRICE})`, 3.4);
       }), 0); return false;
-    } }] : [{ label: `🎨 나만의 기념품은 ${MYART_MAX}개까지예요`, dim: true, act: () => true }]),
+    } },
+    ...(S.myArt.length ? [{ label: '🖌️ 내가 그린 기념품 다시 그리기', right: `공짜 · ${S.myArt.length}개`, act: () => {
+      setTimeout(() => openMenu({ title: '🖌️ 어떤 그림을 다시 그릴까요?', desc: () => '다시 그리기는 공짜예요', items: () => [
+        ...S.myArt.map((a) => ({ label: `🎨 ${a.name}`, act: () => { redraw(a); return false; } })),
+        { label: '그만두기', act: () => false },
+      ] }), 0); return false;
+    } }] : []),
   ];
 }
