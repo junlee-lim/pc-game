@@ -29,7 +29,7 @@ const FRIEND_INFO = {
     ['너랑 있으면 마음이 말랑말랑해져~', '같이 해먹에 누워 있고 싶다…'],
     ['서두르지 않아도 넌 이미 최고의 친구야.', '오늘도 내 옆에 있어 줘서 고마워~ 🍉'] ] },
 };
-const FRIEND_BDAY = { 모모: [0, 2], 콩이: [1, 3], 보리: [2, 1], 솜이: [3, 2], 두부: [1, 1] }; // [계절, 날]
+const FRIEND_BDAY = { 모모: [0, 14], 콩이: [1, 23], 보리: [2, 7], 솜이: [3, 18], 두부: [1, 5] }; // [계절, 날]
 const bdayText = (name) => { const [s, d] = FRIEND_BDAY[name]; return `${SEASONS[s][1]} ${SEASONS[s][0]} ${d}일`; };
 const isBirthday = (name) => { const b = FRIEND_BDAY[name]; return !!b && b[0] === S.season && b[1] === S.seasonDay; };
 for (const k of ['favKnown', 'giftDay', 'bdayGift', 'visited', 'friendGain']) if (!S[k]) S[k] = save.get(k, {});
