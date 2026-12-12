@@ -1540,7 +1540,7 @@ function updateHUD() {
   }
   // 상호작용 안내
   const pr = $('prompt');
-  if (['deco', 'fish', 'stars', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
+  if (['deco', 'fish', 'stars', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout', 'onhang'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
   if (near && state === 'play') { const t = `<kbd>E</kbd> ${escHtml(near.label)}`; if (pr.innerHTML !== t) pr.innerHTML = t; pr.classList.remove('hidden'); }
   else pr.classList.add('hidden');
 }
@@ -1796,6 +1796,7 @@ addEventListener('keydown', (e) => {
   if (state === 'fireworks') { if (['Escape', 'KeyE'].includes(code)) endFireworks(true); return; }
   if (state === 'rest') { if (restT > 0.8) endRest(); return; }
   if (state === 'hangout') { hangKey(code); return; }
+  if (state === 'onhang') { ohKey(code); return; }
   if (funKey(code)) return;
   if (state === 'talk') { if (['KeyE', 'Enter', 'Space', 'Escape'].includes(code)) nextTalk(); return; }
   if (state !== 'play') return;
@@ -2918,24 +2919,34 @@ const BOARD_GOAL = 12;
 const BOARD_CELLS = { 2: 'star', 4: 'honey', 6: 'sleep', 8: 'swap', 10: 'honey', 11: 'sleep' };
 const BOARD_ICON = { star: '⭐', honey: '🍯', sleep: '💤', swap: '🌀' };
 const boardXY = (i) => (i <= 6 ? [80 + i * 80, 150] : [560 - (i - 7) * 80, 290]); // 위 줄 → 오른쪽 끝에서 내려와 아래 줄
-function boardGame(name) {
-  const n = npcByName(name), who = ['나', name];
-  const tokens = [look, n.look].map((lk, k) => { const [cv2, g2] = makeCanvas(40, 44); drawCritter(g2, 20, 42, lk, 0, 0, 0, k ? (FRIEND_INFO[name] ? npcEq(n) : {}) : S.equipped); return cv2; });
-  const g = { title: `🎲 ${name}와(과) 주사위 말판 놀이`, noGeneric: true, pos: [0, 0], turn: 0, skip: [false, false], phase: 'wait', wt: 0, t: 0, dice: 1, final: 1, rollT: 0, left: 0, moveT: 0, extra: false, hop: [0, 0], msg: '내가 먼저! 주사위를 굴려요 🎲', result: null };
+// o (🌐 온라인 친구와 할 때): { peer, first(0 나 · 1 친구), queue(친구가 굴린 눈), onRoll(v), end(win, early) }
+function boardGame(name, o = {}) {
+  const n = o.peer ? null : npcByName(name), who = ['나', name];
+  const frLook = o.peer ? o.peer.look : n.look, frEq = o.peer ? o.peer.eq : FRIEND_INFO[name] ? npcEq(n) : {};
+  const tokens = [look, frLook].map((lk, k) => { const [cv2, g2] = makeCanvas(40, 44); drawCritter(g2, 20, 42, lk, 0, 0, 0, k ? frEq : S.equipped); return cv2; });
+  const first = o.first || 0, queue = o.queue || [];
+  const g = { title: `🎲 ${name}${o.peer ? '님' : '와(과)'}${o.peer ? '과 ' : ' '}주사위 말판 놀이`, noGeneric: true, pos: [0, 0], turn: first, skip: [false, false], phase: 'wait', wt: 0, t: 0, dice: 1, final: 1, rollT: 0, left: 0, moveT: 0, extra: false, hop: [0, 0], msg: first ? `${name}${o.peer ? '님' : ''}이 먼저 굴려요…` : '내가 먼저! 주사위를 굴려요 🎲', result: null };
   const win = (k) => {
+    if (o.end) {
+      const joy = pick(BOARD_JOY); sfx.fanfare();
+      g.result = k === 0 ? { title: '🎉 내가 이겼다!', text: `"${joy}"`, give: () => setTimeout(() => o.end(true, false, joy), 0) }
+        : { title: `${name}님 승리!`, text: '아깝다! 다음엔 꼭 이길 거야 😆', give: () => setTimeout(() => o.end(false, false), 0) };
+      return;
+    }
     HANG.win = k === 0; HANG.joy = pick(BOARD_JOY); sfx.fanfare();
     g.result = k === 0
       ? { title: '🎉 내가 이겼다!', text: `"${HANG.joy}"`, give: () => setTimeout(() => endHangout(false), 0) }
       : { title: `${name} 승리!`, text: `${name}: "헤헤, 재밌었다! 다음에 또 하자~"`, give: () => setTimeout(() => endHangout(false), 0) };
   };
-  g.finish = () => { g.result = { title: '그만할까?', text: '다음에 마저 하자~', give: () => setTimeout(() => endHangout(true), 0) }; };
-  const roll = () => { g.phase = 'roll'; g.rollT = 0.8; g.final = 1 + Math.floor(Math.random() * 6); beep(600, 0.08, 'square', 0.03); };
+  g.finish = () => { g.result = { title: '그만할까?', text: '다음에 마저 하자~', give: () => setTimeout(() => (o.end ? o.end(false, true) : endHangout(true)), 0) }; };
+  g.partnerQuit = () => { if (g.result) return; g.result = { title: `${name}님이 그만뒀어요`, text: '다음에 마저 하자~', give: () => setTimeout(() => o.end(false, true, '', true), 0) }; };
+  const roll = (v) => { g.phase = 'roll'; g.rollT = 0.8; g.final = v || 1 + Math.floor(Math.random() * 6); beep(600, 0.08, 'square', 0.03); };
   const nextTurn = () => {
     g.phase = 'wait'; g.wt = 0;
     if (g.extra) { g.extra = false; g.msg = `⭐ ${who[g.turn]} 한 번 더!`; return; }
     g.turn = 1 - g.turn;
     if (g.skip[g.turn]) { g.skip[g.turn] = false; g.msg = `💤 ${who[g.turn]}은(는) 쿨쿨… 이번 차례는 쉬어요`; g.turn = 1 - g.turn; return; }
-    g.msg = g.turn === 0 ? '내 차례! 주사위를 굴려요 🎲' : `${name}의 차례…`;
+    g.msg = g.turn === 0 ? '내 차례! 주사위를 굴려요 🎲' : `${name}${o.peer ? '님' : ''}의 차례…`;
   };
   const land = () => {
     const k = g.turn;
@@ -2948,10 +2959,10 @@ function boardGame(name) {
     else g.msg = k === 0 ? `${g.final} 칸 이동!` : `${name}이(가) ${g.final} 칸 이동!`;
     g.phase = 'after'; g.wt = 0;
   };
-  g.key = (code) => { if (g.phase === 'wait' && g.turn === 0 && ['Space', 'Enter', 'KeyE'].includes(code)) roll(); };
+  g.key = (code) => { if (g.phase === 'wait' && g.turn === 0 && ['Space', 'Enter', 'KeyE'].includes(code)) { roll(); if (o.onRoll) o.onRoll(g.final); } };
   g.update = (dt) => {
     g.t += dt; g.hop = g.hop.map((h) => Math.max(0, h - dt));
-    if (g.phase === 'wait' && g.turn === 1 && (g.wt += dt) > 1) roll();
+    if (g.phase === 'wait' && g.turn === 1) { if (o.peer) { if (queue.length) roll(queue.shift()); } else if ((g.wt += dt) > 1) roll(); } // 🌐 친구가 굴린 눈이 오면 굴려요
     else if (g.phase === 'roll') { g.rollT -= dt; if (Math.floor(g.rollT * 14) !== Math.floor((g.rollT + dt) * 14)) g.dice = 1 + Math.floor(Math.random() * 6); if (g.rollT <= 0) { g.dice = g.final; g.left = g.final; g.phase = 'move'; g.moveT = 0.35; beep(900, 0.1, 'triangle', 0.04); } }
     else if (g.phase === 'move' && (g.moveT -= dt) <= 0) {
       if (g.left > 0 && g.pos[g.turn] < BOARD_GOAL) { g.pos[g.turn]++; g.left--; g.hop[g.turn] = 0.2; beep(500 + g.pos[g.turn] * 40, 0.06, 'square', 0.025); }
@@ -3023,9 +3034,9 @@ function drawSinger(g, x, y, lk, dir, eq, ph) {
   g.fillText(ph ? '♫' : '♪', q(x) + (ph ? 8 : -8) + Math.sin(k * 6) * 2, q(y) - 34 - k * 14); g.globalAlpha = 1;
 }
 // 식탁 위: 찻잔 · 쿠키 · 보드게임 (마시는 동안 찻잔을 들어 올려요)
-function drawTableProps(g) {
-  const a = HANG.act, tx = q(HANG.tb.x), ty = q(HANG.tb.y) - 14, t = HANG.t;
-  if (a.id === 'tea') {
+function drawTableProps(g, id = HANG.act.id, tb = HANG.tb, t = HANG.t) {
+  const tx = q(tb.x), ty = q(tb.y) - 14;
+  if (id === 'tea') {
     for (const [s, sipAt] of [[-1, 4.6], [1, 2.2]]) {
       const sip = t > sipAt && t < sipAt + 1.4, cx = sip ? tx + s * 17 : tx + s * 7, cy = sip ? ty - 6 : ty;
       const mug = s < 0 ? ['#ff8fb1', '#c95a7a'] : ['#8fb8ff', '#4a6fb0']; // 내 컵 · 친구 컵
@@ -3033,11 +3044,11 @@ function drawTableProps(g) {
       if (!sip) { const k = (elapsed * 0.8 + s) % 1; g.globalAlpha = 0.6 * (1 - k); px('#ffffff', cx + Math.round(Math.sin(k * 6 + s)), cy - 4 - k * 6, 1, 2, g); g.globalAlpha = 1; }
     }
     disc('#c98a52', tx, ty - 1, 3.4, g, 0.8); disc('#ffd166', tx, ty - 1, 2.6, g, 0.75); px('#c98a52', tx - 1, ty - 5, 2, 1, g); px('#c98a52', tx + 3, ty - 2, 2, 1, g); // 찻주전자
-  } else if (a.id === 'snack') {
+  } else if (id === 'snack') {
     disc('#d8c8b0', tx, ty, 7, g, 0.45); disc('#ffffff', tx, ty - 1, 6, g, 0.42); // 접시
     const left = Math.max(0, 5 - Math.floor(t / 1.4)); // 하나씩 줄어들어요
     for (let i = 0; i < left; i++) { const cx = tx - 4 + (i % 3) * 4, cy = ty - 2 + Math.floor(i / 3) * 2; disc('#c98a52', cx, cy, 1.6, g); px('#5b2e14', cx, cy - 1, 1, 1, g); }
-  } else if (a.id === 'game') {
+  } else if (id === 'game') {
     px('#5b8f4a', tx - 9, ty - 4, 18, 8, g); px('#7fcf6b', tx - 8, ty - 3, 16, 6, g);
     for (let i = 0; i < 4; i++) px(i % 2 ? '#ffd166' : '#ffffff', tx - 7 + i * 4, ty - 1, 2, 2, g); // 칸
     const step = Math.floor(t / 1.2);
@@ -3056,7 +3067,7 @@ drawHooks.push((list) => {
   }
   list.push({ y: HANG.me.y, draw: (g) => drawSitter(g, HANG.me.x, HANG.me.y, look, HANG.me.dir, S.equipped, '#ffd6e2') });
   list.push({ y: HANG.fr.y, draw: (g) => drawSitter(g, HANG.fr.x, HANG.fr.y, n.look, HANG.fr.dir, nEq, accent) });
-  if (a.seat === 'table') list.push({ y: HANG.tb.y + 2, draw: drawTableProps });
+  if (a.seat === 'table') list.push({ y: HANG.tb.y + 2, draw: (g) => drawTableProps(g) });
 });
 
 // ---------- 49-catch.js ----------
@@ -3483,6 +3494,7 @@ function openOnlineGuide(back) {
       + '🎣 <b>낚시 대회</b> — 2분 동안 각자 🎣 선착장 끝에서 낚아요. 점수 = 물고기 값 + 1 (장화 0점), 이기면 🏆<br><br>'
       + '🎁 <b>선물하기</b> — 가방의 음식 · 소품을 줄 수 있어요<br>'
       + '🏡 <b>집에 놀러 가기</b> — 친구가 꾸민 집 그대로 구경해요 (친구가 문을 닫아 두면 못 가요)<br>'
+      + '🍵 <b>집에서 같이 놀기</b> — 같은 집 안에서 친구 옆 ' + E + ' → 차 마시기 · 간식 나눠 먹기 · 주사위 말판 놀이 · 노래 부르기<br>'
       + '🚶 <b>따라가기</b> — 친구 뒤를 졸졸 따라 걸어요 (내가 움직이면 멈춰요)<br>'
       + `💬 <b>채팅</b> — ${document.body.classList.contains('touch') ? '💬 버튼' : '<kbd>T</kbd>'} · 채팅창에서 친구 이름을 누르면 🤫 귓속말`,
     items: () => [...(back ? [{ label: '◀ 뒤로', act: () => { setTimeout(back, 0); return false; } }] : []), { label: '닫기', act: () => false }],
@@ -3497,6 +3509,7 @@ function openPeerMenu(p) {
       { label: '🎮 같이 놀기', right: '가위바위보 · 아르바이트 · 낚시 대회', act: () => { setTimeout(() => openMenu({ title: `🎮 ${escHtml(p.name)}님과 같이 놀기`, items: () => [...games, { label: '◀ 뒤로', act: () => { setTimeout(() => openPeerMenu(p), 0); return false; } }] }), 0); return false; } },
       { label: '🎁 선물하기', right: '음식 · 소품', act: () => { setTimeout(() => openGiftMenu(p), 0); return false; } },
       ...(SC.outdoor ? [{ label: `🏡 집에 놀러 가기`, act: () => { requestVisit(p); return false; } }] : []),
+      ...(SC.id === 'home' ? [{ label: '🏡 집에서 같이 놀기', right: '차 · 간식 · 말판 · 노래', act: () => { setTimeout(() => openOnHangMenu(p), 0); return false; } }] : []),
       { label: '👋 인사 · 🤫 귓속말', act: () => { setTimeout(() => openMenu({ title: `💬 ${escHtml(p.name)}`, items: () => [
         { label: '👋 인사하기', act: () => { say(player, '안녕~ 👋', 2.5); netSend({ t: 'emo', e: '👋' }); return false; } },
         { label: '🤫 귓속말 보내기', act: () => { setTimeout(() => openChat('', p.id), 0); return false; } },
@@ -5575,6 +5588,210 @@ drawHooks.push((list) => {
   for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'sleep') list.push({ y: p.y + 1, draw: (g) => drawSleeper(g, p.x, p.y, p.look, p.eq) });
 });
 
+// ---------- 66b-onhang.js ----------
+/* =========================================================
+   🌐 온라인 친구와 집에서 같이 놀기
+   🍵 차 마시기 · 🍪 간식 나눠 먹기 · 🎲 주사위 말판 놀이 · 🎵 노래 부르기
+   - 내 집이나 친구 집에서, 같은 방에 있는 친구 옆에서 E → 🏡 집에서 같이 놀기
+   - 신청한 사람은 식탁 왼쪽, 받은 사람은 오른쪽에 앉아요 (노래는 나란히 서요)
+   - 말판 놀이는 각자 자기 차례에 주사위를 굴리고, 굴린 눈을 친구에게 보내 두 화면이 같이 움직여요
+   - 아무 키나 누르면 그만해요. 끝까지 하면 놀이마다 하루 한 번 XP 를 받아요
+   ========================================================= */
+// 대사: [시간, 누가(0 신청한 사람 · 1 받은 사람), 할 말 (여러 개면 두 화면이 같은 걸 골라요)]
+const OH_ACTS = {
+  tea: { label: '🍵 같이 차 마시기', seat: 'table', dur: 9, xp: 2, done: '🍵 따뜻한 차를 나눠 마셨어요',
+    lines: [[0.6, 0, ['후~ 따뜻하다… 🍵', '이 차 향 좀 맡아 봐~']], [2.6, 1, ['같이 마시니까 더 맛있다!', '음~ 향이 참 좋다!']], [5, 0, ['홀짝… 마음까지 따뜻해져', '이렇게 앉아 있으니까 좋다~']], [7, 1, ['다음에도 또 같이 마시자 💕', '최고의 티타임이야 ☕']]] },
+  snack: { label: '🍪 간식 나눠 먹기', seat: 'table', dur: 8, xp: 2, hp: 15, done: '🍪 간식을 나눠 먹었어요 · 💪 체력 +15',
+    lines: [[0.6, 0, ['짠~ 쿠키 꺼내 왔어!', '내가 아끼는 간식이야~']], [2.6, 1, ['와, 맛있겠다! 잘 먹을게 🍪', '우와! 하나만 먹어도 돼?']], [4.8, 0, ['어때? 맛있지? 헤헤', '많이 먹어~']], [6.6, 1, ['냠냠… 최고야!', '바삭바삭 너무 맛있어 😋']]] },
+  board: { label: '🎲 주사위 말판 놀이', seat: 'table', board: true, xp: 3, done: '🎲 말판 놀이를 했어요', lines: [] },
+  sing: { label: '🎵 같이 노래 부르기', seat: 'stand', dur: 8, xp: 2, song: true, done: '🎵 신나게 노래를 불렀어요',
+    lines: [[0.4, 0, ['하나, 둘, 셋~ 🎵']], [2.2, 1, ['♪ 랄랄라~']], [4.2, 0, ['♪ 룰루~ 랄라~']], [6.4, 1, ['우리 화음 완벽했어! 🎶', '한 곡 더 부르고 싶다~ 🎤']]] },
+};
+const OH_IDS = Object.keys(OH_ACTS);
+Object.assign(ACT_ICON, { tea: '🍵', snack: '🍪', board: '🎲', sing: '🎵' });
+Object.assign(ACT_NAME, { tea: '차 마시는 중', snack: '간식 먹는 중', board: '말판 놀이 중', sing: '노래 부르는 중' });
+POSE_ACTS.push(...OH_IDS); // 앉은 모습 · 노래하는 모습으로 따로 그려요
+
+// 집 안 자리: 방 가운데 식탁 (양쪽 방석) · 노래는 그 앞에 나란히
+function ohSpots(sc, seat) {
+  const tb = roomPos(sc, 0, 0.9);
+  if (seat === 'table') return { tb, at: [{ x: tb.x - 24, y: tb.y + 1, dir: 3 }, { x: tb.x + 24, y: tb.y + 1, dir: 2 }] };
+  const p = roomPos(sc, 0, 2.6); return { tb, at: [{ x: p.x - 20, y: p.y, dir: 0 }, { x: p.x + 20, y: p.y, dir: 0 }] };
+}
+const OH = { on: false, a: '', gid: 0, peerId: 0, role: 0, t: 0, li: 0, lines: [], back: null, noteT: 0, sc: null, rolls: [], miss: 0, win: false, out: null, inc: null };
+let ohSeq = 1;
+const ohDone = (a) => S.visited[`on_${a}`] === dayKey();
+const ohCanStart = () => ['play', 'chat'].includes(state) && SC.id === 'home';
+
+/* ---------- 신청하기 ---------- */
+function openOnHangMenu(p) {
+  sfx.ok();
+  openMenu({
+    title: `🏡 ${escHtml(p.name)}님과 집에서 같이 놀기`,
+    desc: () => '뭐 하고 놀까? 친구가 받으면 식탁에 마주 앉아요.<br>끝까지 하면 ⭐ XP (놀이마다 하루 한 번)',
+    items: () => [
+      ...OH_IDS.map((a) => ({ label: OH_ACTS[a].label, right: ohDone(a) ? '✅ 오늘 했어요' : '', act: () => { ohAsk(p, a); return false; } })),
+      { label: '◀ 뒤로', act: () => { setTimeout(() => openPeerMenu(p), 0); return false; } },
+    ],
+  });
+}
+function ohAsk(p, a) {
+  if (!ON.connected || !ON.peers.has(p.id)) { sfx.no(); toast('🌐 친구와 연결되어 있지 않아요'); return; }
+  if (OH.on || OH.out) { toast('🏡 이미 친구에게 신청했어요. 잠깐 기다려 봐요'); return; }
+  if (SC.id !== 'home' || !peerVisible(p)) { sfx.no(); toast('🏡 같은 집 안에 있을 때 할 수 있어요'); return; }
+  const gid = ohSeq++ * 1000 + Math.floor(Math.random() * 1000);
+  OH.out = { gid, to: p.id, a, timer: setTimeout(() => { if (OH.out && OH.out.gid === gid) { OH.out = null; toast(`🏡 ${p.name}님이 대답이 없어요`, 2.5); } }, 20000) };
+  netSend({ t: 'hang', to: p.id, gid, step: 'ask', a });
+  say(player, `${OH_ACTS[a].label.split(' ')[0]} 같이 할래?`, 2.4);
+  toast(`🏡 ${p.name}님에게 "${OH_ACTS[a].label}"를 신청했어요`, 2.6);
+}
+function ohClearOut() { if (OH.out) clearTimeout(OH.out.timer); OH.out = null; }
+
+/* ---------- 시작 · 끝 ---------- */
+function ohStart(gid, peerId, a, role) {
+  ohClearOut(); OH.inc = null;
+  const p = ON.peers.get(peerId), A = OH_ACTS[a];
+  if (!p || !A || !ohCanStart()) { netSend({ t: 'hang', to: peerId, gid, step: 'quit' }); return; }
+  if (state === 'chat') closeChat();
+  if (menu) closeMenu();
+  if (riding) riding = false;
+  const spot = ohSpots(SC, A.seat).at[role];
+  Object.assign(OH, { on: true, a, gid, peerId, role, t: 0, li: 0, noteT: 0, sc: SC, rolls: [], miss: 0, win: false, back: { x: player.x, y: player.y },
+    lines: A.lines.map(([t, who, opts]) => [t, who, opts[gid % opts.length]]) });
+  state = 'busy'; fadeDir = 1; sfx.ding();
+  fadeFn = () => {
+    fadeDir = -1;
+    if (!OH.on || OH.gid !== gid) return; // 화면이 어두워지는 사이에 친구가 그만뒀어요
+    player.hide = true; player.x = spot.x; player.y = spot.y; player.dir = spot.dir;
+    if (A.board) {
+      startMini(boardGame(p.name, { peer: p, first: role, queue: OH.rolls,
+        onRoll: (v) => netSend({ t: 'hang', to: peerId, gid, step: 'roll', v }),
+        end: (win, early, joy, theyQuit) => { OH.win = win; OH.joy = joy; ohEnd(early, theyQuit ? '' : undefined, theyQuit); } }));
+      return;
+    }
+    state = 'onhang';
+    $('prompt').innerHTML = `${A.label} · ${escHtml(p.name)}님과 함께 · 아무 키나 누르면 그만해요`; $('prompt').classList.remove('hidden');
+  };
+}
+// early: 중간에 그만뒀어요 · why: 화면에 띄울 말 (없으면 친구에게 그만둔다고 알려요) · quiet: 친구가 먼저 그만뒀어요
+function ohEnd(early, why, quiet) {
+  if (!OH.on) return;
+  const A = OH_ACTS[OH.a], p = ON.peers.get(OH.peerId), name = p ? p.name : '친구';
+  OH.on = false;
+  if (state === 'mini') endMini();
+  state = 'play'; player.hide = false; $('prompt').classList.add('hidden');
+  if (OH.back) { player.x = OH.back.x; player.y = OH.back.y; } player.dir = 0;
+  if (early) {
+    if (why === undefined && !quiet) netSend({ t: 'hang', to: OH.peerId, gid: OH.gid, step: 'quit' });
+    if (why) toast(why, 2.6);
+    if (why === undefined && !quiet) say(player, '다음에 또 하자~ 👋', 2);
+    return;
+  }
+  const key = `on_${OH.a}`, first = S.visited[key] !== dayKey();
+  S.visited[key] = dayKey();
+  if (A.hp) gainHP(A.hp, A.label.slice(0, 2));
+  if (first) addXP(A.xp, A.label.slice(2).trim());
+  daily('hangout'); if (A.board && OH.win) daily('boardwin');
+  persist(); sfx.fanfare();
+  const done = A.board ? (OH.win ? '🎲 말판 놀이에서 이겼어요!' : '🎲 아깝게 졌어요. 그래도 재밌었어요!') : A.done;
+  toast(`${done} · 🌐 ${name}님과 함께`, 3);
+  addLog('', `🏡 ${name}님과 ${A.label.slice(2).trim()}`, true);
+  if (A.board) say(player, OH.win ? OH.joy || pick(BOARD_JOY) : '다음엔 꼭 이길 거야! 😆', 3);
+}
+function ohKey(code) { if (OH.t > 0.8 || code === 'Escape') ohEnd(true); }
+
+function updateOnHang(dt) {
+  if (!OH.on) return;
+  const p = ON.peers.get(OH.peerId);
+  if (!p) { if (state === 'mini' && mini && mini.partnerQuit) mini.partnerQuit(); else ohEnd(true, '🏡 친구가 떠났어요'); return; }
+  if (SC !== OH.sc) { ohEnd(true); return; }
+  // 친구가 말없이 그만뒀으면 (연결이 잠깐 끊겼을 때 등) 나도 그만해요
+  if (state === 'onhang' || state === 'mini') {
+    OH.miss = p.act === OH.a ? 0 : OH.miss + dt;
+    if (OH.miss > 4) { if (state === 'mini' && mini && mini.partnerQuit) mini.partnerQuit(); else ohEnd(true, `🏡 ${p.name}님이 그만뒀어요`); return; }
+  }
+  if (state !== 'onhang') return;
+  OH.t += dt;
+  while (OH.li < OH.lines.length && OH.t >= OH.lines[OH.li][0]) {
+    const [, who, text] = OH.lines[OH.li++];
+    if (who === OH.role) say(player, text, 2.4); else if (!p.hidden) say(p, escHtml(text), 2.6, escHtml(p.name));
+  }
+  const A = OH_ACTS[OH.a];
+  if (A.song && (OH.noteT -= dt) <= 0) { OH.noteT = 0.32; beep(pick([523, 587, 659, 784, 880]), 0.25, 'triangle', 0.04); }
+  if (OH.t >= A.dur) ohEnd(false);
+}
+// 지금 하는 놀이를 친구들에게 알려요 (친구 화면에서도 앉아 있는 모습으로 보여요)
+const _ohMyAct = myAct;
+myAct = function () { return OH.on && ['onhang', 'mini', 'busy'].includes(state) ? OH.a : _ohMyAct(); };
+
+/* ---------- 서버에서 온 메시지 ---------- */
+ONPLAY.hang = (m) => {
+  const p = ON.peers.get(m.from);
+  if (m.step === 'ask') {
+    if (!p || !OH_ACTS[m.a]) return;
+    if (OH.out && OH.out.to === m.from) { // 서로 동시에 신청: 번호가 작은 쪽 신청으로 해요
+      if (m.gid < OH.out.gid) { netSend({ t: 'hang', to: m.from, gid: m.gid, step: 'ok' }); ohStart(m.gid, m.from, m.a, 1); }
+      return;
+    }
+    if (OH.on || OH.out || OH.inc || !ohCanStart() || !peerVisible(p)) {
+      netSend({ t: 'hang', to: m.from, gid: m.gid, step: 'busy' });
+      toast(`🏡 ${p.name}님이 "${OH_ACTS[m.a].label}"를 하자고 했어요. 같은 집 안에서 하던 걸 마치고 다시 신청해 봐요`, 3.2);
+      return;
+    }
+    OH.inc = { gid: m.gid, from: m.from, a: m.a };
+    sfx.ding(); if (state === 'chat') closeChat();
+    const A = OH_ACTS[m.a];
+    openMenu({
+      title: `🏡 ${escHtml(p.name)}님이 같이 놀재요!`, desc: () => `<b>${A.label}</b><br>받으면 ${A.seat === 'stand' ? '나란히 서서 노래해요' : '식탁에 마주 앉아요'}`,
+      items: () => [
+        { label: '👍 좋아! 하자', act: () => { const g = OH.inc; if (!g) return false; OH.inc = null; netSend({ t: 'hang', to: g.from, gid: g.gid, step: 'ok' }); setTimeout(() => ohStart(g.gid, g.from, g.a, 1), 0); return false; } },
+        { label: '다음에 할래요', act: () => { netSend({ t: 'hang', to: m.from, gid: m.gid, step: 'no' }); OH.inc = null; return false; } },
+      ],
+      onClose: () => { if (OH.inc && OH.inc.gid === m.gid) { netSend({ t: 'hang', to: m.from, gid: m.gid, step: 'no' }); OH.inc = null; } },
+    });
+    setTimeout(() => { if (OH.inc && OH.inc.gid === m.gid) { OH.inc = null; if (menu && menu.title.includes('같이 놀재요')) closeMenu(); } }, 20000);
+  } else if (m.step === 'ok') {
+    if (OH.out && OH.out.to === m.from && OH.out.gid === m.gid) ohStart(m.gid, m.from, OH.out.a, 0);
+  } else if (m.step === 'no' || m.step === 'busy') {
+    if (OH.out && OH.out.to === m.from) { ohClearOut(); sfx.no(); toast(m.step === 'busy' ? `🏡 ${peerName(m.from)}님은 지금 다른 걸 하는 중이에요` : `🏡 ${peerName(m.from)}님은 다음에 한대요`, 2.8); }
+  } else if (m.step === 'roll') {
+    if (OH.on && OH.peerId === m.from && OH.gid === m.gid && m.v >= 1 && m.v <= 6) OH.rolls.push(m.v);
+  } else if (m.step === 'quit') {
+    if (OH.inc && OH.inc.from === m.from) { OH.inc = null; if (menu && menu.title.includes('같이 놀재요')) closeMenu(); }
+    if (!OH.on || OH.peerId !== m.from || OH.gid !== m.gid) return;
+    if (state === 'mini' && mini && mini.partnerQuit) mini.partnerQuit();
+    else ohEnd(true, `🏡 ${peerName(m.from)}님이 그만뒀어요`);
+  }
+};
+const _ohGone = ONPLAY.gone;
+ONPLAY.gone = (m) => {
+  if (OH.out && OH.out.to === m.from) { ohClearOut(); toast('🏡 친구가 떠났어요', 2); return; }
+  if (OH.on && OH.peerId === m.from) { ohEnd(true, '🏡 친구가 떠났어요'); return; }
+  _ohGone(m);
+};
+
+/* ---------- 그리기: 방석에 앉은 모습 · 노래 · 식탁 ---------- */
+drawHooks.push((list) => {
+  if (SC.id !== 'home') return;
+  let table = '';
+  const mine = OH.on && SC === OH.sc && ['onhang', 'mini', 'busy'].includes(state) && player.hide;
+  if (mine) {
+    const A = OH_ACTS[OH.a], x = player.x, y = player.y, dir = player.dir;
+    if (A.seat === 'stand') list.push({ y, draw: (g) => drawSinger(g, x, y, look, 0, S.equipped, OH.role) });
+    else { list.push({ y, draw: (g) => drawSitter(g, x, y, look, dir, S.equipped, '#ffd6e2') }); table = OH.a; }
+  }
+  for (const p of ON.peers.values()) {
+    if (!peerVisible(p) || !OH_ACTS[p.act]) continue;
+    if (OH_ACTS[p.act].seat === 'stand') { const ph = p.x > (player.x || 0) ? 1 : 0; list.push({ y: p.y, draw: (g) => drawSinger(g, p.x, p.y, p.look, 0, p.eq, ph) }); }
+    else { list.push({ y: p.y, draw: (g) => drawSitter(g, p.x, p.y, p.look, p.dir, p.eq, '#cfe3ff') }); table = table || p.act; }
+  }
+  if (table) {
+    const tb = ohSpots(SC, 'table').tb, id = table === 'board' ? 'game' : table, t = OH.on ? OH.t : elapsed % 8;
+    list.push({ y: tb.y, draw: (g) => { const a = ROOM_ART.table; g.drawImage(a.img, q(tb.x) - a.ax, q(tb.y) - a.ay); } }); // 앉은 친구보다 뒤에
+    list.push({ y: tb.y + 2, draw: (g) => drawTableProps(g, id, tb, t) }); // 찻잔 · 쿠키 · 말판은 앞에
+  }
+});
+
 // ---------- 67-sea.js ----------
 /* =========================================================
    🫧 바닷속 섬 — 노란 잠수함을 타고 내려가는 바다 밑 마을
@@ -6752,6 +6969,7 @@ function frame() {
   run('Fireworks', () => { if (state === 'fireworks') updateFireworks(dt); });
   run('updateFun', () => updateFun(dt));
   run('updateHangout', () => updateHangout(dt));
+  run('updateOnHang', () => updateOnHang(dt));
   run('updateOnPlay', () => updateOnPlay(dt));
   run('updateIslands', () => updateIslands(dt));
   run('updateSeasons', () => updateSeasons(dt));

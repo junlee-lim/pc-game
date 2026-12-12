@@ -94,24 +94,34 @@ const BOARD_GOAL = 12;
 const BOARD_CELLS = { 2: 'star', 4: 'honey', 6: 'sleep', 8: 'swap', 10: 'honey', 11: 'sleep' };
 const BOARD_ICON = { star: '⭐', honey: '🍯', sleep: '💤', swap: '🌀' };
 const boardXY = (i) => (i <= 6 ? [80 + i * 80, 150] : [560 - (i - 7) * 80, 290]); // 위 줄 → 오른쪽 끝에서 내려와 아래 줄
-function boardGame(name) {
-  const n = npcByName(name), who = ['나', name];
-  const tokens = [look, n.look].map((lk, k) => { const [cv2, g2] = makeCanvas(40, 44); drawCritter(g2, 20, 42, lk, 0, 0, 0, k ? (FRIEND_INFO[name] ? npcEq(n) : {}) : S.equipped); return cv2; });
-  const g = { title: `🎲 ${name}와(과) 주사위 말판 놀이`, noGeneric: true, pos: [0, 0], turn: 0, skip: [false, false], phase: 'wait', wt: 0, t: 0, dice: 1, final: 1, rollT: 0, left: 0, moveT: 0, extra: false, hop: [0, 0], msg: '내가 먼저! 주사위를 굴려요 🎲', result: null };
+// o (🌐 온라인 친구와 할 때): { peer, first(0 나 · 1 친구), queue(친구가 굴린 눈), onRoll(v), end(win, early) }
+function boardGame(name, o = {}) {
+  const n = o.peer ? null : npcByName(name), who = ['나', name];
+  const frLook = o.peer ? o.peer.look : n.look, frEq = o.peer ? o.peer.eq : FRIEND_INFO[name] ? npcEq(n) : {};
+  const tokens = [look, frLook].map((lk, k) => { const [cv2, g2] = makeCanvas(40, 44); drawCritter(g2, 20, 42, lk, 0, 0, 0, k ? frEq : S.equipped); return cv2; });
+  const first = o.first || 0, queue = o.queue || [];
+  const g = { title: `🎲 ${name}${o.peer ? '님' : '와(과)'}${o.peer ? '과 ' : ' '}주사위 말판 놀이`, noGeneric: true, pos: [0, 0], turn: first, skip: [false, false], phase: 'wait', wt: 0, t: 0, dice: 1, final: 1, rollT: 0, left: 0, moveT: 0, extra: false, hop: [0, 0], msg: first ? `${name}${o.peer ? '님' : ''}이 먼저 굴려요…` : '내가 먼저! 주사위를 굴려요 🎲', result: null };
   const win = (k) => {
+    if (o.end) {
+      const joy = pick(BOARD_JOY); sfx.fanfare();
+      g.result = k === 0 ? { title: '🎉 내가 이겼다!', text: `"${joy}"`, give: () => setTimeout(() => o.end(true, false, joy), 0) }
+        : { title: `${name}님 승리!`, text: '아깝다! 다음엔 꼭 이길 거야 😆', give: () => setTimeout(() => o.end(false, false), 0) };
+      return;
+    }
     HANG.win = k === 0; HANG.joy = pick(BOARD_JOY); sfx.fanfare();
     g.result = k === 0
       ? { title: '🎉 내가 이겼다!', text: `"${HANG.joy}"`, give: () => setTimeout(() => endHangout(false), 0) }
       : { title: `${name} 승리!`, text: `${name}: "헤헤, 재밌었다! 다음에 또 하자~"`, give: () => setTimeout(() => endHangout(false), 0) };
   };
-  g.finish = () => { g.result = { title: '그만할까?', text: '다음에 마저 하자~', give: () => setTimeout(() => endHangout(true), 0) }; };
-  const roll = () => { g.phase = 'roll'; g.rollT = 0.8; g.final = 1 + Math.floor(Math.random() * 6); beep(600, 0.08, 'square', 0.03); };
+  g.finish = () => { g.result = { title: '그만할까?', text: '다음에 마저 하자~', give: () => setTimeout(() => (o.end ? o.end(false, true) : endHangout(true)), 0) }; };
+  g.partnerQuit = () => { if (g.result) return; g.result = { title: `${name}님이 그만뒀어요`, text: '다음에 마저 하자~', give: () => setTimeout(() => o.end(false, true, '', true), 0) }; };
+  const roll = (v) => { g.phase = 'roll'; g.rollT = 0.8; g.final = v || 1 + Math.floor(Math.random() * 6); beep(600, 0.08, 'square', 0.03); };
   const nextTurn = () => {
     g.phase = 'wait'; g.wt = 0;
     if (g.extra) { g.extra = false; g.msg = `⭐ ${who[g.turn]} 한 번 더!`; return; }
     g.turn = 1 - g.turn;
     if (g.skip[g.turn]) { g.skip[g.turn] = false; g.msg = `💤 ${who[g.turn]}은(는) 쿨쿨… 이번 차례는 쉬어요`; g.turn = 1 - g.turn; return; }
-    g.msg = g.turn === 0 ? '내 차례! 주사위를 굴려요 🎲' : `${name}의 차례…`;
+    g.msg = g.turn === 0 ? '내 차례! 주사위를 굴려요 🎲' : `${name}${o.peer ? '님' : ''}의 차례…`;
   };
   const land = () => {
     const k = g.turn;
@@ -124,10 +134,10 @@ function boardGame(name) {
     else g.msg = k === 0 ? `${g.final} 칸 이동!` : `${name}이(가) ${g.final} 칸 이동!`;
     g.phase = 'after'; g.wt = 0;
   };
-  g.key = (code) => { if (g.phase === 'wait' && g.turn === 0 && ['Space', 'Enter', 'KeyE'].includes(code)) roll(); };
+  g.key = (code) => { if (g.phase === 'wait' && g.turn === 0 && ['Space', 'Enter', 'KeyE'].includes(code)) { roll(); if (o.onRoll) o.onRoll(g.final); } };
   g.update = (dt) => {
     g.t += dt; g.hop = g.hop.map((h) => Math.max(0, h - dt));
-    if (g.phase === 'wait' && g.turn === 1 && (g.wt += dt) > 1) roll();
+    if (g.phase === 'wait' && g.turn === 1) { if (o.peer) { if (queue.length) roll(queue.shift()); } else if ((g.wt += dt) > 1) roll(); } // 🌐 친구가 굴린 눈이 오면 굴려요
     else if (g.phase === 'roll') { g.rollT -= dt; if (Math.floor(g.rollT * 14) !== Math.floor((g.rollT + dt) * 14)) g.dice = 1 + Math.floor(Math.random() * 6); if (g.rollT <= 0) { g.dice = g.final; g.left = g.final; g.phase = 'move'; g.moveT = 0.35; beep(900, 0.1, 'triangle', 0.04); } }
     else if (g.phase === 'move' && (g.moveT -= dt) <= 0) {
       if (g.left > 0 && g.pos[g.turn] < BOARD_GOAL) { g.pos[g.turn]++; g.left--; g.hop[g.turn] = 0.2; beep(500 + g.pos[g.turn] * 40, 0.06, 'square', 0.025); }
@@ -199,9 +209,9 @@ function drawSinger(g, x, y, lk, dir, eq, ph) {
   g.fillText(ph ? '♫' : '♪', q(x) + (ph ? 8 : -8) + Math.sin(k * 6) * 2, q(y) - 34 - k * 14); g.globalAlpha = 1;
 }
 // 식탁 위: 찻잔 · 쿠키 · 보드게임 (마시는 동안 찻잔을 들어 올려요)
-function drawTableProps(g) {
-  const a = HANG.act, tx = q(HANG.tb.x), ty = q(HANG.tb.y) - 14, t = HANG.t;
-  if (a.id === 'tea') {
+function drawTableProps(g, id = HANG.act.id, tb = HANG.tb, t = HANG.t) {
+  const tx = q(tb.x), ty = q(tb.y) - 14;
+  if (id === 'tea') {
     for (const [s, sipAt] of [[-1, 4.6], [1, 2.2]]) {
       const sip = t > sipAt && t < sipAt + 1.4, cx = sip ? tx + s * 17 : tx + s * 7, cy = sip ? ty - 6 : ty;
       const mug = s < 0 ? ['#ff8fb1', '#c95a7a'] : ['#8fb8ff', '#4a6fb0']; // 내 컵 · 친구 컵
@@ -209,11 +219,11 @@ function drawTableProps(g) {
       if (!sip) { const k = (elapsed * 0.8 + s) % 1; g.globalAlpha = 0.6 * (1 - k); px('#ffffff', cx + Math.round(Math.sin(k * 6 + s)), cy - 4 - k * 6, 1, 2, g); g.globalAlpha = 1; }
     }
     disc('#c98a52', tx, ty - 1, 3.4, g, 0.8); disc('#ffd166', tx, ty - 1, 2.6, g, 0.75); px('#c98a52', tx - 1, ty - 5, 2, 1, g); px('#c98a52', tx + 3, ty - 2, 2, 1, g); // 찻주전자
-  } else if (a.id === 'snack') {
+  } else if (id === 'snack') {
     disc('#d8c8b0', tx, ty, 7, g, 0.45); disc('#ffffff', tx, ty - 1, 6, g, 0.42); // 접시
     const left = Math.max(0, 5 - Math.floor(t / 1.4)); // 하나씩 줄어들어요
     for (let i = 0; i < left; i++) { const cx = tx - 4 + (i % 3) * 4, cy = ty - 2 + Math.floor(i / 3) * 2; disc('#c98a52', cx, cy, 1.6, g); px('#5b2e14', cx, cy - 1, 1, 1, g); }
-  } else if (a.id === 'game') {
+  } else if (id === 'game') {
     px('#5b8f4a', tx - 9, ty - 4, 18, 8, g); px('#7fcf6b', tx - 8, ty - 3, 16, 6, g);
     for (let i = 0; i < 4; i++) px(i % 2 ? '#ffd166' : '#ffffff', tx - 7 + i * 4, ty - 1, 2, 2, g); // 칸
     const step = Math.floor(t / 1.2);
@@ -232,5 +242,5 @@ drawHooks.push((list) => {
   }
   list.push({ y: HANG.me.y, draw: (g) => drawSitter(g, HANG.me.x, HANG.me.y, look, HANG.me.dir, S.equipped, '#ffd6e2') });
   list.push({ y: HANG.fr.y, draw: (g) => drawSitter(g, HANG.fr.x, HANG.fr.y, n.look, HANG.fr.dir, nEq, accent) });
-  if (a.seat === 'table') list.push({ y: HANG.tb.y + 2, draw: drawTableProps });
+  if (a.seat === 'table') list.push({ y: HANG.tb.y + 2, draw: (g) => drawTableProps(g) });
 });

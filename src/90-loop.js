@@ -34,6 +34,7 @@ function frame() {
   run('Fireworks', () => { if (state === 'fireworks') updateFireworks(dt); });
   run('updateFun', () => updateFun(dt));
   run('updateHangout', () => updateHangout(dt));
+  run('updateOnHang', () => updateOnHang(dt));
   run('updateOnPlay', () => updateOnPlay(dt));
   run('updateIslands', () => updateIslands(dt));
   run('updateSeasons', () => updateSeasons(dt));

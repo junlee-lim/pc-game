@@ -67,7 +67,7 @@ const cleanLook = (l) => (l && typeof l === 'object' ? {
 const PET_IDS = ['dog', 'cat', 'chick', 'hamster', 'bunny', 'fox', 'penguin', 'dragon', 'unicorn'];
 const petItem = (v) => { const id = str(v, 12); return /^p[a-z]+$/.test(id) ? id : ''; };
 const cleanPet = (p) => (p && typeof p === 'object' && PET_IDS.includes(p.k) ? { k: p.k, n: str(p.n, 8), c: Math.max(0, Math.min(2, Math.round(num(p.c, 9)))), h: petItem(p.h), nk: petItem(p.nk) } : null);
-const ACTS = ['hop', 'bike', 'jump', 'fish', 'ride', 'bath', 'rest', 'mini', 'photo', 'star', 'fire', 'follow', 'sleep'];
+const ACTS = ['hop', 'bike', 'jump', 'fish', 'ride', 'bath', 'rest', 'mini', 'photo', 'star', 'fire', 'follow', 'sleep', 'tea', 'snack', 'board', 'sing'];
 const cleanState = (m) => ({
   x: num(m.x), y: num(m.y), z: num(m.z), r: num(m.r, 100),
   mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look), pet: cleanPet(m.pet),
@@ -109,6 +109,8 @@ const DIRECT = {
   // 🤝 함께 하는 미니게임 (함께 아르바이트 · 낚시 대회)
   coop: (m) => ({ gid: Math.round(num(m.gid, 1e9)), g: m.g === 'fish' ? 'fish' : 'job', step: COOP_STEPS.includes(m.step) ? m.step : 'no', d: Math.round(num(m.d, 9999)), s: m.step === 'snap' || m.step === 'end' ? cleanSnap(m.s) : undefined }),
   rps: (m) => ({ gid: Math.round(num(m.gid, 1e9)), step: ['ask', 'ok', 'pick', 'no', 'poor', 'busy'].includes(m.step) ? m.step : 'no', c: ['r', 'p', 's'].includes(m.c) ? m.c : '' }),
+  // 🏡 집에서 같이 놀기 (차 · 간식 · 말판 놀이 · 노래)
+  hang: (m) => ({ gid: Math.round(num(m.gid, 1e9)), step: ['ask', 'ok', 'no', 'busy', 'roll', 'quit'].includes(m.step) ? m.step : 'no', a: ['tea', 'snack', 'board', 'sing'].includes(m.a) ? m.a : '', v: Math.max(1, Math.min(6, Math.round(num(m.v, 6)) || 1)) }),
 };
 const pub = (p) => ({ id: p.id, name: p.name, ...p.st });
 
@@ -164,7 +166,7 @@ wss.on('connection', (ws) => {
         if (m.t === 'gift') send(ws, { t: 'giftres', from: m.to, gid: DIRECT.gift(m).gid, ok: false, why: 'gone' });
         if (m.t === 'visit') send(ws, { t: 'visitres', from: m.to, ok: false, why: 'gone' });
         if (m.t === 'whisper') send(ws, { t: 'whisperfail', from: m.to });
-        if (m.t === 'rps' || m.t === 'coop') send(ws, { t: 'gone', from: m.to });
+        if (m.t === 'rps' || m.t === 'coop' || m.t === 'hang') send(ws, { t: 'gone', from: m.to });
         return;
       }
       const out = DIRECT[m.t](m);
