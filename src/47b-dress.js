@@ -8,12 +8,13 @@ if (!S.npcStyle) S.npcStyle = save.get('npcStyle', {}); // { 모모: { hat, face
 if (!S.dressKnown) S.dressKnown = save.get('dressKnown', {}); // 알아낸 좋아하는 소품 { 모모: ['ribbon'] }
 const DRESS_LV = 3, DRESS_FACE_LV = 5;
 const NPC_DRESS = {
-  모모: { likes: ['ribbon', 'catmask', 'fishbag', 'starband'], dislikes: ['tigermask', 'dokkaebi'], like: ['꺄~ 이거 너무 좋아! 💕', '헤헤, 나 귀엽지? 😸'], no: ['으… 이건 별로야 😾', '이건 나랑 안 어울려!'] },
-  콩이: { likes: ['straw', 'balloon', 'melonhat', 'knithat'], dislikes: ['masquerade', 'ghostmask'], like: ['헤헤, 소풍 가는 기분이야!', '우와, 맛있어 보… 아니 멋있어! 😋'], no: ['이건 먹을 수도 없잖아~', '으앙, 이건 좀 불편해…'] },
-  보리: { likes: ['flower', 'blossom', 'bunnymask', 'parasol'], dislikes: ['dokkaebi', 'ghostmask', 'tigermask'], like: ['어, 어울려…? 고마워 ☺️', '귀, 귀가 저절로 쫑긋해져 🐰'], no: ['이, 이건 좀 무서워…', '미안… 이건 못 쓰겠어 🥺'] },
-  솜이: { likes: ['crown', 'ribbon', 'masquerade', 'parasol'], dislikes: ['frogmask', 'melonhat'], like: ['흥, 당연히 잘 어울리지 👑', '…나쁘지 않네. 고마워.'], no: ['…이건 내 스타일 아니야.', '털 망가져. 다른 거.'] },
-  두부: { likes: ['melonhat', 'straw', 'beret', 'knithat'], dislikes: ['foxmask', 'heromask'], like: ['오~ 이거 편하고 좋다~ 🍉', '하암… 이거 쓰고 낮잠 자고 싶다~'], no: ['음… 이건 좀… 😅', '이건 좀 답답해~'] },
+  모모: { likes: ['ribbon', 'catmask', 'fishbag', 'starband'], dislikes: ['tigermask', 'pandamask'], like: ['꺄~ 이거 너무 좋아! 💕', '헤헤, 나 귀엽지? 😸'], no: ['으… 이건 별로야 😾', '이건 나랑 안 어울려!'] },
+  콩이: { likes: ['straw', 'balloon', 'melonhat', 'knithat'], dislikes: ['ghostmask', 'hahoe'], like: ['헤헤, 소풍 가는 기분이야!', '우와, 맛있어 보… 아니 멋있어! 😋'], no: ['이건 먹을 수도 없잖아~', '으앙, 이건 좀 불편해…'] },
+  보리: { likes: ['flower', 'blossom', 'bunnymask', 'parasol'], dislikes: ['dokkaebi', 'heromask'], like: ['어, 어울려…? 고마워 ☺️', '귀, 귀가 저절로 쫑긋해져 🐰'], no: ['이, 이건 좀 무서워…', '미안… 이건 못 쓰겠어 🥺'] },
+  솜이: { likes: ['crown', 'ribbon', 'masquerade', 'parasol'], dislikes: ['frogmask', 'glasses'], like: ['흥, 당연히 잘 어울리지 👑', '…나쁘지 않네. 고마워.'], no: ['…이건 내 스타일 아니야.', '털 망가져. 다른 거.'] },
+  두부: { likes: ['melonhat', 'straw', 'beret', 'knithat'], dislikes: ['foxmask', 'helmet'], like: ['오~ 이거 편하고 좋다~ 🍉', '하암… 이거 쓰고 낮잠 자고 싶다~'], no: ['음… 이건 좀… 😅', '이건 좀 답답해~'] },
 };
+// 싫어하는 소품은 친구마다 서로 달라요 (겹치지 않아요)
 const DRESS_SLOTS = [['hat', '🎩 머리'], ['face', '🎭 얼굴'], ['hand', '🎈 손']];
 const npcStyleOf = (name) => S.npcStyle[name] || (S.npcStyle[name] = {});
 const itemName = (id) => { const it = SHOP_ITEMS.find((i) => i.id === id); return it ? `${it.emoji} ${it.name}` : ''; };

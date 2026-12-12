@@ -186,6 +186,7 @@ function openLookMenu(first = false) {
     desc: () => '<kbd>←</kbd><kbd>→</kbd> 로 바꿔 보세요. 온라인 친구들에게도 이 모습으로 보여요!',
     items: () => [
       { label: '✏️ 이름', right: escHtml(ON.name), act: () => { const keep = { ...cur }; setTimeout(() => openNameBox(false, () => { look = { ...keep }; openLookMenu(first); }), 0); return false; } },
+      { label: '🎂 내 생일', right: S.myBday ? `${S.myBday.m}월 ${S.myBday.d}일` : '정하기', act: () => { const keep = { ...cur }; naming = true; setTimeout(() => { naming = false; openMyBdayMenu(false, () => { look = { ...keep }; openLookMenu(first); }); }, 0); return false; } },
       row('🎨', '몸 색', LOOK_COLORS, 'color'), row('👂', '귀 모양', LOOK_EARS, 'ears'), row('🌸', '볼터치', LOOK_ACCENTS, 'accent'),
       row('😊', '표정', LOOK_FACES, 'face'), row('👓', '안경', LOOK_GLASSES, 'glasses'),
       { label: '🎲 아무거나!', act: () => { for (const [k, l] of [['color', LOOK_COLORS], ['ears', LOOK_EARS], ['accent', LOOK_ACCENTS], ['face', LOOK_FACES], ['glasses', LOOK_GLASSES]]) cur[k] = pick(l)[0]; look = { ...cur }; sfx.select(); return true; } },
@@ -324,8 +325,8 @@ function startGame() {
   setHelp(save.get('helpOpen', true));
   mmCanvas.classList.remove('hidden');
   sfx.ok(); renderBar();
-  if (!S.look) setTimeout(() => openNameBox(true, () => openLookMenu(true)), 500);
-  else setTimeout(() => say(player, '안녕! 오늘은 뭐 하고 놀까? 🌼', 3), 500);
+  if (!S.look) setTimeout(() => openNameBox(true, () => openMyBdayMenu(true, () => openLookMenu(true))), 500);
+  else { setTimeout(() => say(player, '안녕! 오늘은 뭐 하고 놀까? 🌼', 3), 500); setTimeout(checkMyBday, 2500); }
   if (document.body.classList.contains('touch') && !save.get('touchTip', false)) { save.set('touchTip', true); setTimeout(() => toast('🕹️ 왼쪽 조이스틱으로 걷고 A 버튼으로 이용해요 · 왼쪽 위 H 를 누르면 조작 안내가 나와요', 5), 1200); }
   if (save.get('helpOpen', true)) setTimeout(() => { if (!$('help').classList.contains('hidden')) { setHelp(false); toast('조작 안내는 왼쪽 위 H 동그라미(또는 H 키)로 다시 볼 수 있어요', 3); } }, 20000);
 }

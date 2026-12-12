@@ -97,6 +97,7 @@ function chatWith(n) {
   const tier = [0, 0, 1, 2, 2, 3][friendLv(n.name)];
   let lines = [...info.lines[tier]];
   if (isBirthday(n.name) && S.bdayGift[n.name] !== S.dayCount) lines = [pick(['헤헤, 오늘 내 생일이야! 🎂', '오늘 무슨 날인지 알아? 바로 내 생일! 🎉'])];
+  const myB = myBdayGreet(n); if (myB) lines = [...myB]; // 🎂 내 생일엔 축하 + 선물 (47c-mybday.js)
   if (S.friendDay[n.name] !== S.dayCount) { S.friendDay[n.name] = S.dayCount; daily('talk'); addXP(2, '대화'); if (addFriendship(n, 2)) lines.push(`(${n.name}와(과) 조금 더 친해졌어요 💗)`); }
   talk = { n, lines, i: 0 }; n.talk = 999; state = 'talk'; showTalk();
 }
@@ -165,7 +166,7 @@ function openFriendBook(back) {
   sfx.ok();
   openMenu({
     title: '📒 친구 수첩',
-    desc: () => '하트를 모으면: 1개 친구 집 놀러 가기 · 2개 좋아하는 것 알기 · 3개 같이 산책 · 5개 단짝!<br>하루에 친해질 수 있는 양이 정해져 있어요. 매일 말 걸고 선물하면 조금씩 친해져요<br>이름을 고르면 좋아하는 것과 🛍️ 어디서 구하는지 볼 수 있어요',
+    desc: () => `하트를 모으면: 1개 친구 집 놀러 가기 · 2개 좋아하는 것 알기 · 3개 같이 산책 · 5개 단짝!<br>하루에 친해질 수 있는 양이 정해져 있어요. 매일 말 걸고 선물하면 조금씩 친해져요<br>이름을 고르면 좋아하는 것과 🛍️ 어디서 구하는지 볼 수 있어요<br>🎂 내 생일: ${myBdayText()}${isMyRealBday() || isMyGameBday() ? ' (오늘!)' : ''}`,
     items: () => [
       ...npcs.map((n) => ({ label: `${isBirthday(n.name) ? '🎂 ' : ''}${n.name} · ${FRIEND_INFO[n.name].intro}`, right: `${S.favKnown[n.name] ? BAG_INFO()[FRIEND_INFO[n.name].fav].emoji + ' ' : ''}${hearts(n.name)}`,
         act: () => { setTimeout(() => openFriendPage(n), 0); return false; } })),

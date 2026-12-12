@@ -1779,6 +1779,7 @@ function openLookMenu(first = false) {
     desc: () => '<kbd>←</kbd><kbd>→</kbd> 로 바꿔 보세요. 온라인 친구들에게도 이 모습으로 보여요!',
     items: () => [
       { label: '✏️ 이름', right: escHtml(ON.name), act: () => { const keep = { ...cur }; setTimeout(() => openNameBox(false, () => { look = { ...keep }; openLookMenu(first); }), 0); return false; } },
+      { label: '🎂 내 생일', right: S.myBday ? `${S.myBday.m}월 ${S.myBday.d}일` : '정하기', act: () => { const keep = { ...cur }; naming = true; setTimeout(() => { naming = false; openMyBdayMenu(false, () => { look = { ...keep }; openLookMenu(first); }); }, 0); return false; } },
       row('🎨', '몸 색', LOOK_COLORS, 'color'), row('👂', '귀 모양', LOOK_EARS, 'ears'), row('🌸', '볼터치', LOOK_ACCENTS, 'accent'),
       row('😊', '표정', LOOK_FACES, 'face'), row('👓', '안경', LOOK_GLASSES, 'glasses'),
       { label: '🎲 아무거나!', act: () => { for (const [k, l] of [['color', LOOK_COLORS], ['ears', LOOK_EARS], ['accent', LOOK_ACCENTS], ['face', LOOK_FACES], ['glasses', LOOK_GLASSES]]) cur[k] = pick(l)[0]; look = { ...cur }; sfx.select(); return true; } },
@@ -1917,8 +1918,8 @@ function startGame() {
   setHelp(save.get('helpOpen', true));
   mmCanvas.classList.remove('hidden');
   sfx.ok(); renderBar();
-  if (!S.look) setTimeout(() => openNameBox(true, () => openLookMenu(true)), 500);
-  else setTimeout(() => say(player, '안녕! 오늘은 뭐 하고 놀까? 🌼', 3), 500);
+  if (!S.look) setTimeout(() => openNameBox(true, () => openMyBdayMenu(true, () => openLookMenu(true))), 500);
+  else { setTimeout(() => say(player, '안녕! 오늘은 뭐 하고 놀까? 🌼', 3), 500); setTimeout(checkMyBday, 2500); }
   if (document.body.classList.contains('touch') && !save.get('touchTip', false)) { save.set('touchTip', true); setTimeout(() => toast('🕹️ 왼쪽 조이스틱으로 걷고 A 버튼으로 이용해요 · 왼쪽 위 H 를 누르면 조작 안내가 나와요', 5), 1200); }
   if (save.get('helpOpen', true)) setTimeout(() => { if (!$('help').classList.contains('hidden')) { setHelp(false); toast('조작 안내는 왼쪽 위 H 동그라미(또는 H 키)로 다시 볼 수 있어요', 3); } }, 20000);
 }
@@ -2567,6 +2568,7 @@ function chatWith(n) {
   const tier = [0, 0, 1, 2, 2, 3][friendLv(n.name)];
   let lines = [...info.lines[tier]];
   if (isBirthday(n.name) && S.bdayGift[n.name] !== S.dayCount) lines = [pick(['헤헤, 오늘 내 생일이야! 🎂', '오늘 무슨 날인지 알아? 바로 내 생일! 🎉'])];
+  const myB = myBdayGreet(n); if (myB) lines = [...myB]; // 🎂 내 생일엔 축하 + 선물 (47c-mybday.js)
   if (S.friendDay[n.name] !== S.dayCount) { S.friendDay[n.name] = S.dayCount; daily('talk'); addXP(2, '대화'); if (addFriendship(n, 2)) lines.push(`(${n.name}와(과) 조금 더 친해졌어요 💗)`); }
   talk = { n, lines, i: 0 }; n.talk = 999; state = 'talk'; showTalk();
 }
@@ -2635,7 +2637,7 @@ function openFriendBook(back) {
   sfx.ok();
   openMenu({
     title: '📒 친구 수첩',
-    desc: () => '하트를 모으면: 1개 친구 집 놀러 가기 · 2개 좋아하는 것 알기 · 3개 같이 산책 · 5개 단짝!<br>하루에 친해질 수 있는 양이 정해져 있어요. 매일 말 걸고 선물하면 조금씩 친해져요<br>이름을 고르면 좋아하는 것과 🛍️ 어디서 구하는지 볼 수 있어요',
+    desc: () => `하트를 모으면: 1개 친구 집 놀러 가기 · 2개 좋아하는 것 알기 · 3개 같이 산책 · 5개 단짝!<br>하루에 친해질 수 있는 양이 정해져 있어요. 매일 말 걸고 선물하면 조금씩 친해져요<br>이름을 고르면 좋아하는 것과 🛍️ 어디서 구하는지 볼 수 있어요<br>🎂 내 생일: ${myBdayText()}${isMyRealBday() || isMyGameBday() ? ' (오늘!)' : ''}`,
     items: () => [
       ...npcs.map((n) => ({ label: `${isBirthday(n.name) ? '🎂 ' : ''}${n.name} · ${FRIEND_INFO[n.name].intro}`, right: `${S.favKnown[n.name] ? BAG_INFO()[FRIEND_INFO[n.name].fav].emoji + ' ' : ''}${hearts(n.name)}`,
         act: () => { setTimeout(() => openFriendPage(n), 0); return false; } })),
@@ -2682,12 +2684,13 @@ if (!S.npcStyle) S.npcStyle = save.get('npcStyle', {}); // { 모모: { hat, face
 if (!S.dressKnown) S.dressKnown = save.get('dressKnown', {}); // 알아낸 좋아하는 소품 { 모모: ['ribbon'] }
 const DRESS_LV = 3, DRESS_FACE_LV = 5;
 const NPC_DRESS = {
-  모모: { likes: ['ribbon', 'catmask', 'fishbag', 'starband'], dislikes: ['tigermask', 'dokkaebi'], like: ['꺄~ 이거 너무 좋아! 💕', '헤헤, 나 귀엽지? 😸'], no: ['으… 이건 별로야 😾', '이건 나랑 안 어울려!'] },
-  콩이: { likes: ['straw', 'balloon', 'melonhat', 'knithat'], dislikes: ['masquerade', 'ghostmask'], like: ['헤헤, 소풍 가는 기분이야!', '우와, 맛있어 보… 아니 멋있어! 😋'], no: ['이건 먹을 수도 없잖아~', '으앙, 이건 좀 불편해…'] },
-  보리: { likes: ['flower', 'blossom', 'bunnymask', 'parasol'], dislikes: ['dokkaebi', 'ghostmask', 'tigermask'], like: ['어, 어울려…? 고마워 ☺️', '귀, 귀가 저절로 쫑긋해져 🐰'], no: ['이, 이건 좀 무서워…', '미안… 이건 못 쓰겠어 🥺'] },
-  솜이: { likes: ['crown', 'ribbon', 'masquerade', 'parasol'], dislikes: ['frogmask', 'melonhat'], like: ['흥, 당연히 잘 어울리지 👑', '…나쁘지 않네. 고마워.'], no: ['…이건 내 스타일 아니야.', '털 망가져. 다른 거.'] },
-  두부: { likes: ['melonhat', 'straw', 'beret', 'knithat'], dislikes: ['foxmask', 'heromask'], like: ['오~ 이거 편하고 좋다~ 🍉', '하암… 이거 쓰고 낮잠 자고 싶다~'], no: ['음… 이건 좀… 😅', '이건 좀 답답해~'] },
+  모모: { likes: ['ribbon', 'catmask', 'fishbag', 'starband'], dislikes: ['tigermask', 'pandamask'], like: ['꺄~ 이거 너무 좋아! 💕', '헤헤, 나 귀엽지? 😸'], no: ['으… 이건 별로야 😾', '이건 나랑 안 어울려!'] },
+  콩이: { likes: ['straw', 'balloon', 'melonhat', 'knithat'], dislikes: ['ghostmask', 'hahoe'], like: ['헤헤, 소풍 가는 기분이야!', '우와, 맛있어 보… 아니 멋있어! 😋'], no: ['이건 먹을 수도 없잖아~', '으앙, 이건 좀 불편해…'] },
+  보리: { likes: ['flower', 'blossom', 'bunnymask', 'parasol'], dislikes: ['dokkaebi', 'heromask'], like: ['어, 어울려…? 고마워 ☺️', '귀, 귀가 저절로 쫑긋해져 🐰'], no: ['이, 이건 좀 무서워…', '미안… 이건 못 쓰겠어 🥺'] },
+  솜이: { likes: ['crown', 'ribbon', 'masquerade', 'parasol'], dislikes: ['frogmask', 'glasses'], like: ['흥, 당연히 잘 어울리지 👑', '…나쁘지 않네. 고마워.'], no: ['…이건 내 스타일 아니야.', '털 망가져. 다른 거.'] },
+  두부: { likes: ['melonhat', 'straw', 'beret', 'knithat'], dislikes: ['foxmask', 'helmet'], like: ['오~ 이거 편하고 좋다~ 🍉', '하암… 이거 쓰고 낮잠 자고 싶다~'], no: ['음… 이건 좀… 😅', '이건 좀 답답해~'] },
 };
+// 싫어하는 소품은 친구마다 서로 달라요 (겹치지 않아요)
 const DRESS_SLOTS = [['hat', '🎩 머리'], ['face', '🎭 얼굴'], ['hand', '🎈 손']];
 const npcStyleOf = (name) => S.npcStyle[name] || (S.npcStyle[name] = {});
 const itemName = (id) => { const it = SHOP_ITEMS.find((i) => i.id === id); return it ? `${it.emoji} ${it.name}` : ''; };
@@ -2763,6 +2766,84 @@ function openDressLook(n, key, title, list) {
       { label: '◀ 뒤로 가기', act: () => { setTimeout(() => openDressMenu(n), 0); say(n, '어때? 잘 어울려? ✨', 2.2, n.name); return false; } },
     ],
   });
+}
+
+// ---------- 47c-mybday.js ----------
+/* =========================================================
+   🎂 내 생일 (진짜 생일 + 마을 생일)
+   - 진짜 생일(월 · 일): 기기 날짜가 내 생일이면 마을 모두가 축하해 줘요 (1년에 한 번)
+   - 마을 생일(계절 · 날): 마을 달력은 12일이 1년이라 자주 돌아와요
+   - 생일엔 동물 친구에게 말을 걸면 축하해 주고 선물(코인 · 간식)을 줘요 (친구마다 하루 한 번)
+   - 처음 시작할 때 고르고, 내 모습 바꾸기(🎂 내 생일)에서 언제든 바꿀 수 있어요
+   ========================================================= */
+if (S.myBday === undefined) S.myBday = save.get('myBday', null); // { m, d, gs, gd } · 안 정했으면 null
+if (!S.myBdayGot) S.myBdayGot = save.get('myBdayGot', {}); // 친구별로 선물 받은 날 { 모모: 'g12' }
+if (!S.myBdayDone) S.myBdayDone = save.get('myBdayDone', {}); // 축하 알림 본 날 { real: 2026, game: 12 }
+const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const myBdayText = (b = S.myBday) => (b ? `${b.m}월 ${b.d}일 · 마을 ${SEASONS[b.gs][1]} ${SEASONS[b.gs][0]} ${b.gd}일` : '아직 안 정했어요');
+function isMyRealBday() { const b = S.myBday, t = new Date(); return !!b && t.getMonth() + 1 === b.m && t.getDate() === b.d; }
+function isMyGameBday() { const b = S.myBday; return !!b && b.gs === S.season && b.gd === S.seasonDay; }
+// 오늘 받은 축하를 구분하는 열쇠: 진짜 생일이면 그 해, 아니면 마을 날짜
+function myBdayKey() { return isMyRealBday() ? `r${new Date().getFullYear()}` : isMyGameBday() ? `g${S.dayCount}` : null; }
+
+/* ---------- 🗓️ 생일 고르기 ---------- */
+function openMyBdayMenu(first = false, then = null) {
+  const cur = { ...(S.myBday || { m: 1, d: 1, gs: S.season, gd: S.seasonDay }) };
+  const fixDay = () => { cur.d = Math.min(cur.d, MONTH_DAYS[cur.m - 1]); };
+  const wrap = (v, lo, hi) => (v < lo ? hi : v > hi ? lo : v);
+  const row = (label, right, d) => ({ label, right: `◀ ${right()} ▶`, prev: () => d(-1), next: () => d(1), act: () => { d(1); sfx.select(); return true; } });
+  let done = false;
+  openMenu({
+    side: true,
+    title: first ? '🎂 생일이 언제예요?' : '🎂 내 생일',
+    desc: () => `<kbd>←</kbd><kbd>→</kbd> 로 바꿔 보세요<br>🗓️ <b>진짜 생일</b>: 그날이 되면 마을 모두가 축하해 줘요<br>🌸 <b>마을 생일</b>: 마을 달력(12일이 1년)에서 돌아올 때마다 친구들이 선물을 줘요`,
+    items: () => [
+      row('🗓️ 진짜 생일 · 월', () => `${cur.m}월`, (d) => { cur.m = wrap(cur.m + d, 1, 12); fixDay(); }),
+      row('🗓️ 진짜 생일 · 일', () => `${cur.d}일`, (d) => { cur.d = wrap(cur.d + d, 1, MONTH_DAYS[cur.m - 1]); }),
+      row('🌸 마을 생일 · 계절', () => `${SEASONS[cur.gs][1]} ${SEASONS[cur.gs][0]}`, (d) => { cur.gs = (cur.gs + d + 4) % 4; }),
+      row('🌸 마을 생일 · 날', () => `${cur.gd}일`, (d) => { cur.gd = wrap(cur.gd + d, 1, 3); }),
+      { label: '✅ 이걸로 할래요', act: () => { done = true; S.myBday = { ...cur }; persist(); sfx.ok(); toast(`🎂 내 생일: ${myBdayText()}`, 3); return false; } },
+      { label: first ? '나중에 정할래요' : '◀ 뒤로 가기', act: () => false },
+    ],
+    onClose: () => { if (then) setTimeout(then, 0); if (done) setTimeout(checkMyBday, 600); },
+  });
+}
+
+/* ---------- 🎉 생일 축하 ---------- */
+// 하루(진짜 생일은 1년)에 한 번 알려 줘요
+function checkMyBday() {
+  if (!S.myBday) return;
+  const year = new Date().getFullYear();
+  if (isMyRealBday() && S.myBdayDone.real !== year) {
+    S.myBdayDone.real = year; S.coins += 50; renderBar(); persist(); sfx.fanfare();
+    toast(`🎉 생일 축하해요, ${ON.name}! 오늘은 진짜 생일이에요 · 마을에서 🪙50을 보냈어요 🎂`, 5.5);
+    setTimeout(() => toast('🐻 동물 친구들에게 말을 걸어 보세요. 선물을 준비했대요!', 4), 5800);
+    say(player, '오늘 내 생일이야! 🎂', 3);
+  } else if (isMyGameBday() && S.myBdayDone.game !== S.dayCount) {
+    S.myBdayDone.game = S.dayCount; persist(); sfx.fanfare();
+    toast(`🎂 오늘은 내 마을 생일이에요! 동물 친구들에게 말을 걸어 보세요`, 4.5);
+  }
+}
+NEW_DAY_HOOKS.push(() => setTimeout(checkMyBday, 6500));
+
+const MY_BDAY_LINES = {
+  모모: ['생일 축하해~! 냥냥! 🎉', '오늘의 주인공은 너야! 😸'],
+  콩이: ['생일 축하해! 맛있는 거 같이 먹자 🍰', '케이크는 내가 반 먹어도 돼? 헤헤 😋'],
+  보리: ['새, 생일 축하해…! 🥺💕', '이거… 내가 준비했어. 받아 줄래?'],
+  솜이: ['…생일 축하해. 특별히 챙겨 주는 거야 👑', '흥, 오늘은 네가 제일 반짝이네.'],
+  두부: ['생일 축하해~ 오늘은 푹 쉬어~ 🎂', '하암… 너 생일이라 낮잠도 참았어~'],
+};
+// 동물 친구에게 말을 걸면 축하 + 선물 (친구마다 생일 하루에 한 번) · 축하했으면 true
+function myBdayGreet(n) {
+  const key = myBdayKey();
+  if (!key || S.myBdayGot[n.name] === key) return false;
+  S.myBdayGot[n.name] = key;
+  const lv = friendLv(n.name), coins = 5 + lv * 3;
+  const food = pick(['tteok', 'fish', 'cotton', 'bingsu']);
+  S.coins += coins; bagAdd(food, 1); renderBar();
+  addFriendship(n, 2, true); persist(); sfx.fanfare();
+  setTimeout(() => toast(`🎁 ${n.name}가 생일 선물로 🪙${coins}와 ${FOODS[food].emoji} ${FOODS[food].name}을(를) 줬어요`, 3.6), 900);
+  return MY_BDAY_LINES[n.name] || ['생일 축하해! 🎉'];
 }
 
 // ---------- 48-house.js ----------
