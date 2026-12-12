@@ -5,7 +5,7 @@
    ========================================================= */
 const HP = { saveT: 0, warned: 0, pop: null, zeroT: 0 };
 const FAINT_AFTER = 20; // 체력 0 으로 이만큼(초) 돌아다니면 쓰러져요
-const faintFee = () => (S.coins <= 0 ? 0 : Math.min(S.coins, clamp(Math.round(S.coins * 0.1), 5, 50))); // 병원비: 가진 코인의 10% (5~50)
+const faintFee = () => (S.coins <= 0 ? 0 : Math.round(S.coins * 0.1)); // 병원비: 가진 코인의 10%
 S.hp = clamp(+S.hp || 0, 0, 100);
 const hpTired = () => S.hp <= 0;
 function updateHP(dt) {
