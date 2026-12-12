@@ -92,7 +92,8 @@ defRoom('bamboo', { isl: 'bamboo', name: '🎋 대나무 암자', out: doorAt(25
   build(sc) {
     // 벽에 걸린 붓글씨 족자 (쓴 글자만 보여요)
     CALLI.forEach(([w], i) => roomDraw(sc, -4 + i * 1.6, -3.4, (g, x, y) => {
-      const has = roomGet('calli', []).includes(w); px('#8a5a2b', x - 6, y - 30, 12, 2, g); px(has ? '#fff6e6' : 'rgba(255,246,230,.35)', x - 5, y - 28, 10, 18, g); px('#8a5a2b', x - 6, y - 10, 12, 2, g);
+      const has = roomGet('calli', []).includes(w), gr = has ? calliGrade(w) : 0; px('#8a5a2b', x - 6, y - 30, 12, 2, g); px(has ? (gr >= 3 ? '#fff0b0' : '#fff6e6') : 'rgba(255,246,230,.35)', x - 5, y - 28, 10, 18, g); px(gr >= 3 ? '#e9b54a' : '#8a5a2b', x - 6, y - 10, 12, 2, g);
+      for (let k = 0; k < gr; k++) px('#ffd84a', x - 4 + k * 3, y - 7, 2, 2, g); // ⭐ 족자 등급 (67g-more.js)
       if (has) { g.fillStyle = '#2b1a12'; g.font = '7px Galmuri11, sans-serif'; g.textAlign = 'center'; g.fillText(w.length > 1 ? w[0] : w, x, y - 17); if (w.length > 1) g.fillText(w[1], x, y - 11); }
     }));
     roomDraw(sc, -2, 0.6, (g, x, y) => { px('#7a3a2a', x - 9, y - 4, 18, 5, g); px('#c8503a', x - 8, y - 5, 16, 4, g); px('#e8784a', x - 6, y - 5, 12, 1, g); });
@@ -209,6 +210,11 @@ defRoom('observatory', { isl: 'star', name: '🔭 별빛 천문대', out: doorAt
       PLANETS.forEach(([, c], i) => { const r = 6 + i * 2.2, a = t * (1.2 - i * 0.12) + i; const seen = roomGet('planets', []).includes(i); g.globalAlpha = seen ? 1 : 0.4; disc(c, x + Math.cos(a) * r, y - 22 + Math.sin(a) * r * 0.4, i === 4 || i === 5 ? 2 : 1.4, g); g.globalAlpha = 1; });
     }, 2);
     roomAct(sc, -2.2, 0.3, '🪐 행성 모형 살펴보기', () => openPlanets());
+    // 🪐 행성 퀴즈 칠판 · 🌌 천체 망원경 (67g-more.js)
+    roomDraw(sc, -4.6, -3.2, (g, x, y) => { px('#5b3a20', x - 13, y - 30, 26, 20, g); px('#2f4a3a', x - 11, y - 28, 22, 16, g); px('#ffffff', x - 8, y - 25, 6, 1, g); px('#ffffff', x - 8, y - 21, 10, 1, g); disc('#e8d8a8', x + 6, y - 21, 3, g); px('#e8d8a8', x + 1, y - 21, 10, 1, g); px('#ffffff', x - 3, y - 17, 3, 3, g); });
+    roomAct(sc, -4.6, -2.1, '🪐 별님 박사의 행성 퀴즈 (하루 한 번)', () => openPlanetQuiz());
+    roomDraw(sc, 0.8, -3.0, (g, x, y, t) => { shadow(g, x, y, 10); px('#5a5a6a', x - 6, y - 2, 12, 2, g); px('#8a8aa0', x - 1, y - 12, 3, 11, g); g.save(); g.translate(x, y - 14); g.rotate(-0.6); px('#c3a6ff', -4, -16, 8, 18, g); px('#8a6ad6', -5, -18, 10, 3, g); px('#e8e0ff', -3, -15, 2, 14, g); g.restore(); if (isNight() && Math.sin(t * 4) > 0.5) px('#ffffff', x + 10, y - 30, 1, 1, g); }, 1);
+    roomAct(sc, 0.8, -1.9, '🌌 천체 망원경으로 오늘 밤 행성 찾기 (밤에만)', () => openSkyScope());
     roomDraw(sc, 3, -1.4, (g, x, y, t) => { shadow(g, x, y, 12); g.globalAlpha = 0.35; disc('#bfe6ff', x, y - 16, 12, g, 1.1); g.globalAlpha = 1; px('#c3a6ff', x - 12, y - 3, 24, 3, g); for (let i = 0; i < 3; i++) px('#ffffff', x - 6 + i * 6, y - 20 + Math.sin(t * 2 + i) * 4, 1, 1, g); });
     roomAct(sc, 3, -0.2, '🧑‍🚀 무중력 체험하기', () => {
       const p = roomPos(sc, 3, -1.4); player.x = p.x; player.y = p.y; player.dir = 0; say(player, '우와~ 몸이 둥실둥실! 🌌', 2);
