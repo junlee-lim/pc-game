@@ -862,6 +862,7 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
   // 들고 있는 것
   if (eq.hand === 'balloon') { px('#ffffff', x + 7, y - 30 + bob, 1, 20, g); disc('#ff6b8a', x + 7, y - 33 + bob, 4, g, 1.2); }
   if (eq.hand === 'fishbag') { px('#ffffff', x + 7, y - 16 + bob, 1, 4, g); disc('#bfe8ff', x + 7, y - 10 + bob, 3, g); px('#ff9f43', x + 6, y - 10 + bob, 2, 1, g); }
+  if (eq.hand && eq.hand.startsWith('plush_')) DINO_HAND(g, eq.hand, x + 8, y - 8 + bob); // 🦕 공룡 인형 (67d-dino.js)
   if (eq.hand === 'parasol') { px(PAL.woodDark, x + 7, y - 30 + bob, 1, 20, g); for (let i = 0; i < 7; i++) px(i % 2 ? '#fff6e6' : '#ff8fb1', x - 2 + i * 3, y - 33 + bob + Math.abs(i - 3) * 0.6, 3, 3, g); }
   const hy = y - 21 + bob;
   if (ears === 'bunny') { for (const s of [-1, 1]) { px(dark, x + s * 4 - 2, hy - 15, 5, 10, g); px(body, x + s * 4 - 1, hy - 14, 3, 9, g); if (dir !== 1) px(cheek, x + s * 4, hy - 12, 1, 6, g); } }
@@ -903,6 +904,11 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
     px('#ffffff', x - 7, cy - 6, 2, 1, g); px('#ffffff', x - 8, cy - 5, 1, 2, g); px('#ffffff', x + 5, cy - 8, 1, 1, g); // 유리 반짝
     px('#f4f4f8', x - 8, cy + R - 2, 17, 3, g); px('#9aa6b8', x - 8, cy + R, 17, 1, g); px('#5d8fd6', x - 2, cy + R - 1, 5, 1, g); // 목 테두리
     px('#9aa6b8', x + 6, cy - R - 3, 1, 4, g); px(Math.sin(t * 4) > 0 ? '#ff5c6a' : '#ffd84a', x + 5, cy - R - 5, 3, 2, g); // 안테나 불빛
+  }
+  else if (hat === 'ghosthat') { // 👻 머리 위에 꼬마 유령이 폭 앉아 있어요
+    const b = Math.sin(t * 2.4) * 1.2, gy = hy - 10 + b;
+    disc('#f4f0ff', x, gy - 2, 5, g, 0.9); px('#f4f0ff', x - 5, gy - 2, 10, 5, g); for (let i = 0; i < 3; i++) px('#f4f0ff', x - 5 + i * 4, gy + 3 + (i % 2), 3, 1, g);
+    px('#3b3060', x - 2, gy - 3, 1, 2, g); px('#3b3060', x + 2, gy - 3, 1, 2, g); px('#ff9fc0', x - 4, gy, 1, 1, g); px('#ff9fc0', x + 4, gy, 1, 1, g);
   }
   else if (hat === 'crown') { px('#e9b54a', x - 5, hy - 10, 10, 4, g); for (let i = 0; i < 3; i++) px('#e9b54a', x - 5 + i * 4, hy - 13, 2, 3, g); px('#d9455f', x - 1, hy - 9, 2, 2, g); }
   else if (hat === 'ribbon' || hat === 'blossom' || hat === 'flower') { const c = hat === 'blossom' ? '#ffb4c8' : '#ff6b8a'; px(c, x + 2, hy - 9, 4, 4, g); px(c, x + 7, hy - 9, 4, 4, g); px(shade(0xff6b8a, 0.7), x + 5, hy - 8, 3, 2, g); }
@@ -3440,7 +3446,7 @@ function openCatalog() {
     title: '📖 포근 가구 카탈로그',
     desc: () => `사면 바로 집에 배달돼요! <kbd>F</kbd> 로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
     items: () => [
-      ...FURNITURE.filter((f) => !f.season).map((f) => {
+      ...FURNITURE.filter((f) => !f.season && !f.prize).map((f) => {
         const owned = S.furniture.includes(f.id);
         return { label: `${f.emoji} ${f.name}`, right: owned ? '✅ 우리 집에 있어요' : `🪙${f.price}`, dim: !owned && S.coins < f.price, act: () => {
           if (owned) return true;
@@ -4245,6 +4251,7 @@ function applyPeer(p, d) {
     if (String(p.isl).startsWith('px:')) p.dir = clamp(Math.round(d.r) || 0, 0, 3);
     const act = typeof d.act === 'string' ? d.act : '';
     if (act !== p.act) { p.act = act; p.tag.textContent = p.name + (ACT_ICON[act] ? ` ${ACT_ICON[act]}` : ''); }
+    applyPeerPose(p, d.po); // 🙆 활동 모습 (59-pose.js)
   }
   if (d.look) p.look = validLook(d.look);
   if (d.eq) p.eq = validEq(d.eq);
@@ -4253,7 +4260,7 @@ function applyPeer(p, d) {
 // 같은 도트 마을에서, 같은 장면(바깥 '' · 같은 집)에 있을 때 보여요
 const peerVisible = (p) => !p.hid && p.isl === curIslId() && p.room === SC.roomId;
 const POSE_ACTS = ['bath', 'rest', 'ride', 'sleep', 'nap']; // 온천 · 의자 · 회전목마 · 침대는 그 자리 모습으로 따로 그려요
-drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p) && !POSE_ACTS.includes(p.act)) list.push({ y: p.y, c: p }); });
+drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p) && !POSE_ACTS.includes(p.act) && !(p.pose && p.pose.kind === 'inside')) list.push({ y: p.y, c: p }); });
 // 해먹에서 낮잠 자는 친구도 해먹에 누운 모습으로
 drawHooks.push((list) => { if (SC !== OUTDOOR || napping) return; for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'nap') { list.push({ y: HAMMOCK.y + 1, draw: (g) => drawNapper(g, p.look, p.eq) }); break; } });
 nearHooks.push((fx, fy) => {
@@ -4268,6 +4275,7 @@ function updatePeers(dt) {
     if (p.mv) { p.st += dt * (p.run ? 92 : 58) / 9; p.step = Math.floor(p.st) % 4; } else { p.step = 0; p.st = 0; }
     p.bike = p.act === 'bike' || p.act === 'jump'; // 자전거 탄 친구는 자전거째로 보여요
     p.jt = p.act === 'jump' || p.act === 'hop' ? (p.jt || 0) + dt : 0; p.lift = p.act === 'jump' ? Math.max(0, Math.sin(Math.min(p.jt / 0.65, 1) * Math.PI) * 22) : p.act === 'hop' ? Math.max(0, Math.sin(Math.min(p.jt / 0.42, 1) * Math.PI) * 10) : 0;
+    if (p.pose) p.lift += poseLift(p.pose);
     const vis = peerVisible(p) && state !== 'title';
     p.hidden = !vis;
     if (!vis) { p.tag.style.display = 'none'; continue; }
@@ -4397,7 +4405,7 @@ function onVisitRes(m) {
 function myState() {
   const mv = Math.hypot(player.x - ON.lastX, player.y - ON.lastY) > 0.3;
   ON.lastX = player.x; ON.lastY = player.y;
-  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: myEq(), look, act: myAct(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null };
+  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: myEq(), look, act: myAct(), po: myPoseNet(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null };
 }
 function netSend(m) { if (ON.connected && ON.ws.readyState === 1) ON.ws.send(JSON.stringify(m)); }
 function connectOnline() {
@@ -4543,7 +4551,7 @@ keyHooks.push((code) => { if (code === 'KeyN') { openBigMap(); return true; } re
 const POSE = { kind: null, t: 0, dur: 1, at: null, item: null, ok: true, lock: true, done: null, keep: null, c: null, hide: false, back: null };
 // 대상이 앞(위)에 있으면 옆으로 한 걸음 비켜서서 옆모습으로 해요 (뒷모습이면 도구가 몸에 가려서 안 보여요). 끝나면 제자리로
 const SIDE_KINDS = new Set(['rod', 'pick', 'give', 'milk', 'shear', 'build', 'water']);
-const POSE_DUR = { rod: 2.6, pick: 0.8, dig: 1.3, water: 1.1, cook: 1.5, craft: 1.2, eat: 1.1, drink: 1.1, milk: 1.4, shear: 1.3, build: 1.1, look: 1.2, raise: 1.2, throw: 0.9, inside: 1.6 };
+const POSE_DUR = { rod: 2.6, pick: 0.8, dig: 1.3, water: 1.1, cook: 1.5, craft: 1.2, eat: 1.1, drink: 1.1, milk: 1.4, shear: 1.3, build: 1.1, look: 1.2, raise: 1.2, throw: 0.9, inside: 1.6, zen: 2.6, float: 3, play: 1 };
 const POSE_V = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const POPS = []; // 끝나고 머리 위로 떠오르는 이모지
 const poseOn = (k) => POSE.kind === k;
@@ -4575,6 +4583,7 @@ function endPose(cancel = false) {
   if (done) done();
 }
 function updatePose(dt) {
+  updatePeerPoses(dt);
   for (let i = POPS.length - 1; i >= 0; i--) if ((POPS[i].t += dt) > 1.1) POPS.splice(i, 1);
   if (!POSE.kind) return;
   POSE.t += dt;
@@ -4583,26 +4592,33 @@ function updatePose(dt) {
 }
 const popItem = (e) => POPS.push({ e, t: 0 });
 // 몸이 살짝 움직여요 (위로 +)
-function poseLift() {
-  const k = POSE.kind, t = POSE.t; if (!k) return 0;
-  if (k === 'pick' || k === 'milk') return -Math.max(0, Math.sin(Math.min(1, t / POSE.dur) * Math.PI)) * 1.5; // 쪼그려 앉기
+// 그리는 데 쓰는 '활동하는 사람' (나 · 온라인 친구 둘 다)
+const myPoseActor = () => ({ kind: POSE.kind, t: POSE.t, dur: POSE.dur, at: POSE.at, item: POSE.item, ok: POSE.ok, c: POSE.c, x: player.x, y: player.y, dir: player.dir, look });
+function poseLift(A = POSE) {
+  const k = A.kind, t = A.t; if (!k) return 0;
+  if (k === 'pick' || k === 'milk') return -Math.max(0, Math.sin(Math.min(1, t / A.dur) * Math.PI)) * 1.5; // 쪼그려 앉기
   if (k === 'build') return -Math.abs(Math.sin(t * 9)) * 1.2;
   if (k === 'dance') return Math.abs(Math.sin(t * 9)) * 4;
   if (k === 'look' || k === 'raise') return 1; // 까치발
   if (k === 'dig') return Math.sin(t * 7) > 0.6 ? -1 : 0;
+  if (k === 'zen') return -2 + Math.sin(t * 2) * 0.6; // 앉아서 숨 고르기
+  if (k === 'float') return 6 + Math.sin(t * 3) * 4; // 둥실둥실
+  if (k === 'play') return Math.sin(t * 8) > 0.5 ? 0.6 : 0;
   return 0;
 }
 // 손 · 입 위치 (보는 방향마다)
 const poseHand = (X, Y, d) => [[X + 3, Y - 10], [X + 7, Y - 12], [X - 7, Y - 11], [X + 7, Y - 11]][d]; // 뒷모습일 땐 옆으로 들어서 보이게
 const poseMouth = (X, Y, d) => [[X, Y - 18], [X, Y - 19], [X - 6, Y - 19], [X + 6, Y - 19]][d];
-function paw(g, x, y) { px(shade(look.color, 0.55), x - 1, y - 1, 3, 3, g); px(css(look.color), x, y, 1, 1, g); }
+let pawLook = null;
+function paw(g, x, y) { const l = pawLook || look; px(shade(l.color, 0.55), x - 1, y - 1, 3, 3, g); px(css(l.color), x, y, 1, 1, g); }
 function line(g, c, w, x0, y0, x1, y1) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
 function emo(g, e, x, y, s = 8) { g.font = `${s}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, x, y); g.textBaseline = 'alphabetic'; }
 function steam(g, x, y, t, n = 3) { for (let i = 0; i < n; i++) { const p = (t * 0.8 + i / n) % 1; g.globalAlpha = 0.7 * (1 - p); disc('#ffffff', x + Math.sin(t * 3 + i * 2) * 2, y - p * 12, 1 + p * 1.5, g); } g.globalAlpha = 1; }
-function drawPose(g) {
-  const k = POSE.kind, t = POSE.t, p = Math.min(1, t / POSE.dur), d = player.dir, [vx, vy] = POSE_V[d];
-  const X = q(player.x), Y = q(player.y - poseLift()), [hx, hy] = poseHand(X, Y, d), [mx, my] = poseMouth(X, Y, d);
-  const at = POSE.at || { x: X + vx * 16, y: Y + vy * 12 - (vy ? 0 : 2) };
+function drawPose(g, A = myPoseActor()) {
+  pawLook = A.look;
+  const k = A.kind, t = A.t, p = Math.min(1, t / A.dur), d = A.dir, [vx, vy] = POSE_V[d];
+  const X = q(A.x), Y = q(A.y - poseLift(A)), [hx, hy] = poseHand(X, Y, d), [mx, my] = poseMouth(X, Y, d);
+  const at = A.at || { x: X + vx * 16, y: Y + vy * 12 - (vy ? 0 : 2) };
   if (k === 'rod') { // 🎣 낚싯대를 드리우고 기다렸다가, 끝에 휙 당겨요
     const tug = p > 0.72, bend = tug ? Math.sin(t * 30) * 2 : 0;
     const tipX = at.x - vx * 4 + (vx ? 0 : 5), tipY = at.y - 16 + bend + (tug ? -4 : 0);
@@ -4611,21 +4627,21 @@ function drawPose(g) {
     line(g, 'rgba(255,255,255,.9)', 0.5, tipX, tipY, at.x, by);
     g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 0.6; g.beginPath(); g.ellipse(at.x, at.y + 1, 3 + ((t * 2) % 1) * 3, 1.2 + ((t * 2) % 1), 0, 0, Math.PI * 2); g.stroke();
     px('#e0435a', at.x - 1, by - 2, 3, 2, g); px('#ffffff', at.x - 1, by, 3, 1, g);
-    if (tug && POSE.ok) { const u = (p - 0.72) / 0.28; disc('#9ec8e8', at.x + (hx - at.x) * u * 0.4, by - 4 - u * 10, 2, g, 0.6); px('#2b1a12', at.x + (hx - at.x) * u * 0.4 + 1, by - 5 - u * 10, 1, 1, g); }
+    if (tug && A.ok) { const u = (p - 0.72) / 0.28; disc('#9ec8e8', at.x + (hx - at.x) * u * 0.4, by - 4 - u * 10, 2, g, 0.6); px('#2b1a12', at.x + (hx - at.x) * u * 0.4 + 1, by - 5 - u * 10, 1, 1, g); }
     paw(g, hx, hy);
   } else if (k === 'pick' || k === 'give') { // 🍓 손을 뻗어 톡 따요
     const u = k === 'give' ? Math.min(1, p * 2) : Math.abs(Math.sin(p * Math.PI * 2)) * 0.9;
     const ex = hx + (at.x - hx) * u * 0.8, ey = hy + (at.y - 4 - hy) * u * 0.8;
-    if (k === 'give' && POSE.item) emo(g, POSE.item, ex, ey - 4, 7);
+    if (k === 'give' && A.item) emo(g, A.item, ex, ey - 4, 7);
     paw(g, ex, ey);
-    if (k === 'pick' && Math.sin(p * Math.PI * 4) > 0.8) for (let i = 0; i < 3; i++) px(POSE.c || '#8fdc6a', at.x - 3 + i * 3, at.y - 8 - ((t * 20 + i * 3) % 6), 1, 1, g);
+    if (k === 'pick' && Math.sin(p * Math.PI * 4) > 0.8) for (let i = 0; i < 3; i++) px(A.c || '#8fdc6a', at.x - 3 + i * 3, at.y - 8 - ((t * 20 + i * 3) % 6), 1, 1, g);
   } else if (k === 'dig') { // ⛏️ 삽으로 푹푹
     const up = (Math.sin(t * 7) + 1) / 2, gx = X + vx * 9 + (vx ? 0 : 7), gy = Y + vy * 3 - 1; // 발 옆 땅을 파요
     const tx = hx + (gx - hx) * 0.2, ty = hy - 6 - up * 4;
     line(g, '#8a5a2b', 1.2, tx, ty, gx, gy - up * 5);
     px('#b8c0cc', gx - 2, gy - up * 5 - 1, 4, 3, g); px('#8a929e', gx - 2, gy - up * 5 + 2, 4, 1, g);
     paw(g, tx, ty); paw(g, hx, hy);
-    if (up < 0.3) for (let i = 0; i < 4; i++) { const a = t * 13 + i * 1.7; px(POSE.c || '#8a5a2b', gx + Math.cos(a) * (2 + i), gy - 2 - Math.abs(Math.sin(a)) * (3 + i * 2), 2, 2, g); }
+    if (up < 0.3) for (let i = 0; i < 4; i++) { const a = t * 13 + i * 1.7; px(A.c || '#8a5a2b', gx + Math.cos(a) * (2 + i), gy - 2 - Math.abs(Math.sin(a)) * (3 + i * 2), 2, 2, g); }
   } else if (k === 'water') { // 💧 물뿌리개로 쪼르르
     const cx = hx + vx * 4 + (vx ? 0 : 4), cy = hy - 2;
     px('#5d9ad6', cx - 3, cy - 2, 6, 5, g); px('#3f6db0', cx - 3, cy + 2, 6, 1, g); line(g, '#5d9ad6', 1, cx + (vx < 0 ? -3 : 3), cy, cx + (vx < 0 ? -7 : 7), cy - 3);
@@ -4634,20 +4650,20 @@ function drawPose(g) {
     paw(g, hx, hy);
   } else if (k === 'cook') { // 🍲 냄비를 휘휘 저어요
     const bx = X + vx * 9, by = Y - 5 + (vy < 0 ? -4 : 0);
-    disc('#5b5b6b', bx, by, 5, g, 0.5); px('#3b3b48', bx - 5, by, 11, 2, g); disc(POSE.c || '#ffb36b', bx, by - 1, 4, g, 0.3);
+    disc('#5b5b6b', bx, by, 5, g, 0.5); px('#3b3b48', bx - 5, by, 11, 2, g); disc(A.c || '#ffb36b', bx, by - 1, 4, g, 0.3);
     const a = t * 7, sx = bx + Math.cos(a) * 2.5, sy = by - 1 + Math.sin(a) * 0.8;
     line(g, '#a8744a', 1, sx, sy, sx + 3, sy - 8); paw(g, sx + 3, sy - 8);
     steam(g, bx, by - 4, t);
   } else if (k === 'craft') { // 🛠️ 손으로 조물조물
     const bx = X + vx * 8, by = Y - 9 + (vy < 0 ? -3 : 0), w = Math.sin(t * 12) * 2;
     paw(g, bx - 3 + w, by); paw(g, bx + 3 - w, by);
-    if (POSE.item) emo(g, POSE.item, bx, by - 1, 6);
+    if (A.item) emo(g, A.item, bx, by - 1, 6);
     if (Math.sin(t * 8) > 0.5) { px('#fff6a0', bx - 6, by - 6, 1, 1, g); px('#ffffff', bx + 5, by - 4, 1, 1, g); }
   } else if (k === 'eat' || k === 'drink') { // 🍙 냠냠 · 🥤 꿀꺽
     const bite = Math.abs(Math.sin(t * 6)), fx = hx + (mx - hx) * bite, fy = hy + (my + 2 - hy) * bite;
     if (d !== 1) {
-      if (k === 'drink') { px('#ffffff', fx - 2, fy - 3, 4, 5, g); px(POSE.c || '#8fd3ff', fx - 1, fy - 2, 2, 3, g); }
-      else emo(g, POSE.item || '🍙', fx, fy - 2, 7);
+      if (k === 'drink') { px('#ffffff', fx - 2, fy - 3, 4, 5, g); px(A.c || '#8fd3ff', fx - 1, fy - 2, 2, 3, g); }
+      else emo(g, A.item || '🍙', fx, fy - 2, 7);
     }
     paw(g, fx, fy + 1);
     if (bite > 0.9 && d !== 1) px(k === 'drink' ? '#8fd3ff' : '#ffe0a0', mx + (Math.sin(t * 9) > 0 ? 3 : -3), my + 3, 1, 1, g);
@@ -4666,7 +4682,7 @@ function drawPose(g) {
   } else if (k === 'build') { // 🏰 토닥토닥 쌓기
     const s = Math.sin(t * 9), bx = X + vx * 10 + (vx ? 0 : 6), by = Y - 1;
     paw(g, bx - 3, by - 4 + (s > 0 ? 2 : 0)); paw(g, bx + 3, by - 4 + (s > 0 ? 0 : 2));
-    for (let i = 0; i < 3; i++) { const a = t * 11 + i * 2.1; px(POSE.c || '#e8c98a', bx + Math.cos(a) * 5, by - 2 - Math.abs(Math.sin(a)) * 5, 1, 1, g); }
+    for (let i = 0; i < 3; i++) { const a = t * 11 + i * 2.1; px(A.c || '#e8c98a', bx + Math.cos(a) * 5, by - 2 - Math.abs(Math.sin(a)) * 5, 1, 1, g); }
   } else if (k === 'flute') { // 🎋 피리를 불어요 · 음표가 둥실
     if (d !== 1) { const s = d === 2 ? -1 : 1, x0 = d === 0 ? mx - 5 : mx, x1 = d === 0 ? mx + 6 : mx + s * 9; line(g, '#8fb84a', 1.5, x0, my + 1, x1, my + 2); px('#3f6a2a', (x0 + x1) / 2, my + 1, 1, 1, g); paw(g, x0 + 2, my + 3); paw(g, x1 - (d === 0 ? 2 : s * 2), my + 3); }
     for (let i = 0; i < 2; i++) { const f = (t * 0.7 + i / 2) % 1; g.globalAlpha = 1 - f; g.fillStyle = '#5b4a8a'; emo(g, i ? '♪' : '♫', X + 8 + Math.sin(t * 2 + i) * 4, Y - 26 - f * 14, 7); }
@@ -4685,14 +4701,46 @@ function drawPose(g) {
     paw(g, hx + vx * (1 - u) * 2, hy - (1 - u) * 4);
   } else if (k === 'look') { // 🔭 까치발 들고 저 멀리
     if (Math.sin(t * 4) > 0) emo(g, '✨', X + 9, Y - 30, 6);
+  } else if (k === 'zen') { // 🧘 방석에 앉아 쉬어요 (나뭇잎 · z 가 둥실)
+    px('#c8503a', X - 7, Y - 2, 14, 3, g); px('#e8784a', X - 6, Y - 3, 12, 1, g);
+    for (let i = 0; i < 2; i++) { const f = (t * 0.5 + i / 2) % 1; g.globalAlpha = 1 - f; emo(g, A.item || (i ? '🍃' : '✨'), X + (i ? -9 : 9) + Math.sin(t + i) * 2, Y - 26 - f * 12, 6); }
+    g.globalAlpha = 1;
+  } else if (k === 'float') { // 🧑‍🚀 무중력: 팔다리를 쭉 펴고 둥실
+    paw(g, X - 9, Y - 16 + Math.sin(t * 3) * 2); paw(g, X + 9, Y - 16 - Math.sin(t * 3) * 2);
+    for (let i = 0; i < 4; i++) { const a = t * 0.8 + i * 1.6; px(i % 2 ? '#fff6a0' : '#ffffff', X + Math.cos(a) * 16, Y - 14 + Math.sin(a) * 9, 1, 1, g); }
+    g.globalAlpha = 0.3; disc('#000000', A.x, A.y, 6, g, 0.35); g.globalAlpha = 1;
+  } else if (k === 'play') { // 🎹 건반을 통통
+    const s = Math.sin(t * 12), kx = X + vx * 6, ky = Y - 9 + (vy < 0 ? -2 : 0);
+    paw(g, kx - 3, ky + (s > 0 ? 1 : 0)); paw(g, kx + 3, ky + (s > 0 ? 0 : 1));
+    for (let i = 0; i < 2; i++) { const f = (t * 0.8 + i / 2) % 1; g.globalAlpha = 1 - f; g.fillStyle = '#c3a6ff'; emo(g, i ? '♪' : '♬', X - 8 + Math.sin(t * 2 + i) * 5, Y - 26 - f * 14, 7); }
+    g.globalAlpha = 1;
   } else if (k === 'inside') { // 🏠 안에서 쉬는 중 (김이 폴폴)
     steam(g, at.x, at.y - 24, t, 4); if (Math.sin(t * 3) > 0) emo(g, '💤', at.x + 10, at.y - 26, 6);
   }
 }
-drawHooks.push((list) => { if (POSE.kind && !POSE.hide && !player.hide) list.push({ y: player.y + 0.5, draw: drawPose }); else if (POSE.kind === 'inside') list.push({ y: player.y + 30, draw: drawPose }); });
+drawHooks.push((list) => { if (POSE.kind && !POSE.hide && !player.hide) list.push({ y: player.y + 0.5, draw: (g) => drawPose(g) }); else if (POSE.kind === 'inside') list.push({ y: player.y + 30, draw: (g) => drawPose(g) }); });
 overlayHooks.push((g) => {
   for (const o of POPS) { const u = o.t / 1.1; g.globalAlpha = Math.min(1, (1 - u) * 3); emo(g, o.e, player.x, player.y - 34 - u * 14 + Math.sin(u * Math.PI) * -3, 10); }
   g.globalAlpha = 1;
+});
+
+/* ---------- 🌐 온라인 친구도 활동 모습이 보여요 ---------- */
+const POSE_KINDS = ['rod', 'pick', 'give', 'dig', 'water', 'cook', 'craft', 'eat', 'drink', 'milk', 'shear', 'build', 'flute', 'read', 'raise', 'throw', 'look', 'inside', 'dance', 'float', 'zen', 'play'];
+// 친구에게 보내는 내 활동 모습 (없으면 null)
+const myPoseNet = () => (POSE.kind ? { k: POSE.kind, i: POSE.item || '', c: POSE.c || '', ok: POSE.ok, d: Math.round(Math.min(POSE.keep ? 99 : POSE.dur, 99) * 10) / 10, ...(POSE.at ? { ax: Math.round(POSE.at.x), ay: Math.round(POSE.at.y) } : {}) } : null);
+function applyPeerPose(p, po) {
+  if (!po || !POSE_KINDS.includes(po.k)) { p.pose = null; return; }
+  const same = p.pose && p.pose.kind === po.k && p.pose.ax === po.ax && p.pose.ay === po.ay;
+  p.pose = { kind: po.k, t: same ? p.pose.t : 0, dur: po.d || POSE_DUR[po.k] || 1, at: typeof po.ax === 'number' ? { x: po.ax, y: po.ay } : null, ax: po.ax, ay: po.ay, item: po.i || null, ok: po.ok !== false, c: /^#[0-9a-f]{3,6}$/i.test(po.c || '') ? po.c : null };
+}
+function updatePeerPoses(dt) { for (const p of ON.peers.values()) if (p.pose) p.pose.t += dt; }
+const peerPoseActor = (p) => ({ ...p.pose, x: p.x, y: p.y, dir: p.dir, look: p.look });
+drawHooks.push((list) => {
+  for (const p of ON.peers.values()) {
+    if (!p.pose || !peerVisible(p)) continue;
+    const A = peerPoseActor(p);
+    list.push({ y: A.kind === 'inside' ? p.y + 30 : p.y + 0.5, draw: (g) => drawPose(g, A) });
+  }
 });
 
 // ---------- 60-islands.js ----------
@@ -7491,9 +7539,18 @@ const DANCE_ARROW = ['⬆️', '⬇️', '⬅️', '➡️'];
 function openDance(fresh = true) {
   if (fresh) { DANCE.round = 1; }
   DANCE.seq = Array.from({ length: DANCE.round + 2 }, () => Math.floor(Math.random() * 4)); DANCE.got = []; DANCE.show = true;
+  // ⏳ 외우는 시간 (1판 4초 · 2판 5초 · 3판 6초): 다 지나면 저절로 따라 하기로 넘어가요
+  const len = (DANCE.round + 3) * 1000, until = performance.now() + len, id = (DANCE.id = (DANCE.id || 0) + 1);
+  const tick = setInterval(() => {
+    const live = id === DANCE.id && state === 'menu' && menu && String(menu.title).startsWith('🐝');
+    if (!live || !DANCE.show) { clearInterval(tick); return; }
+    if (performance.now() >= until) { DANCE.show = false; sfx.select(); clearInterval(tick); }
+    renderMenu();
+  }, 100);
+  const bar = () => { const k = clamp((until - performance.now()) / len, 0, 1); return `<div style="height:8px;margin:8px auto 0;width:80%;background:#f1e2c4;border-radius:4px;overflow:hidden"><div style="height:100%;width:${(k * 100).toFixed(1)}%;background:${k < 0.3 ? '#ff6b6b' : '#ffc21c'}"></div></div><span style="font-size:.9em">⏳ ${Math.ceil(k * len / 1000)}초 뒤에 따라 해요</span>`; };
   openMenu({
     title: `🐝 꿀벌 춤 따라 하기 (${DANCE.round}/3판)`, side: true,
-    desc: () => DANCE.show ? `꿀벌 아가씨의 춤을 잘 보고 외워요!<br><span style="font-size:1.6em;letter-spacing:4px">${DANCE.seq.map((d) => DANCE_ARROW[d]).join(' ')}</span>` : `방금 본 춤을 순서대로 따라 해요!<br><span style="font-size:1.6em;letter-spacing:4px">${DANCE.got.map((d) => DANCE_ARROW[d]).join(' ') || '…'}</span> (${DANCE.got.length}/${DANCE.seq.length})`,
+    desc: () => DANCE.show ? `꿀벌 아가씨의 춤을 잘 보고 외워요!<br><span style="font-size:1.6em;letter-spacing:4px">${DANCE.seq.map((d) => DANCE_ARROW[d]).join(' ')}</span>${bar()}` : `방금 본 춤을 순서대로 따라 해요!<br><span style="font-size:1.6em;letter-spacing:4px">${DANCE.got.map((d) => DANCE_ARROW[d]).join(' ') || '…'}</span> (${DANCE.got.length}/${DANCE.seq.length})`,
     items: () => DANCE.show ? [{ label: '👀 다 외웠어요!', act: () => { DANCE.show = false; sfx.select(); return true; } }, { label: '그만두기', act: () => false }]
       : [...['⬆️ 위로 붕', '⬇️ 아래로 붕', '⬅️ 왼쪽으로 붕', '➡️ 오른쪽으로 붕'].map((label, d) => ({ label, act: () => {
         DANCE.got.push(d); beep([523, 392, 440, 587][d], 0.15, 'triangle', 0.06);
@@ -7552,9 +7609,8 @@ ISL_DEFS.fossil = { id: 'fossil', name: '화석섬', emoji: '🦕', seed: 53, gr
   const SK = { x: 26 * T + 8, y: 15 * T + 12 };
   I.anim(SK.x, SK.y, (g, x, y) => drawSkeleton(g, x, y, S.isle.fossils)); I.block(24, 15, 28, 15);
   I.act({ x: SK.x, y: SK.y + 10, r: 22, label: '🦴 공룡 뼈대 살펴보기', action: () => {
-    const has = S.isle.fossils, left = FOSSIL_PARTS.filter(([k]) => !has.includes(k)).map(([, n]) => n);
-    if (!left.length) { say(player, '완성된 공룡 뼈대! 크앙~ 멋지다 🦕', 2.6); return; }
-    toast(`🦴 화석 ${has.length}/${FOSSIL_PARTS.length} · 아직 못 찾은 것: ${left.join(' · ')}`, 4);
+    const has = S.isle.fossils, left = FOSSIL_PARTS.filter(([k]) => !has.includes(k)).map(([k]) => partName(k));
+    toast(`🦴 ${curDino().emoji} ${curDino().name} 화석 ${has.length}/${FOSSIL_PARTS.length} · 아직 못 찾은 것: ${left.join(' · ')}`, 4);
   } });
   resident(I, 31, 14, { color: 0x7fc08a, ears: 'none', accent: 0xffd6a8 }, '거북 박사', ['오오, 화석섬에 온 걸 환영하네! 🐢', '✖ 표시가 있는 곳을 파 보게. 공룡 뼈가 숨어 있을지도 몰라!', '뼈 여덟 조각을 다 모으면 박물관 뼈대가 완성된다네.', '파낸 자리는 하룻밤 지나면 다시 모래가 덮여.'],
     () => sellMenu('🐢 거북 박사의 박물관 매점', '"발굴은 배가 든든해야 하지!"', () => [foodItem('dinobread'), packItem('dinobread')]), { hat: 'straw', face: 'glasses' });
@@ -7569,9 +7625,9 @@ ISL_DEFS.fossil = { id: 'fossil', name: '화석섬', emoji: '🦕', seed: 53, gr
       doPose('dig', { at: { x: x * T + 8, y: y * T + 12 }, color: '#c8a070', dur: 1.5, done: () => {
         const has = S.isle.fossils, left = FOSSIL_PARTS.filter(([k]) => !has.includes(k)), r = Math.random();
         if (left.length && r < 0.35) {
-          const [k, n] = pick(left); has.push(k); persist(); sfx.fanfare(); addXP(8, '화석 발굴');
-          toast(`🦴 공룡 화석 "${n}"을(를) 찾았어요! (${has.length}/${FOSSIL_PARTS.length}) 박물관 뼈대에 붙였어요`, 3.6);
-          if (has.length === FOSSIL_PARTS.length && !S.isle.fossilDone) { S.isle.fossilDone = true; S.coins += 50; persist(); renderBar(); setTimeout(() => { sfx.fanfare(); toast('🦕 공룡 뼈대 완성! 거북 박사가 감사 선물로 🪙50을 주셨어요', 4.5); }, 2600); }
+          const [k] = pick(left), dn = curDino(); has.push(k); persist(); sfx.fanfare(); addXP(8, '화석 발굴'); popItem('🦴');
+          toast(`🦴 ${dn.emoji} ${dn.name} 화석 "${partName(k)}"을(를) 찾았어요! (${has.length}/${FOSSIL_PARTS.length}) 박물관 앞 뼈대에 붙였어요`, 3.6);
+          if (has.length === FOSSIL_PARTS.length) setTimeout(completeDino, 2400); // 67d-dino.js: 전시 · 인형 · 다음 공룡
         } else if (r < 0.75) { const c = 2 + Math.floor(Math.random() * 5); S.coins += c; persist(); renderBar(); sfx.coin(); say(player, `반짝! 옛날 동전 🪙${c}개!`, 2); }
         else say(player, pick(['오래된 병뚜껑이네… 🫙', '그냥 돌멩이였어 🪨', '조개껍데기 화석! …은 아니고 그냥 조개야']), 2);
       } });
@@ -7610,7 +7666,7 @@ ISL_DEFS.candy = { id: 'candy', name: '과자섬', emoji: '🍭', seed: 61, grou
 /* ---------- 👻 유령섬 ---------- */
 const GHOST_SPOTS = [[13, 14], [38, 13], [16, 25], [35, 24], [24, 21]];
 const ghostsFound = () => (S.isle.ghostKey === dayKey() ? S.isle.ghosts : []);
-ISL_DEFS.ghost = { id: 'ghost', name: '유령섬', emoji: '👻', seed: 67, ground: G.GRASS, grass: [['#6a8a7a', '#648272', '#709282'], '#4a6a5a', '#8aa898'], desc: '귀여운 유령들의 성 · 밤엔 유령 숨바꼭질', build(I) {
+ISL_DEFS.ghost = { id: 'ghost', name: '유령섬', emoji: '👻', seed: 67, ground: G.GRASS, grass: [['#6a8a7a', '#648272', '#709282'], '#4a6a5a', '#8aa898'], desc: '귀여운 유령들의 성 · 밤엔 유령 술래잡기', build(I) {
   const { sc } = I;
   I.put(ART.ghostCastle(), 26, 11, 8, 14); I.block(22, 7, 30, 11); I.reserve(19, 5, 33, 13);
   for (const [x, y] of [[21, 8], [31, 8]]) sc.lamps.push([x * T + 8, y * T]);
@@ -7618,7 +7674,7 @@ ISL_DEFS.ghost = { id: 'ghost', name: '유령섬', emoji: '👻', seed: 67, grou
   const BW = { x: 29 * T + 8, y: 14 * T + 12, name: '유령 부우' };
   I.anim(BW.x, BW.y, (g, x, y, t) => drawGhost(g, q(x), q(y), t, 0.95)); I.block(29, 14);
   I.act({ x: BW.x, y: BW.y + 16, r: 18, label: '💬 유령 부우에게 말 걸기', action: () => {
-    sfx.talk(); say(BW, pick(['부우~ 놀랐지? 헤헤, 무섭지 않은 유령이야 👻', '밤이 되면 내 친구 다섯이 섬 곳곳에 숨어. 다 찾아 줄래?', '달빛 블루베리 세 알이면 파이를 구워 줄게~', '낮엔 다들 쿨쿨 자고 있어. 쉿!']), 3.2, BW.name);
+    sfx.talk(); say(BW, pick(['부우~ 놀랐지? 헤헤, 무섭지 않은 유령이야 👻', '밤이 되면 내 친구 다섯이 섬 곳곳에 숨어. 찾으면 도망가니까 꼭 잡아 줘! 같이 사진도 찍자 📸', '달빛 블루베리 세 알이면 파이를 구워 줄게~', '낮엔 다들 쿨쿨 자고 있어. 쉿!']), 3.2, BW.name);
     setTimeout(shopFor('👻 부우네 으스스 빵집', '"부우~ 갓 구운 파이야"', 'berrypie', { moonberry: 3 }, [['moonberry', 3]]), 700);
   } });
   // 👻 숨바꼭질 유령 다섯 (밤에만 나와요)
@@ -7626,18 +7682,12 @@ ISL_DEFS.ghost = { id: 'ghost', name: '유령섬', emoji: '👻', seed: 67, grou
     I.put(i % 2 ? ART.tomb() : ART.deadTree(), x, y); I.block(x, y);
     const gx = x * T + 18, gy = y * T + 10;
     I.anim(gx, gy + 6, (g, sx, sy, t) => {
-      if (!isNight()) { if (Math.hypot(player.x - gx, player.y - gy) < 40) drawGhost(g, q(sx), q(sy - 6), t, 0.35, true); return; }
+      if (GTAG.on && GTAG.i === i) return; // 도망가는 중
+      if (!isNight()) { if (Math.hypot(player.x - gx, player.y - gy) < 40) drawGhostPal(g, q(sx), q(sy - 6), t, i, 0.35, true); return; }
       const found = ghostsFound().includes(i), d = Math.hypot(player.x - gx, player.y - gy);
-      drawGhost(g, q(sx), q(sy - 6), t, found ? 0.9 : Math.max(0.06, 1 - d / 70));
+      drawGhostPal(g, q(sx), q(sy - 6), t, i, found ? 0.9 : Math.max(0.06, 1 - d / 70));
     });
-    I.act({ x: gx, y: gy + 8, get r() { return isNight() && !ghostsFound().includes(i) ? 16 : 0; }, label: '👻 찾았다!', action: () => {
-      if (S.isle.ghostKey !== dayKey()) { S.isle.ghostKey = dayKey(); S.isle.ghosts = []; }
-      S.isle.ghosts.push(i); persist(); beep(880, 0.2, 'sine', 0.06); beep(1100, 0.25, 'sine', 0.05, 0.12);
-      say({ x: gx, y: gy }, pick(['으앗, 들켰다! 👻', '부우~ 너 눈 밝구나!', '헤헤, 다음엔 더 꼭꼭 숨을 거야']), 2.4, '꼬마 유령');
-      const n = S.isle.ghosts.length;
-      if (n >= GHOST_SPOTS.length && S.isle.ghostDone !== dayKey()) { S.isle.ghostDone = dayKey(); S.coins += 10; persist(); renderBar(); addXP(10, '유령 숨바꼭질'); setTimeout(() => { sfx.fanfare(); toast('👻 유령 다섯을 모두 찾았어요! 부우가 🪙10을 줬어요 (다음 밤에 또 숨어요)', 4); }, 1400); }
-      else toast(`👻 유령 ${n}/${GHOST_SPOTS.length} 찾았어요`, 2);
-    } });
+    I.act({ x: gx, y: gy + 8, get r() { return isNight() && !GTAG.on && !ghostsFound().includes(i) ? 16 : 0; }, label: '👻 찾았다!', action: () => ghostFound(i, gx, gy) }); // 🏃 술래잡기 (67f-ghost.js)
   });
   for (const [x, y] of [[11, 19], [19, 16], [32, 18], [40, 20], [21, 27], [30, 27]]) { pickSpot(I, ART.moonBush(true), x, y, 'moonberry', '🫐 달빛 블루베리 따기', 45, () => (Math.random() < 0.3 ? 2 : 1), ART.moonBush(false)); sc.lamps.push([x * T + 8, y * T + 6]); }
   I.zone('🏰 유령 성', 19, 5, 33, 15);
@@ -7744,6 +7794,769 @@ screenHooks.push((g) => {
   for (const f of SNOWF) { f.y += f.s * 0.016; if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); } const x = (f.x + Math.sin(elapsed * 0.8 + f.r * 5) * 0.01) * cv.width; g.globalAlpha = 0.8; g.fillRect(x, f.y * cv.height, f.r * SCALE, f.r * SCALE); }
   g.globalAlpha = 1;
 });
+
+// ---------- 67c-rooms.js ----------
+/* =========================================================
+   🚪 섬마다 대표 건물에 들어가요 (바깥과 겹치지 않는 새 활동만)
+   ❄️ 이글루 · 🎋 대나무 암자 · 👻 유령성 · 🐪 사막이 텐트 · 🦕 공룡 박물관
+   🔭 별빛 천문대 · 🏮 빨간 등대 · 🐮 딸기섬 헛간 · 🚢 가라앉은 배 · 🍭 과자 집
+   ========================================================= */
+const ROOMS = {};
+const roomGet = (k, d) => (S.isle[k] === undefined ? (S.isle[k] = d) : S.isle[k]);
+function defRoom(id, o) { ROOMS[id] = o; }
+function roomScene(id) {
+  const o = ROOMS[id]; if (o.sc) return o.sc;
+  const sc = buildRoom({ id: 'r_' + id, roomId: 'r_' + id, name: o.name, ...o.room });
+  o.build(sc);
+  sc.inter.push({ x: sc.door.x, y: sc.door.y - 6, r: 14, label: '🚪 밖으로 나가기', action: () => leaveRoom(id) });
+  o.sc = sc; return sc;
+}
+function enterRoom(id) {
+  if (riding) riding = false;
+  const o = ROOMS[id], sc = roomScene(id);
+  goScene(sc, sc.door.x, sc.door.y - 14, 1, () => {
+    const first = !roomGet('rooms', {})[id];
+    if (first) { S.isle.rooms[id] = 1; addXP(3, '처음 들어가 봤어요'); persist(); }
+    toast(`${o.name}에 들어왔어요${first && o.hint ? ` · ${o.hint}` : ''}`, first ? 4 : 2.2);
+  });
+}
+function leaveRoom(id) { const o = ROOMS[id]; goScene(islandScene(o.isl), o.out.x, o.out.y, 0); }
+// 섬을 만들 때 문(들어가기)을 붙여요. fix: 바깥 활동 자리를 문과 안 겹치게 옮기는 함수
+const ROOM_DOORS = {};
+for (const id of Object.keys(ISL_DEFS)) {
+  const def = ISL_DEFS[id], b = def.build;
+  def.build = function (I, d) {
+    b.call(this, I, d);
+    for (const [rid, o] of Object.entries(ROOMS)) if (o.isl === id) {
+      if (o.fix) o.fix(I);
+      I.act({ x: o.out.x, y: o.out.y - 6, r: 14, label: `🚪 ${o.name} 들어가기`, action: () => enterRoom(rid) });
+    }
+    if (ISL_EXTRA[id]) ISL_EXTRA[id](I);
+  };
+}
+const ISL_EXTRA = {}; // 섬에 덧붙이는 것 (보물 지도 ✖ 등)
+const findAct = (I, text) => I.sc.inter.find((it) => { try { return String(it.label).includes(text); } catch { return false; } });
+const doorAt = (tx, ty) => ({ x: tx * T + 8, y: (ty + 1) * T + 10 });
+// 방 안 말 걸기 쉬운 활동 자리
+const roomAct = (sc, lx, ly, label, action, r = 20) => sc.inter.push({ ...roomPos(sc, lx, ly), r, label, action });
+const roomDraw = (sc, lx, ly, fn, solidW = 0) => {
+  const p = roomPos(sc, lx, ly); sc.tall.push({ x: p.x, y: p.y, draw: (g) => fn(g, q(p.x), q(p.y), elapsed) });
+  if (solidW) for (let x = 0; x < solidW; x++) { const tx = Math.floor(p.x / T - solidW / 2 + 0.01) + x, ty = Math.floor(p.y / T); if (sc.solid[ty] && tx > 0 && tx <= sc.w) sc.solid[ty][tx] = true; }
+};
+const roomTalk = (who, lines) => owlTalk(who, lines); // 60b-owl.js 대화창
+// 하루 한 번 쉬기 (체력)
+function restOnce(key, hp, why, line, item) {
+  const done = isleToday(key);
+  doPose('zen', { dur: 2.6, item, done: () => { if (!done) { isleMark(key); gainHP(hp, why); addXP(2, why); } sfx.ding(); say(player, done ? '한 번 더 쉬니까 좋다~ ☺️' : line, 2.6); } });
+}
+
+/* ---------- 음식 · 특산물 ---------- */
+Object.assign(FOODS, { smeltgrill: { name: '빙어 꼬치구이', emoji: '🐟', price: 0, hp: 30, line: '난롯불에 구운 빙어… 고소해! 🔥' } });
+Object.assign(EXTRA_BAG, { egg: { name: '달걀', emoji: '🥚' }, desertrose: { name: '사막 장미 돌', emoji: '🌹' } });
+Object.assign(MARKET_PRICE, { egg: 3, desertrose: 15 });
+Object.assign(WHERE, { egg: ['🍓 딸기섬 헛간 둥지', '🍓 딸기섬'], desertrose: ['🏜️ 오아시스섬 보물 지도', '🏜️ 오아시스섬'], smeltgrill: ['❄️ 눈꽃섬 이글루 난로', '❄️ 눈꽃섬'] });
+
+/* ---------- 그림 조각 ---------- */
+const rug = (c1, c2, w = 34, h = 10) => (g, x, y) => { disc(c1, x, y - 2, w / 2, g, h / w); disc(c2, x, y - 2, w / 2 - 4, g, h / w); };
+function drawStove(g, x, y, t) {
+  shadow(g, x, y, 10); px('#3b3b48', x - 9, y - 18, 18, 18, g); px('#55556a', x - 8, y - 17, 16, 2, g); px('#3b3b48', x - 2, y - 34, 4, 16, g);
+  px('#2b1a12', x - 6, y - 12, 12, 8, g); const f = Math.sin(t * 12) > 0;
+  px('#ff9f43', x - 4, y - 9 - (f ? 1 : 0), 8, 5, g); px('#ffd84a', x - 2, y - 8 - (f ? 0 : 1), 4, 3, g);
+  for (let i = 0; i < 2; i++) { const p = (t * 0.6 + i / 2) % 1; g.globalAlpha = 0.5 * (1 - p); disc('#ffffff', x + Math.sin(t + i) * 2, y - 36 - p * 14, 2 + p * 2, g); } g.globalAlpha = 1;
+}
+function drawTable(g, x, y, c = '#a8744a', w = 24) { shadow(g, x, y, w / 2); px(shade(parseInt(c.slice(1), 16), 0.7), x - w / 2 + 2, y - 8, 2, 8, g); px(shade(parseInt(c.slice(1), 16), 0.7), x + w / 2 - 4, y - 8, 2, 8, g); px(c, x - w / 2, y - 12, w, 4, g); }
+
+/* ---------- ❄️ 이글루 ---------- */
+defRoom('igloo', { isl: 'snow', name: '❄️ 이글루', out: doorAt(22, 12), hint: '난로 앞에서 몸을 녹이고 빙어를 구워 먹어요',
+  room: { w: 10, d: 7, wall: '#eaf4fb', stripe: '#d4e6f4', wallPat: 'check', floor: 'carpet', floorColor: '#dfe9f3', accent: '#7fc0ef' },
+  // 바깥 '몸 녹이기'는 이글루 안 난로 앞으로 (처음 부탁: 이글루에 들어가면 장소도 안으로)
+  fix(I) { const it = findAct(I, '이글루에서 몸 녹이기'); if (it) I.sc.inter.splice(I.sc.inter.indexOf(it), 1); },
+  build(sc) {
+    roomDraw(sc, 0, 0.8, rug('#7fc0ef', '#bfe6ff'));
+    roomDraw(sc, -2.5, -2.3, drawStove, 2); sc.lamps.push([roomPos(sc, -2.5, -3).x, roomPos(sc, -2.5, -3).y]);
+    roomAct(sc, -2.5, -1.3, '🔥 난로 앞에서 몸 녹이기', () => restOnce('igloo', 15, '이글루 난로', '후~ 난롯불이 따뜻해! ☕', '🔥'));
+    roomDraw(sc, 2.5, -2.3, (g, x, y, t) => { drawTable(g, x, y, '#8a6a4a', 26); px('#3b3b48', x - 9, y - 15, 18, 3, g); for (let i = 0; i < 3; i++) { px('#c8a070', x - 7 + i * 6, y - 20, 1, 6, g); disc('#9ec8e8', x - 7 + i * 6, y - 21, 2, g, 0.6); } if (Math.sin(t * 9) > 0) px('#ff9f43', x - 6, y - 13, 12, 1, g); }, 2);
+    roomAct(sc, 2.5, -1.3, '🐟 빙어 꼬치구이 만들기 (🐠2)', () => craftMenu('🔥 난로에 빙어 구이', { smelt: 2 }, 'smeltgrill'));
+    roomPut(sc, ART.snowman(), 3.8, 2.2);
+  } });
+
+/* ---------- 🎋 대나무 암자 ---------- */
+const CALLI = [['꿈', '🌙'], ['숲', '🌳'], ['빛', '✨'], ['봄', '🌸'], ['정', '🤝'], ['웃음', '😊']];
+defRoom('bamboo', { isl: 'bamboo', name: '🎋 대나무 암자', out: doorAt(25, 12), hint: '방석에서 명상하고 붓글씨를 써요',
+  room: { w: 11, d: 7, wall: '#f4ecd8', stripe: '#e0d4b0', wallPat: 'stripe', floor: 'grid', floorColor: '#d8cc8a', accent: '#4f8a3a' },
+  build(sc) {
+    // 벽에 걸린 붓글씨 족자 (쓴 글자만 보여요)
+    CALLI.forEach(([w], i) => roomDraw(sc, -4 + i * 1.6, -3.4, (g, x, y) => {
+      const has = roomGet('calli', []).includes(w); px('#8a5a2b', x - 6, y - 30, 12, 2, g); px(has ? '#fff6e6' : 'rgba(255,246,230,.35)', x - 5, y - 28, 10, 18, g); px('#8a5a2b', x - 6, y - 10, 12, 2, g);
+      if (has) { g.fillStyle = '#2b1a12'; g.font = '7px Galmuri11, sans-serif'; g.textAlign = 'center'; g.fillText(w.length > 1 ? w[0] : w, x, y - 17); if (w.length > 1) g.fillText(w[1], x, y - 11); }
+    }));
+    roomDraw(sc, -2, 0.6, (g, x, y) => { px('#7a3a2a', x - 9, y - 4, 18, 5, g); px('#c8503a', x - 8, y - 5, 16, 4, g); px('#e8784a', x - 6, y - 5, 12, 1, g); });
+    roomAct(sc, -2, 0.6, '🧘 방석에 앉아 명상하기', () => { player.x = roomPos(sc, -2, 0.6).x; player.y = roomPos(sc, -2, 0.6).y + 1; player.dir = 0; restOnce('zen', 20, '명상', '마음이 맑아졌어… 🍃', '🍃'); }, 16);
+    roomDraw(sc, 2.6, -1.4, (g, x, y) => { drawTable(g, x, y, '#5b3a20', 26); px('#fff6e6', x - 8, y - 15, 10, 3, g); px('#2b1a12', x + 5, y - 17, 2, 4, g); px('#3b3b48', x + 4, y - 14, 4, 2, g); }, 2);
+    roomAct(sc, 2.6, -0.3, '🖌️ 오늘의 붓글씨 쓰기', () => openCalli());
+    roomPut(sc, ART.bamboo(), -4.6, 2.6); roomPut(sc, ART.bamboo(), 4.6, 2.6);
+  } });
+function openCalli() {
+  const got = roomGet('calli', []);
+  openMenu({ title: '🖌️ 붓글씨 쓰기', side: true, desc: () => `어떤 글자를 써 볼까요? 쓴 글자는 벽에 족자로 걸려요 (${got.length}/${CALLI.length})${isleToday('calli') ? '<br>오늘은 벌써 한 장 썼어요. 또 써도 돼요!' : ''}`,
+    items: () => [...CALLI.map(([w, e]) => ({ label: `${e} ${w}`, right: got.includes(w) ? '✅ 걸려 있어요' : '', act: () => {
+      doPose('craft', { item: '🖌️', dur: 1.8, done: () => {
+        const first = !got.includes(w); if (first) got.push(w);
+        if (!isleToday('calli')) { isleMark('calli'); addXP(5, '붓글씨'); }
+        persist(); sfx.ding(); say(player, `"${w}" ${e} 반듯하게 썼다!`, 2.4);
+        if (first && got.length === CALLI.length) { S.coins += 20; renderBar(); persist(); setTimeout(() => { sfx.fanfare(); toast('🖌️ 족자 여섯 장을 모두 걸었어요! 판다 스님이 🪙20을 주셨어요', 4); }, 900); }
+      } }); return false;
+    } })), { label: '그만두기', act: () => false }] });
+}
+
+/* ---------- 👻 유령성 ---------- */
+const ORGAN = [['도', 262], ['레', 294], ['미', 330], ['파', 349], ['솔', 392], ['라', 440]];
+const ORGAN_TUNE = [4, 2, 2, 4, 2]; // 부우의 악보: 솔 미 미 솔 미
+let organNow = [];
+defRoom('ghost', { isl: 'ghost', name: '👻 유령성', out: doorAt(26, 11), hint: '유령 앨범을 보고 으스스 오르간을 연주해요',
+  room: { w: 14, d: 8, wall: '#4a3a6a', stripe: '#5a4a7a', wallPat: 'star', floor: 'check', floorColor: '#5a5070', accent: '#9a7aff' },
+  build(sc) {
+    for (const lx of [-6, 6]) { const p = roomPos(sc, lx, -3.2); sc.lamps.push([p.x, p.y - 14]); roomDraw(sc, lx, -3.2, (g, x, y, t) => { px('#2b2240', x - 1, y - 18, 3, 18, g); disc(Math.sin(t * 7 + lx) > 0 ? '#ffd84a' : '#ffb347', x, y - 21, 2, g); }); }
+    // 📸 유령 앨범 벽 (67f-ghost.js)
+    roomDraw(sc, -2.5, -3.6, (g, x, y, t) => drawGhostAlbumWall(g, x, y, t));
+    roomAct(sc, -2.5, -2.4, '📸 유령 앨범 보기', () => openGhostAlbum());
+    roomDraw(sc, 3.4, -2.6, (g, x, y) => { shadow(g, x, y, 14); px('#3b2a4a', x - 14, y - 22, 28, 22, g); px('#5a3a6a', x - 13, y - 21, 26, 4, g); for (let i = 0; i < 7; i++) px('#f4f0ff', x - 12 + i * 3.6, y - 12, 3, 6, g); for (let i = 0; i < 4; i++) px('#a8a0c0', x - 11 + i * 6, y - 36, 3, 14, g); }, 3);
+    roomAct(sc, 3.4, -1.4, '🎹 으스스 오르간 연주하기', () => { doPose('play', { lock: false, dir: 1, keep: () => state === 'menu' || state === 'play' && POSE.t < 0.2 }); openOrgan(); });
+    roomDraw(sc, 0, 1.2, rug('#6a3a8a', '#8a5aaa', 40, 12));
+  } });
+function openOrgan() {
+  organNow = [];
+  openMenu({ title: '🎹 으스스 오르간', side: true, desc: () => `벽에 붙은 부우의 악보: <b>${ORGAN_TUNE.map((i) => ORGAN[i][0]).join(' · ')}</b><br>내가 친 음: ${organNow.map((i) => ORGAN[i][0]).join(' · ') || '…'}${isleToday('organ') ? '<br>👻 오늘은 벌써 유령들이 춤췄어요' : ''}`,
+    items: () => [...ORGAN.map(([n, hz], i) => ({ label: `🎵 ${n}`, act: () => {
+      beep(hz, 0.6, 'sawtooth', 0.04); beep(hz * 1.5, 0.5, 'sine', 0.02); if (POSE.kind === 'play') POSE.t = 0;
+      organNow.push(i); if (organNow.length > ORGAN_TUNE.length) organNow.shift();
+      if (organNow.join() === ORGAN_TUNE.join()) {
+        organNow = [];
+        if (!isleToday('organ')) { isleMark('organ'); S.coins += 3; persist(); renderBar(); addXP(5, '오르간'); toast('👻 으스스한 노래에 꼬마 유령들이 몰려와 춤을 췄어요! 부우가 🪙3을 줬어요', 3.6); }
+        else toast('👻 부우~ 또 쳐 줘서 신났어!', 2.4);
+        sfx.fanfare(); for (let k = 0; k < 4; k++) setTimeout(() => sparkle(player.x + (k - 1.5) * 14, player.y - 24), k * 200);
+      }
+      return true;
+    } })), { label: '그만 치기', act: () => false }] });
+}
+
+/* ---------- 🐪 사막이 텐트 + 🗺️ 보물 지도 ---------- */
+defRoom('tent', { isl: 'oasis', name: '🐪 사막이 텐트', out: doorAt(13, 12), hint: '폭신한 쿠션에서 쉬고 보물 지도를 사요',
+  room: { w: 10, d: 7, wall: '#f4d8a8', stripe: '#e8a830', wallPat: 'stripe', floor: 'carpet', floorColor: '#c8503a', accent: '#e8a830' },
+  build(sc) {
+    roomDraw(sc, 0, 0.8, rug('#e8a830', '#f4d070', 44, 14));
+    roomDraw(sc, -2.4, 0.4, (g, x, y) => { for (const [dx, c] of [[-6, '#8f6bd6'], [0, '#e0435a'], [6, '#3f9aa8']]) { disc(c, x + dx, y - 4, 5, g, 0.7); px('#ffd84a', x + dx - 1, y - 6, 2, 1, g); } });
+    roomAct(sc, -2.4, 0.9, '🛋️ 폭신 쿠션에서 쉬기', () => { player.x = roomPos(sc, -2.4, 0.4).x; player.y = roomPos(sc, -2.4, 0.4).y + 2; player.dir = 0; restOnce('cushion', 12, '텐트 쉬기', '사막 바람 소리가 자장가 같아… 💤', '💤'); }, 16);
+    roomDraw(sc, 2.6, -2.2, (g, x, y) => { shadow(g, x, y, 10); px('#7a4a20', x - 10, y - 12, 20, 12, g); px('#c98a2e', x - 10, y - 12, 20, 2, g); px('#ffd84a', x - 2, y - 9, 4, 3, g); px('#f4e2b8', x - 7, y - 18, 14, 6, g); px('#c8503a', x - 2, y - 16, 4, 1, g); px('#c8503a', x - 1, y - 17, 2, 3, g); }, 2);
+    roomAct(sc, 2.6, -1.1, '🗺️ 사막 보물 지도 사기 (🪙6)', () => buyTreasureMap());
+  } });
+function buyTreasureMap() {
+  const m = S.isle.tmap;
+  if (m) { say(player, '지도에 그려진 ✖ 자리를 먼저 파 보자! (밖에서 찾아봐)', 2.6); return; }
+  if (isleToday('tmap')) { say(player, '"보물 지도는 하루에 한 장뿐이라네~" 내일 또 오자!', 2.6); return; }
+  if (S.coins < 6) { sfx.no(); toast('🪙 코인이 6개 필요해요'); return; }
+  const isl = islandScene('oasis'), tries = 400; let spot = null;
+  for (let i = 0; i < tries && !spot; i++) { const x = 6 + Math.floor(Math.random() * (isl.MW - 12)), y = 6 + Math.floor(Math.random() * (isl.MH - 14)); if (!isl.solid[y][x] && !isl.solid[y - 1][x] && isl.tiles[y][x] === G.SAND && Math.hypot(x - 26, y - 20) > 4) spot = [x, y]; }
+  if (!spot) { toast('지도가 바람에 날아갔어요… 다시 사 볼까요?'); return; }
+  S.coins -= 6; isleMark('tmap'); S.isle.tmap = { x: spot[0], y: spot[1] }; persist(); renderBar(); sfx.ok();
+  doPose('read', { dur: 1.4, done: () => toast(`🗺️ 보물 지도를 샀어요! 오아시스섬 ${spot[0] < 20 ? '서쪽' : spot[0] > 32 ? '동쪽' : '가운데'} ${spot[1] < 18 ? '북쪽' : '남쪽'} 모래밭에 ✖ 표시가 생겼어요`, 4) });
+}
+ISL_EXTRA.oasis = (I) => {
+  const on = () => S.isle.tmap, P = () => ({ x: S.isle.tmap.x * T + 8, y: S.isle.tmap.y * T + 10 });
+  I.sc.tall.push({ get x() { return on() ? P().x : -999; }, get y() { return on() ? P().y : -999; }, draw: (g) => { if (!on()) return; const { x, y } = P(); const b = Math.sin(elapsed * 4) > 0 ? 1 : 0; px('#c8303a', x - 4, y - 4 - b, 2, 2, g); px('#c8303a', x - 2, y - 2 - b, 4, 2, g); px('#c8303a', x + 2, y - 4 - b, 2, 2, g); px('#c8303a', x - 4, y - b, 2, 2, g); px('#c8303a', x + 2, y - b, 2, 2, g); } });
+  I.act({ get x() { return on() ? P().x : -999; }, get y() { return on() ? P().y + 6 : -999; }, get r() { return on() ? 16 : 0; }, label: '⛏️ 보물 지도의 ✖ 파기', action: () => {
+    S.isle.tmap = null; persist(); say(player, '여기다! 영차… 영차…', 1.2);
+    const c = 8 + Math.floor(Math.random() * 11), rose = Math.random() < 0.35;
+    doPose('dig', { color: '#e8c98a', dur: 1.6, item: rose ? '🌹' : '🪙', done: () => {
+      S.coins += c; if (rose) bagAdd('desertrose'); persist(); renderBar(); sfx.fanfare(); addXP(6, '보물 찾기');
+      toast(`🗺️ 보물 발견! 🪙${c}${rose ? ' · 🌹 사막 장미 돌 (특산물 가게에서 비싸게 팔려요)' : ''}`, 3.6);
+    } });
+  } });
+};
+
+/* ---------- 🦕 공룡 박물관 ---------- */
+const DINO_FACTS = ['공룡 뼈는 아주 오래되어서 돌처럼 단단해졌대요. 그래서 "화석"이라고 불러요.', '어떤 공룡은 닭만큼 작았고, 어떤 공룡은 버스 세 대만큼 길었대요!', '새는 공룡의 먼 후손이래요. 참새도 공룡 친척! 🐦', '공룡 알 화석도 발견된대요. 알 속에 아기 공룡 뼈가 있기도 하고요 🥚', '화석은 붓으로 살살 털어야 부서지지 않아요.'];
+defRoom('museum', { isl: 'fossil', name: '🦕 공룡 박물관', out: doorAt(26, 12), hint: '완성한 공룡을 구경하고 화석 닦기 체험을 해요',
+  room: { w: 14, d: 8, wall: '#f4ecd8', stripe: '#e6dcc4', wallPat: 'plain', floor: 'herring', floorColor: '#c8a878', accent: '#7fc08a' },
+  build(sc) {
+    // 🦕 완성한 공룡 전시실 (67d-dino.js)
+    DINOS.forEach((dn, i) => { roomDraw(sc, -4.5 + i * 3, -2.2, (g, x, y, t) => drawDinoPedestal(g, x, y, i, t), 2); });
+    roomAct(sc, 0, -1, '🦕 전시된 공룡 구경하기', () => openDinoHall(), 26);
+    roomDraw(sc, 3.8, 1.8, (g, x, y) => { drawTable(g, x, y, '#8a6a4a', 28); px('#c8a070', x - 10, y - 15, 20, 3, g); px('#f4ecd8', x - 6, y - 17, 10, 3, g); px('#f4ecd8', x - 7, y - 16, 2, 2, g); px('#f4ecd8', x + 3, y - 16, 2, 2, g); px('#a8744a', x + 6, y - 20, 1, 6, g); px('#f4d070', x + 5, y - 21, 3, 2, g); }, 2);
+    roomAct(sc, 3.8, 2.9, '🪥 화석 닦기 체험', () => {
+      const first = !isleToday('brush');
+      doPose('craft', { item: '🦴', dur: 2, done: () => {
+        if (first) { isleMark('brush'); S.coins += 4; renderBar(); addXP(4, '화석 닦기'); persist(); }
+        sfx.ding(); roomTalk('🐢 거북 박사', [first ? '오오, 솜씨가 좋구먼! 반짝반짝해졌어. 수고비 🪙4일세.' : '고마워! 오늘 수고비는 이미 줬지만 화석이 아주 좋아하는군 허허', pick(DINO_FACTS)]);
+      } });
+    });
+  } });
+
+/* ---------- 🔭 별빛 천문대 ---------- */
+const PLANETS = [['수성', '#b0a090', '태양과 가장 가까운 행성이에요. 낮엔 아주 뜨겁고 밤엔 아주 추워요.'], ['금성', '#e8c070', '두꺼운 구름에 싸여 있어서 가장 뜨거운 행성이에요. 새벽에 반짝 보이기도 해요.'], ['지구', '#5a9ad6', '우리가 사는 행성! 물과 공기가 있어서 생물이 살 수 있어요 🌍'], ['화성', '#d8603a', '붉은 흙으로 덮인 행성이에요. 아주 큰 화산도 있대요.'], ['목성', '#d8a878', '가장 큰 행성! 커다란 빨간 점은 지구보다 큰 폭풍이에요.'], ['토성', '#e8d090', '예쁜 고리가 있는 행성이에요. 고리는 얼음과 돌 조각이래요 🪐'], ['천왕성', '#8ad8e0', '옆으로 누워서 데굴데굴 굴러가듯 도는 행성이에요.'], ['해왕성', '#4a6ad6', '태양에서 가장 먼 행성이에요. 바람이 아주 세게 불어요.']];
+defRoom('observatory', { isl: 'star', name: '🔭 별빛 천문대', out: doorAt(26, 10), hint: '행성 모형을 살펴보고 무중력 체험을 해요',
+  room: { w: 12, d: 8, wall: '#2a2a5a', stripe: '#4a4a8a', wallPat: 'star', floor: 'grid', floorColor: '#5a5a8a', accent: '#c3a6ff' },
+  // 바깥 망원경은 문 옆으로 비켜요 (문과 같은 자리라서)
+  fix(I) { const it = findAct(I, '망원경으로 별자리'); if (it) { I.put(ART.telescope(), 22, 12); I.block(22, 12); it.x = 22 * T + 8; it.y = 13.4 * T; } },
+  build(sc) {
+    roomDraw(sc, -2.2, -0.8, (g, x, y, t) => {
+      shadow(g, x, y, 16); px('#8a7a6a', x - 1, y - 14, 3, 14, g); px('#5a4a3a', x - 6, y - 2, 13, 2, g); disc('#ffd84a', x, y - 22, 4, g);
+      PLANETS.forEach(([, c], i) => { const r = 6 + i * 2.2, a = t * (1.2 - i * 0.12) + i; const seen = roomGet('planets', []).includes(i); g.globalAlpha = seen ? 1 : 0.4; disc(c, x + Math.cos(a) * r, y - 22 + Math.sin(a) * r * 0.4, i === 4 || i === 5 ? 2 : 1.4, g); g.globalAlpha = 1; });
+    }, 2);
+    roomAct(sc, -2.2, 0.3, '🪐 행성 모형 살펴보기', () => openPlanets());
+    roomDraw(sc, 3, -1.4, (g, x, y, t) => { shadow(g, x, y, 12); g.globalAlpha = 0.35; disc('#bfe6ff', x, y - 16, 12, g, 1.1); g.globalAlpha = 1; px('#c3a6ff', x - 12, y - 3, 24, 3, g); for (let i = 0; i < 3; i++) px('#ffffff', x - 6 + i * 6, y - 20 + Math.sin(t * 2 + i) * 4, 1, 1, g); });
+    roomAct(sc, 3, -0.2, '🧑‍🚀 무중력 체험하기', () => {
+      const p = roomPos(sc, 3, -1.4); player.x = p.x; player.y = p.y; player.dir = 0; say(player, '우와~ 몸이 둥실둥실! 🌌', 2);
+      doPose('float', { dur: 3.2, done: () => { if (!isleToday('float')) { isleMark('float'); addXP(4, '무중력 체험'); } sfx.ding(); say(player, '우주비행사가 된 기분이야! 🧑‍🚀', 2.4); } });
+    });
+  } });
+function openPlanets() {
+  const seen = roomGet('planets', []);
+  openMenu({ title: '🪐 행성 모형', side: true, desc: () => `태양 둘레를 도는 여덟 행성이에요. 하나씩 살펴보면 도감에 남아요 (${seen.length}/${PLANETS.length})`,
+    items: () => [...PLANETS.map(([n], i) => ({ label: `${seen.includes(i) ? '✅' : '🔍'} ${n}`, act: () => {
+      const first = !seen.includes(i); if (first) { seen.push(i); addXP(2, '행성 공부'); persist(); }
+      setTimeout(() => roomTalk(`🪐 ${n}`, [PLANETS[i][2], ...(first && seen.length === PLANETS.length ? ['(여덟 행성을 모두 알아냈어요! 별님 박사가 🪙20을 주셨어요) 🎉'] : [])]), 0);
+      if (first && seen.length === PLANETS.length) { S.coins += 20; persist(); renderBar(); sfx.fanfare(); }
+      return false;
+    } })), { label: '그만 보기', act: () => false }] });
+}
+
+/* ---------- 🏮 빨간 등대 ---------- */
+const RADIO = [['⛵ 돛단배 선장', ['치직… 여기는 돛단배! 등대 덕분에 길을 잃지 않았어요~', '오늘 바다는 잔잔하네요. 고마워요, 등대지기님!']], ['🐋 고래 할아버지', ['부우웅~ (고래 소리가 무전기에서 들려요)', '…아마 "안녕"이라는 뜻인 것 같아요 🐋']], ['🚢 큰 여객선', ['치직… 승객 여러분, 오른쪽에 빨간 등대가 보입니다~', '(무전기 너머로 박수 소리가 들려요 👏)']], ['🎣 고깃배 아저씨', ['오늘은 물고기가 많이 잡혔어! 치직…', '나중에 포근섬 선착장에서 낚시 대결하자구~']], ['🦭 물범 구조대', ['치직… 바위 위에서 낮잠 자는 물범 발견! 이상 무!', '모두 안전한 바다예요 💙']]];
+defRoom('lighthouse', { isl: 'light', name: '🏮 빨간 등대', out: { x: 26 * T + 8, y: 13 * T + 10 }, hint: '갈매기에게 모이를 주고 무전기로 배와 이야기해요',
+  room: { w: 8, d: 7, wall: '#f4f0e8', stripe: '#f0c8c0', wallPat: 'stripe', floor: 'wood', floorColor: '#a8744a', accent: '#e8423a' },
+  // 바깥 '등대 불 켜기'는 문 옆 스위치 상자로 비켜요
+  fix(I) {
+    const it = findAct(I, '등대 불'); if (!it) return; const x = 28 * T + 4, y = 13 * T + 10; it.x = x; it.y = y + 6; it.r = 16;
+    I.anim(x, y, (g, sx, sy) => { shadow(g, sx, sy, 5); px('#5b5b6b', sx - 4, sy - 14, 8, 14, g); px('#ffd84a', sx - 2, sy - 12, 4, 3, g); px('#2b1a12', sx - 1, sy - 8, 2, 4, g); }); I.block(28, 13);
+  },
+  build(sc) {
+    roomDraw(sc, 0, -0.5, (g, x, y) => { shadow(g, x, y, 10); for (let i = 0; i < 5; i++) px('#8a5a2b', x - 6 + i * 2, y - 4 - i * 4, 8, 2, g); }, 1); // 꼭대기로 가는 나선 계단 (장식)
+    roomDraw(sc, -2.2, -3.4, (g, x, y, t) => { const fed = isleToday('gull'); if (fed || Math.sin(t * 0.7) > 0.3) { const b = Math.sin(t * 6) > 0 ? 1 : 0; px('#ffffff', x - 4, y - 26 - b, 8, 4, g); px('#ffffff', x - 7, y - 28 + b, 3, 2, g); px('#ffffff', x + 4, y - 28 + b, 3, 2, g); px('#ffb347', x + 4, y - 25 - b, 2, 1, g); px('#2b1a12', x + 2, y - 26 - b, 1, 1, g); } });
+    roomAct(sc, -2.2, -2.2, '🕊️ 창밖 갈매기에게 모이 주기', () => {
+      const first = !isleToday('gull');
+      doPose('give', { item: '🍞', dur: 1, at: roomPos(sc, -2.2, -4.4), done: () => {
+        sfx.ding();
+        if (!first) { say(player, '끼룩! (배가 부르대요) 내일 또 줄게~', 2.2); return; }
+        isleMark('gull'); const n = (S.isle.gull = (S.isle.gull || 0) + 1); S.coins += 2; addXP(2, '갈매기 모이'); renderBar(); persist();
+        say(player, `끼룩끼룩~ 맛있게 먹는다! (갈매기 친구 ${Math.min(n, 7)}/7)`, 2.4);
+        if (n === 7) setTimeout(() => { S.coins += 15; renderBar(); persist(); sfx.fanfare(); toast('🕊️ 갈매기와 단짝이 되었어요! 반짝이는 조개껍데기를 물어다 줬어요 (🪙15)', 4); }, 900);
+      } });
+    });
+    roomDraw(sc, 2.2, -1.6, (g, x, y, t) => { drawTable(g, x, y, '#6b4428', 22); px('#3b3b48', x - 6, y - 19, 12, 7, g); px(Math.sin(t * 5) > 0 ? '#7fe07f' : '#3f8f3f', x - 4, y - 17, 2, 2, g); px('#c8c8d8', x + 3, y - 26, 1, 8, g); }, 2);
+    roomAct(sc, 2.2, -0.5, '📻 무전기로 배와 이야기하기', () => {
+      const [who, lines] = pick(RADIO); doPose('read', { dur: 0.8, done: () => { if (!isleToday('radio')) { isleMark('radio'); addXP(3, '무전기'); } roomTalk(`📻 ${who}`, lines); } });
+    });
+  } });
+
+/* ---------- 🐮 딸기섬 헛간 ---------- */
+defRoom('barn', { isl: 'berry', name: '🐮 딸기섬 헛간', out: doorAt(13, 12), hint: '둥지에서 달걀을 줍고 건초더미에서 낮잠을 자요',
+  room: { w: 12, d: 7, wall: '#c8603a', stripe: '#b0502e', wallPat: 'plain', floor: 'wood', floorColor: '#c8a060', accent: '#ffd84a' },
+  build(sc) {
+    [-3.5, -1.2, 1.1].forEach((lx, i) => {
+      const key = `egg${i}`;
+      roomDraw(sc, lx, -2.4, (g, x, y, t) => {
+        px('#c8a050', x - 7, y - 5, 14, 5, g); px('#e8c870', x - 6, y - 6, 12, 2, g);
+        const hen = Math.sin(t * 0.4 + i * 2) > 0.2;
+        if (hen && isleToday(key)) { disc('#ffffff', x, y - 10, 5, g, 0.8); px('#e0435a', x + 2, y - 16, 2, 2, g); px('#ffb347', x + 5, y - 12, 2, 1, g); px('#2b1a12', x + 3, y - 13, 1, 1, g); }
+        else if (!isleToday(key)) { disc('#fff6e6', x - 2, y - 7, 2, g, 1.2); disc('#f4e2c8', x + 2, y - 7, 2, g, 1.2); }
+      }, 1);
+      roomAct(sc, lx, -1.3, '🥚 둥지에서 달걀 줍기', () => {
+        if (isleToday(key)) { say(player, '꼬꼬댁! (오늘 낳은 알은 벌써 주웠어요) 내일 또 와요~', 2.2); return; }
+        isleMark(key); doPose('pick', { at: roomPos(sc, lx, -2.6), side: false, item: '🥚', color: '#fff6e6', done: () => { const n = Math.random() < 0.3 ? 2 : 1; bagAdd('egg', n); renderBar(); sfx.ding(); say(player, `🥚 따끈한 달걀 ${n}개!`, 2); } });
+      }, 14);
+    });
+    roomDraw(sc, 3.6, 1.2, (g, x, y) => { shadow(g, x, y, 14); disc('#d8b050', x, y - 8, 14, g, 0.6); disc('#e8c870', x - 2, y - 10, 10, g, 0.5); for (let i = 0; i < 6; i++) px('#c8a040', x - 10 + i * 4, y - 12 + (i % 2) * 3, 1, 4, g); }, 2);
+    roomAct(sc, 3.6, 2.2, '🌾 건초더미에서 낮잠 자기', () => { player.x = roomPos(sc, 3.6, 1.4).x; player.y = roomPos(sc, 3.6, 1.4).y; player.dir = 0; restOnce('hay', 12, '건초 낮잠', '음~ 햇볕 냄새 나는 건초… 쿨쿨 💤', '💤'); });
+  } });
+
+/* ---------- 🚢 가라앉은 배 ---------- */
+const CAPT_LOG = [
+  ['1일째: 포근 바다로 출발! 바람이 좋다. 선원들은 노래를 부른다 🎶', '보물을 찾으러 가는 건 아니다. 그냥 바다가 좋아서 떠난다.'],
+  ['3일째: 돌고래 가족이 배를 따라왔다 🐬', '막내 돌고래가 자꾸 배 밑을 간질였다. 배가 흔들흔들~'],
+  ['7일째: 폭풍우! 돛이 찢어질 뻔했다 ⛈️', '빨간 등대 불빛 덕분에 겨우 길을 찾았다. 등대지기에게 감사를!'],
+  ['10일째: 배에 구멍이 났다… 천천히 가라앉는 중 🫧', '하지만 아무도 다치지 않았다. 다 같이 구명보트로 옮겨 탔다.'],
+  ['11일째: 거북 할아버지가 우리를 섬까지 데려다줬다 🐢', '배는 바닷속에서 물고기들의 집이 되겠지. 그것도 멋진 일이다.'],
+  ['마지막 장: 이 일지를 읽는 친구에게 🏴‍☠️', '진짜 보물은 함께한 친구들이었어. …그리고 보물상자는 선실 밖에 있단다! 하하'],
+];
+defRoom('wreck', { isl: 'sea', name: '🚢 가라앉은 배', out: doorAt(17, 26), hint: '선장 일지를 읽고 조타륜을 돌려요',
+  room: { w: 12, d: 7, wall: '#5a4030', stripe: '#4a3020', wallPat: 'stripe', floor: 'wood', floorColor: '#7a5a3a', accent: '#c8a050' },
+  build(sc) {
+    sc.tall.push({ x: 0, y: 9999, draw: (g) => { for (let i = 0; i < 8; i++) { const p = (elapsed * 0.25 + i / 8) % 1, x = (sc.cx - 5 + i * 1.4) * T, y = (sc.cy + 3 - p * 7) * T; g.globalAlpha = 0.5 * (1 - p); disc('#bfe6ff', x + Math.sin(elapsed + i) * 3, y, 1.5, g); } g.globalAlpha = 1; } });
+    roomDraw(sc, -3, -1.8, (g, x, y) => { drawTable(g, x, y, '#5b3a20', 24); px('#e8d8a8', x - 6, y - 15, 12, 3, g); px('#8a2a2a', x - 1, y - 16, 2, 4, g); px('#c8a050', x + 6, y - 18, 2, 6, g); }, 2);
+    roomAct(sc, -3, -0.7, '📖 선장 일지 읽기', () => {
+      const n = S.isle.logN || 0, fresh = !isleToday('log') && n < CAPT_LOG.length, idx = fresh ? n : Math.max(0, n - 1);
+      if (fresh) { isleMark('log'); S.isle.logN = n + 1; addXP(4, '선장 일지'); persist(); }
+      const lines = [...CAPT_LOG[idx], ...(fresh ? [] : n >= CAPT_LOG.length ? ['(일지를 끝까지 다 읽었어요)'] : ['(다음 장은 젖어서 붙어 있어요… 내일 마르면 읽을 수 있겠어요)'])];
+      if (fresh && n + 1 === CAPT_LOG.length) { S.coins += 25; renderBar(); persist(); lines.push('(일지 사이에서 옛날 금화가 나왔어요! 🪙25)'); setTimeout(() => sfx.fanfare(), 300); }
+      doPose('read', { dur: 1, done: () => roomTalk('🏴‍☠️ 선장 일지', lines) });
+    });
+    roomDraw(sc, 3, -2.4, (g, x, y, t) => {
+      const a = (WHEEL.t > 0 ? WHEEL.t * 9 : 0) + 0.3;
+      shadow(g, x, y, 6); px('#5b3a20', x - 1, y - 12, 3, 12, g);
+      for (let i = 0; i < 8; i++) { const b = a + (i * Math.PI) / 4; line(g, '#8a5a2b', 1.5, x, y - 20, x + Math.cos(b) * 10, y - 20 + Math.sin(b) * 10); disc('#a8744a', x + Math.cos(b) * 11, y - 20 + Math.sin(b) * 11, 1.2, g); }
+      g.strokeStyle = '#a8744a'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y - 20, 7, 0, 7); g.stroke(); disc('#c8a050', x, y - 20, 2, g);
+    }, 1);
+    roomAct(sc, 3, -1.2, '☸️ 조타륜 돌리기', () => {
+      WHEEL.t = 1.6; beep(140, 0.5, 'sawtooth', 0.03); beep(110, 0.6, 'sawtooth', 0.03, 0.4);
+      doPose('craft', { item: '☸️', dur: 1.6, done: () => {
+        const first = !isleToday('wheel'); if (first) { isleMark('wheel'); addXP(2, '조타륜'); }
+        const r = Math.random();
+        if (first && r < 0.3) { bagAdd('pearl'); renderBar(); popItem('🫧'); say(player, '끼이익… 앗, 선반에서 진주가 굴러떨어졌어! 🫧', 2.6); }
+        else say(player, pick(['끼이익… 배가 살짝 기울었어! ⚓', '전속력으로~ 앞으로! (꿈쩍도 안 하지만) ⛵', '선장님이 된 기분이야! 🏴‍☠️']), 2.4);
+      } });
+    });
+    roomDraw(sc, 0, 1.6, (g, x, y) => { for (const [dx, dy] of [[-12, 0], [10, 2]]) { shadow(g, x + dx, y + dy, 6); px('#7a4a20', x + dx - 5, y + dy - 10, 10, 10, g); px('#5b3a20', x + dx - 5, y + dy - 7, 10, 1, g); px('#5b3a20', x + dx - 5, y + dy - 3, 10, 1, g); } });
+  } });
+const WHEEL = { t: 0 };
+milkTick.push((dt) => { if (WHEEL.t > 0) WHEEL.t = Math.max(0, WHEEL.t - dt); });
+
+/* ---------- 🍭 과자 집 (베이킹 오븐: 67e-bake.js) ---------- */
+defRoom('candy', { isl: 'candy', name: '🍭 과자 집', out: { x: 24 * T + 8, y: 14 * T + 10 }, hint: '오븐에서 레시피대로 과자를 구워요',
+  room: { w: 10, d: 7, wall: '#ffd8e8', stripe: '#ffb4c8', wallPat: 'heart', floor: 'check', floorColor: '#f4c890', accent: '#ff8fb1' },
+  // 바깥 '과자 집 꾸미기'는 문 옆으로 비켜요
+  fix(I) { const it = I.sc.inter.find((o) => o.x === 24 * T + 8 && o.y === 14.6 * T); if (it) { it.x = 27 * T + 4; it.y = 14.4 * T; } },
+  build(sc) {
+    roomDraw(sc, 0, -2.4, (g, x, y, t) => drawOven(g, x, y, t), 3);
+    roomAct(sc, 0, -1.2, '🧁 오븐으로 과자 굽기', () => openBaking());
+    roomDraw(sc, -3.2, 0.8, (g, x, y) => { drawTable(g, x, y, '#ffb4c8', 24); disc('#c98a52', x - 5, y - 14, 3, g, 0.5); disc('#ff8fb1', x + 3, y - 14, 3, g, 0.5); px('#ffffff', x + 2, y - 16, 2, 1, g); });
+    roomDraw(sc, 3.2, 0.8, (g, x, y) => { shadow(g, x, y, 6); px('#ffffff', x - 4, y - 18, 8, 18, g); for (let i = 0; i < 4; i++) px('#e0435a', x - 4, y - 16 + i * 5, 8, 2, g); disc('#ffffff', x, y - 20, 4, g); });
+  } });
+function drawOven(g, x, y, t) {
+  shadow(g, x, y, 18); px('#c98a52', x - 18, y - 30, 36, 30, g); px('#a86a3a', x - 18, y - 30, 36, 3, g); disc('#ffb4c8', x, y - 33, 18, g, 0.25);
+  px('#2b1a12', x - 11, y - 22, 22, 14, g); const hot = BAKE.on && BAKE.phase === 'oven';
+  px(hot ? (Math.sin(t * 10) > 0 ? '#ff9f43' : '#ffb347') : '#5a3a2a', x - 9, y - 20, 18, 10, g);
+  px('#ffd84a', x - 10, y - 5, 4, 3, g); px('#ffd84a', x + 6, y - 5, 4, 3, g);
+  if (hot) for (let i = 0; i < 2; i++) { const p = (t * 0.7 + i / 2) % 1; g.globalAlpha = 0.6 * (1 - p); disc('#ffffff', x - 8 + i * 16, y - 36 - p * 12, 2 + p * 2, g); } g.globalAlpha = 1;
+}
+
+// ---------- 67d-dino.js ----------
+/* =========================================================
+   🦕 화석섬 공룡 — 뼈 8조각을 다 찾으면 박물관에 전시하고 그 공룡 인형을 받아요.
+   목 긴 공룡 → 티라노 → 트리케라톱스 → 스테고사우루스 순서로, 그 뒤엔 무작위 공룡이 또 나와요.
+   다시 완성하면 반짝(황금) 인형 · 코인. 인형은 집에 놓는 가구이면서 손에 드는 소품이에요.
+   저장: S.isle.dinoCur (지금 찾는 공룡) · S.isle.dinoDone { id: 완성 횟수 } · S.isle.fossils (지금 공룡의 찾은 조각)
+   ========================================================= */
+const DINOS = [
+  { id: 'neck', name: '목 긴 공룡', emoji: '🦕', col: '#7fc08a', dark: '#4f9a5a', names: {}, fact: '나뭇잎을 먹는 순한 공룡이에요. 긴 목으로 높은 나무 꼭대기 잎도 냠냠!' },
+  { id: 'trex', name: '티라노사우루스', emoji: '🦖', col: '#e0784a', dark: '#a8502a', names: { arm: '짧은 앞다리', claw: '날카로운 이빨' }, fact: '이빨이 바나나만큼 컸대요! 그런데 앞다리는 아주 짧아서 손뼉을 못 쳤을지도 몰라요 👏' },
+  { id: 'trike', name: '트리케라톱스', emoji: '🦏', col: '#d8b050', dark: '#a88030', names: { neck: '목 방패', claw: '뿔 세 개' }, fact: '얼굴에 뿔이 세 개! 목 뒤의 커다란 방패로 몸을 지켰어요 🛡️' },
+  { id: 'stego', name: '스테고사우루스', emoji: '🦎', col: '#8a9ad6', dark: '#5a6aa8', names: { ribs: '등판', claw: '꼬리 가시' }, fact: '등에 커다란 판이 줄지어 있었어요. 뇌는 호두만큼 작았대요 🌰' },
+];
+for (const [k, d] of [['dinoCur', 0], ['dinoDone', {}]]) if (S.isle[k] === undefined) S.isle[k] = d;
+const curDinoI = () => clamp(S.isle.dinoCur | 0, 0, DINOS.length - 1);
+const curDino = () => DINOS[curDinoI()];
+const partName = (k, d = curDino()) => d.names[k] || (FOSSIL_PARTS.find(([p]) => p === k) || [, k])[1];
+
+/* ---------- 🧸 공룡 인형 (가구 + 손에 드는 소품) ---------- */
+function drawDinoPlush(g, x, y, i, shiny, s = 1) {
+  const d = DINOS[i], c = shiny ? '#ffd84a' : d.col, k = shiny ? '#d8a020' : d.dark, P = (cc, dx, dy, w, h) => px(cc, x + dx * s, y + dy * s, w * s, h * s, g);
+  P(k, -4, -2, 2, 2); P(k, 1, -2, 2, 2); P(c, -5, -6, 9, 4); // 다리 · 몸
+  if (d.id === 'neck') { P(c, 2, -11, 2, 6); P(c, 2, -12, 4, 2); P('#2b1a12', 4, -12, 1, 1); P(c, -8, -5, 3, 2); }
+  if (d.id === 'trex') { P(c, 1, -10, 5, 4); P('#ffffff', 4, -7, 2, 1); P('#2b1a12', 3, -9, 1, 1); P(c, 2, -5, 2, 1); P(c, -8, -5, 3, 2); }
+  if (d.id === 'trike') { P(k, 1, -10, 2, 5); P(c, 3, -8, 4, 3); P('#fff6e6', 6, -10, 1, 2); P('#fff6e6', 4, -10, 1, 2); P('#2b1a12', 4, -7, 1, 1); P(c, -7, -5, 2, 2); }
+  if (d.id === 'stego') { for (let j = 0; j < 3; j++) P(k, -4 + j * 3, -8, 2, 2); P(c, 4, -6, 3, 2); P('#2b1a12', 5, -6, 1, 1); P(c, -8, -5, 3, 1); P('#fff6e6', -9, -6, 1, 1); }
+  P('#ff8fb1', -2, -4, 2, 1); // 볼터치 같은 바느질
+  if (shiny && Math.sin(elapsed * 5 + x) > 0.6) P('#ffffff', 5, -14, 1, 1);
+}
+DINOS.forEach((d, i) => {
+  for (const shiny of [false, true]) {
+    const id = `plush_${d.id}${shiny ? '_g' : ''}`, name = `${shiny ? '반짝 ' : ''}${d.name} 인형`;
+    FURNITURE.push({ id, name, emoji: shiny ? '🌟' : d.emoji, price: 0, prize: true });
+    FURN_ART[id] = () => art(28, 30, 14, 28, (g) => { shadow(g, 14, 28, 8); drawDinoPlush(g, 14, 27, i, shiny, 2); });
+    FURN_DEFAULT[id] = [-5.6 + i * 1.3, shiny ? -2.6 : -3.4];
+    SHOP_ITEMS.push({ id, name, emoji: shiny ? '🌟' : d.emoji, price: 0, slot: 'hand' });
+  }
+});
+const DINO_HAND = (g, id, x, y) => { const m = /^plush_(\w+?)(_g)?$/.exec(id); if (!m) return false; const i = DINOS.findIndex((d) => d.id === m[1]); if (i < 0) return false; drawDinoPlush(g, x, y, i, !!m[2]); return true; };
+
+/* ---------- 🦴 공룡마다 다른 뼈대 ---------- */
+const _neckSkeleton = drawSkeleton;
+drawSkeleton = function (g, x, y, has) { const d = curDino(); if (d.id === 'neck') return _neckSkeleton(g, x, y, has); drawBones(g, x, y, d.id, has); };
+function drawBones(g, x, y, id, has) {
+  px('#8a6a4a', x - 34, y - 3, 68, 3, g); px('#a8885a', x - 34, y - 3, 68, 1, g);
+  const B = '#f4ecd8', D = '#c8b898', R = (c, dx, dy, w, h) => px(c, x + dx, y + dy, w, h, g);
+  const chain = (x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) R(i % 2 ? D : B, x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, 3, 3); };
+  const P = {
+    trex: {
+      leg: () => { R(B, -8, -24, 3, 21); R(B, 2, -24, 3, 21); R(B, -11, -4, 6, 2); R(B, -1, -4, 6, 2); },
+      arm: () => { R(B, 10, -30, 2, 5); R(B, 11, -26, 3, 1); },
+      spine: () => chain(-14, -32, 10, -36, 9), ribs: () => { for (let i = 0; i < 5; i++) R(B, -8 + i * 4, -32, 2, 8 - Math.abs(i - 2)); },
+      neck: () => chain(10, -36, 16, -42, 3),
+      skull: () => { R(B, 14, -52, 14, 9); R('#3b2a1a', 18, -50, 2, 2); R(B, 16, -43, 12, 3); },
+      tail: () => chain(-14, -32, -34, -14, 8), claw: () => { for (let i = 0; i < 5; i++) R('#ffffff', 17 + i * 2.2, -44, 1, 2); },
+    },
+    trike: {
+      leg: () => { for (const lx of [-12, -4, 8, 14]) R(B, lx, -16, 3, 13); },
+      arm: () => { R(D, 8, -18, 3, 3); R(D, 14, -18, 3, 3); },
+      spine: () => chain(-14, -22, 12, -24, 9), ribs: () => { for (let i = 0; i < 6; i++) R(B, -10 + i * 4, -22, 2, 7 - Math.abs(i - 2.5)); },
+      neck: () => { R(D, 14, -36, 4, 14); R(B, 15, -35, 2, 12); },
+      skull: () => { R(B, 17, -30, 12, 8); R('#3b2a1a', 22, -28, 2, 2); R(B, 27, -25, 4, 3); },
+      tail: () => chain(-14, -22, -30, -10, 6), claw: () => { R('#ffffff', 23, -36, 2, 6); R('#ffffff', 27, -35, 2, 5); R('#ffffff', 29, -26, 3, 2); },
+    },
+    stego: {
+      leg: () => { for (const lx of [-12, -5, 6, 12]) R(B, lx, -16, 3, 13); },
+      arm: () => { R(D, 6, -17, 3, 2); R(D, 12, -17, 3, 2); },
+      spine: () => { for (let i = 0; i < 9; i++) R(i % 2 ? D : B, -14 + i * 3, -24 - Math.sin(i / 2.6) * 6, 3, 3); },
+      ribs: () => { for (let i = 0; i < 5; i++) { const px0 = -12 + i * 5, h = 6 + (2 - Math.abs(i - 2)) * 2; R(B, px0, -32 - h + 4, 4, h); } },
+      neck: () => chain(12, -24, 18, -20, 3), skull: () => { R(B, 18, -22, 8, 5); R('#3b2a1a', 22, -21, 1, 1); },
+      tail: () => chain(-14, -24, -30, -12, 6), claw: () => { R('#ffffff', -31, -18, 1, 4); R('#ffffff', -28, -19, 1, 4); },
+    },
+  }[id];
+  for (const [k] of FOSSIL_PARTS) { if (has.includes(k)) P[k](); else { g.globalAlpha = 0.18; P[k](); g.globalAlpha = 1; } }
+}
+
+/* ---------- 🎉 뼈대 완성 → 전시 · 인형 · 다음 공룡 ---------- */
+function completeDino() {
+  const d = curDino(), n = (S.isle.dinoDone[d.id] || 0) + 1; S.isle.dinoDone[d.id] = n;
+  const give = (id) => { if (!S.furniture.includes(id)) { S.furniture.push(id); if (typeof rebuildMyHouse === 'function') try { rebuildMyHouse(); } catch {} } if (!S.owned.includes(id)) S.owned.push(id); };
+  let lines;
+  if (n === 1) { give(`plush_${d.id}`); S.coins += 30; lines = [`${d.emoji} ${d.name} 뼈대를 완성했구먼! 박물관 전시실에 멋지게 세워 두겠네.`, `고마움의 뜻으로 ${d.name} 인형과 🪙30을 주지. 인형은 집에 놓아도 되고 손에 들고 다녀도 된다네!`]; }
+  else if (n === 2) { give(`plush_${d.id}_g`); S.coins += 20; lines = [`오오! ${d.name}를 또 찾아냈어? 이번 뼈는 유난히 반짝이는구먼 ✨`, `특별한 반짝 ${d.name} 인형과 🪙20일세!`]; }
+  else { S.coins += 30; lines = [`${d.name} 뼈대가 벌써 ${n}개째! 다른 박물관에 빌려줘야겠구먼 허허`, '빌려준 값으로 🪙30을 주겠네.']; }
+  // 다음 공룡: 아직 못 만난 공룡이 있으면 순서대로, 다 만났으면 무작위
+  const next = DINOS.findIndex((x) => !S.isle.dinoDone[x.id]);
+  S.isle.dinoCur = next >= 0 ? next : pick(DINOS.map((_, i) => i).filter((i) => i !== curDinoI()));
+  S.isle.fossils = []; persist(); renderBar(); sfx.fanfare(); addXP(15, '공룡 완성');
+  roomTalk('🐢 거북 박사', [...lines, `이제 새로운 뼈가 묻혀 있다는 소문이 있네… 이번엔 ${curDino().emoji} ${curDino().name}일세! ✖ 자리를 파 보게.`]);
+}
+// 예전 저장: 목 긴 공룡을 이미 다 모았다면 인형을 주고 다음 공룡으로
+if (S.isle.fossilDone && !S.isle.dinoDone.neck && S.isle.fossils.length >= FOSSIL_PARTS.length) {
+  S.isle.dinoDone.neck = 1; S.isle.fossils = []; S.isle.dinoCur = 1; S.isle.dinoGift = 1;
+  for (const id of ['plush_neck']) { if (!S.furniture.includes(id)) S.furniture.push(id); if (!S.owned.includes(id)) S.owned.push(id); }
+  persist();
+}
+ISL_EXTRA.fossil = (I) => { if (S.isle.dinoGift) setTimeout(() => { if (SC.id !== 'fossil' || !S.isle.dinoGift) return; S.isle.dinoGift = 0; persist(); toast('🦕 목 긴 공룡 뼈대는 박물관 전시실로 옮겼어요! 거북 박사가 공룡 인형을 집으로 보내 줬어요. 이번엔 🦖 티라노 뼈를 찾아요', 5); }, 3500); };
+
+/* ---------- 🏛️ 박물관 전시실 ---------- */
+function drawDinoPedestal(g, x, y, i, t) {
+  const d = DINOS[i], n = S.isle.dinoDone[d.id] || 0;
+  shadow(g, x, y, 14); px('#d8ccb0', x - 13, y - 8, 26, 8, g); px('#ece4d0', x - 13, y - 9, 26, 2, g); px('#b8ac90', x - 11, y - 4, 22, 1, g);
+  if (!n) { g.globalAlpha = 0.25; drawDinoPlush(g, x, y - 9, i, false, 2); g.globalAlpha = 1; g.fillStyle = '#8a7a6a'; emo(g, '❓', x, y - 22, 8); return; }
+  drawDinoPlush(g, x, y - 9, i, n >= 2, 2);
+  if (n >= 2) { g.fillStyle = '#c8a020'; g.font = '6px Galmuri11, sans-serif'; g.textAlign = 'center'; g.fillText(`×${n}`, x + 11, y - 1); }
+}
+function openDinoHall() {
+  sfx.ok();
+  openMenu({ title: '🏛️ 공룡 전시실', side: true, desc: () => `지금 찾는 공룡: ${curDino().emoji} ${curDino().name} (뼈 ${S.isle.fossils.length}/${FOSSIL_PARTS.length})<br>전시한 공룡을 골라서 이야기를 들어 봐요`,
+    items: () => [...DINOS.map((d) => { const n = S.isle.dinoDone[d.id] || 0; return { label: n ? `${d.emoji} ${d.name}` : '❓ 아직 못 찾은 공룡', right: n ? `완성 ${n}번${n >= 2 ? ' · 🌟 반짝 인형' : ''}` : '', dim: !n, act: () => { if (!n) { sfx.no(); return true; } setTimeout(() => roomTalk(`${d.emoji} ${d.name}`, [d.fact, `(완성한 횟수: ${n}번)`]), 0); return false; } }; }), { label: '그만 보기', act: () => false }] });
+}
+
+// ---------- 67e-bake.js ----------
+/* =========================================================
+   🧁 과자 집 베이킹 미니게임
+   1) 레시피 순서대로 재료 넣기 (←→ 고르고 Space)
+   2) 오븐 타이밍 (바늘이 황금 구간에 올 때 Space)
+   섬 재료로 굽고, 잘 구우면 가방에 쏙!
+   ========================================================= */
+const BAKE = { on: false, phase: '' };
+Object.assign(FOODS, {
+  cupcake: { name: '딸기 컵케이크', emoji: '🧁', price: 14, hp: 36, line: '폭신폭신~ 딸기 크림이 듬뿍! 🍓' },
+  castella: { name: '꿀 카스텔라', emoji: '🍰', price: 14, hp: 36, line: '촉촉하고 달콤해~ 꿀 향이 솔솔 🍯' },
+  macaron: { name: '알사탕 마카롱', emoji: '🍬', price: 12, hp: 30, line: '겉은 바삭, 속은 쫀득! 🍬' },
+  muffin: { name: '블루베리 머핀', emoji: '🫐', price: 14, hp: 36, line: '보랏빛 머핀… 한 입에 기분이 몽글몽글 🫐' },
+});
+for (const k of ['cupcake', 'castella', 'macaron', 'muffin']) WHERE[k] = WHERE[k] || ['🍭 과자 집 오븐에서 굽기', '🍭 과자섬'];
+// 오븐 선반: 늘 있는 기본 재료 + 섬 재료
+const PANTRY = [
+  { k: 'flour', e: '🌾', n: '밀가루' }, { k: 'sugar', e: '🧂', n: '설탕' }, { k: 'butter', e: '🧈', n: '버터' },
+  { k: 'egg', e: '🥚', n: '달걀' }, { k: 'milk', e: '🥛', n: '우유' }, { k: 'berry', e: '🍓', n: '딸기' },
+  { k: 'honey', e: '🍯', n: '꿀' }, { k: 'candy', e: '🍬', n: '알사탕' }, { k: 'moonberry', e: '🫐', n: '블루베리' },
+];
+const BAKE_RECIPES = [
+  { food: 'macaron', needs: { candy: 3 }, steps: ['sugar', 'egg', 'candy', 'sugar'] },
+  { food: 'cupcake', needs: { berry: 1, milk: 1, egg: 1 }, steps: ['flour', 'butter', 'egg', 'milk', 'berry'] },
+  { food: 'castella', needs: { honey: 1, egg: 1 }, steps: ['egg', 'sugar', 'honey', 'flour', 'butter'] },
+  { food: 'muffin', needs: { moonberry: 2, milk: 1 }, steps: ['butter', 'sugar', 'flour', 'milk', 'moonberry', 'moonberry'] },
+];
+const pantryOf = (k) => PANTRY.find((p) => p.k === k);
+function openBaking() {
+  sfx.ok();
+  openMenu({
+    title: '🧁 과자 집 오븐',
+    desc: () => `레시피 순서대로 재료를 넣고, 오븐 바늘이 ✨황금 구간에 올 때 꺼내요!<br>밀가루·설탕·버터·달걀은 과자 집에 있어요. 섬 재료만 챙겨 오세요.`,
+    items: () => [
+      ...BAKE_RECIPES.map((r) => {
+        const f = FOODS[r.food], ok = hasAll(r.needs);
+        return { label: `${f.emoji} ${f.name} 굽기`, right: needsText(r.needs), dim: !ok, act: () => {
+          if (!hasAll(r.needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(r.needs)})`); return true; }
+          for (const [k, n] of Object.entries(r.needs)) bagAdd(k, -n); renderBar();
+          setTimeout(() => startMini(bakeGame(r)), 50);
+          return false;
+        } };
+      }),
+      { label: '그만두기', act: () => false },
+    ],
+  });
+}
+function bakeGame(r) {
+  const W = 640, H = 400, L = miniLv('bake'), f = FOODS[r.food];
+  // 레벨이 높으면 선반 순서가 섞이고 바늘이 빨라져요
+  const shelf = PANTRY.slice();
+  if (L >= 2) for (let i = shelf.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shelf[i], shelf[j]] = [shelf[j], shelf[i]]; }
+  const g = { lvId: 'bake', title: `🧁 ${f.name} 굽기`, phase: 'order', sel: 0, step: 0, miss: 0, bowl: [], shake: 0, needle: 0, dir: 1, speed: 0.55 + (L - 1) * 0.12, zone: 0.12 - (L - 1) * 0.012, gold: rr(0.55, 0.8), cook: -1, wait: 0, msg: '레시피 순서대로 재료를 넣어요!', result: null, t: 0, poured: [] };
+  BAKE.on = true; BAKE.phase = 'mix';
+  g.finish = () => {
+    BAKE.on = false; BAKE.phase = '';
+    const quit = g.phase !== 'done';
+    // 굽기 점수: 황금 구간 정중앙일수록 좋아요
+    const d = quit ? 1 : Math.abs(g.cook - g.gold);
+    const ovenStar = d <= g.zone * 0.35 ? 2 : d <= g.zone ? 1 : 0;
+    const orderStar = g.miss === 0 ? 1 : 0;
+    const stars = quit ? 0 : ovenStar + orderStar; // 0~3
+    const burnt = !quit && g.cook > g.gold + g.zone, raw = !quit && g.cook < g.gold - g.zone;
+    const n = stars >= 3 ? 2 : stars >= 1 ? 1 : 0;
+    const coin = stars >= 3 ? lvPay('bake', 4) : 0;
+    g.result = {
+      up: stars >= 3,
+      title: quit ? '굽기를 그만뒀어요…' : stars >= 3 ? `⭐⭐⭐ 완벽한 ${f.name}!` : stars === 2 ? `⭐⭐ 맛있게 구워졌어요!` : stars === 1 ? `⭐ 그럭저럭 구워졌어요` : burnt ? '앗, 까맣게 타 버렸어요… 🔥' : raw ? '아직 덜 익었어요… 🥣' : '흐음, 실패예요…',
+      text: n ? `${f.emoji} ${f.name} ${n}개를 가방에${coin ? ` + 코인 ${coin}개` : ''} · 직접 구운 과자는 체력 +${HOMEMADE_HP}` : quit ? '재료는 이미 반죽에 넣어 버렸어요' : '다음엔 황금 구간을 노려 봐요!',
+      give: () => {
+        if (n) { bagAdd(r.food, n); S.homemade[r.food] = homemadeN(r.food) + n; daily('craft'); popItem(f.emoji); }
+        if (coin) S.coins += coin;
+        if (n) { sfx.coin(); toast(`${f.emoji} 직접 구운 ${f.name} ${n}개를 가방에 담았어요!`); say(player, stars >= 3 ? '와아, 빵집 차려도 되겠어! 🧁' : '음~ 고소한 냄새! 🍪', 2.4); }
+        else say(player, '다음엔 더 잘 구울 수 있을 거야… 🥲', 2.2);
+        persist(); renderBar();
+      },
+    };
+  };
+  const add = () => {
+    const p = shelf[g.sel], want = r.steps[g.step];
+    if (p.k === want) {
+      g.step++; g.bowl.push(p.e); g.poured.push({ e: p.e, x: 120 + g.sel * 50, y: 150, t: 0 }); sfx.pop();
+      g.msg = pick(['쏙!', '좋아요!', '촤르르~', '잘하고 있어요!']);
+      if (g.step >= r.steps.length) { g.phase = 'mix'; g.wait = 1.1; g.msg = '휘휘~ 반죽을 섞는 중…'; beep(330, 0.1, 'triangle', 0.04); beep(392, 0.1, 'triangle', 0.04, 0.12); beep(523, 0.18, 'triangle', 0.04, 0.24); }
+    } else {
+      g.miss++; g.shake = 0.35; sfx.no(); g.msg = `앗, 그건 ${p.n}이에요! 다음은 ${pantryOf(want).n}…?`;
+    }
+  };
+  g.key = (code) => {
+    const ok = code === 'Space' || code === 'Enter' || code === 'KeyE';
+    if (g.phase === 'order') {
+      if (code === 'ArrowLeft') { g.sel = (g.sel + shelf.length - 1) % shelf.length; sfx.tick && sfx.tick(); }
+      else if (code === 'ArrowRight') { g.sel = (g.sel + 1) % shelf.length; sfx.tick && sfx.tick(); }
+      else if (/^Digit[1-9]$/.test(code)) { g.sel = +code.slice(5) - 1; add(); }
+      else if (ok) add();
+    } else if (g.phase === 'oven' && ok) {
+      g.cook = g.needle; g.phase = 'done'; g.wait = 0.9; BAKE.phase = 'mix';
+      const d = Math.abs(g.cook - g.gold);
+      if (d <= g.zone) { sfx.ding(); g.msg = d <= g.zone * 0.35 ? '✨ 딱 좋은 순간!' : '좋아요, 노릇노릇!'; }
+      else { sfx.no(); g.msg = g.cook > g.gold ? '앗, 너무 오래 구웠어요!' : '앗, 너무 빨리 꺼냈어요!'; }
+    }
+  };
+  g.update = (dt) => {
+    g.t += dt; g.shake = Math.max(0, g.shake - dt);
+    for (const p of g.poured) p.t += dt;
+    g.poured = g.poured.filter((p) => p.t < 0.6);
+    if (g.phase === 'mix') { g.wait -= dt; if (g.wait <= 0) { g.phase = 'oven'; BAKE.phase = 'oven'; g.needle = 0; g.msg = '바늘이 ✨황금 구간에 오면 Space!'; } }
+    else if (g.phase === 'oven') {
+      g.needle += g.speed * dt * (0.8 + g.needle * 0.6); // 갈수록 빨리 익어요
+      if (g.needle >= 1) { g.needle = 1; g.cook = 1.2; g.phase = 'done'; g.wait = 0.9; sfx.no(); g.msg = '앗, 새카맣게 타 버렸어요! 🔥'; }
+    } else if (g.phase === 'done') { g.wait -= dt; if (g.wait <= 0) g.finish(); }
+  };
+  g.draw = (c) => {
+    // 부엌 벽 · 바닥
+    c.fillStyle = '#ffe4ee'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#ffc8da'; for (let x = 0; x < W; x += 40) c.fillRect(x, 0, 20, 220);
+    c.fillStyle = '#f4c890'; c.fillRect(0, 300, W, 100); c.fillStyle = '#e0b070'; for (let x = 0; x < W; x += 64) c.fillRect(x + ((x / 64) % 2) * 32, 300, 32, 100);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    // 레시피 카드
+    c.fillStyle = '#fffaf0'; c.fillRect(20, 16, 600, 64); c.strokeStyle = '#c98a52'; c.lineWidth = 3; c.strokeRect(20, 16, 600, 64);
+    c.fillStyle = '#6a4c3f'; c.font = '15px Galmuri11, monospace'; c.fillText(`📜 ${f.emoji} ${f.name} 레시피`, 120, 34);
+    const sx = 320 - (r.steps.length - 1) * 30 + 70;
+    r.steps.forEach((k, i) => {
+      const x = sx + i * 60 - 80, y = 52;
+      c.fillStyle = i < g.step ? '#c8f0c0' : i === g.step && g.phase === 'order' ? '#fff0a0' : '#f4e8dc'; c.fillRect(x - 22, y - 14, 44, 36);
+      c.font = '22px sans-serif'; c.fillText(pantryOf(k).e, x, y + 4);
+      c.font = '11px Galmuri11, monospace'; c.fillStyle = '#8a6a5a'; c.fillText(i < g.step ? '✔' : `${i + 1}`, x + 16, y - 8);
+      if (i < r.steps.length - 1) { c.fillStyle = '#c98a52'; c.fillText('▶', x + 30, y + 4); }
+    });
+    // 선반
+    c.fillStyle = '#a86a3a'; c.fillRect(80, 168, 480, 10);
+    shelf.forEach((p, i) => {
+      const x = 120 + i * 50, y = 140 + (g.shake > 0 && i === g.sel ? Math.sin(g.t * 60) * 3 : 0);
+      if (i === g.sel && g.phase === 'order') { c.fillStyle = 'rgba(255,214,90,0.7)'; c.beginPath(); c.arc(x, y, 24, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(255,255,255,0.75)'; c.fillRect(x - 17, y - 20, 34, 40); c.strokeStyle = '#b88a6a'; c.lineWidth = 2; c.strokeRect(x - 17, y - 20, 34, 40);
+      c.font = '24px sans-serif'; c.fillStyle = '#000'; c.fillText(p.e, x, y + 2);
+      c.font = '10px Galmuri11, monospace'; c.fillStyle = '#6a4c3f'; c.fillText(`${i + 1}`, x, y + 28 + 6);
+    });
+    if (g.phase === 'order') { const x = 120 + g.sel * 50; c.fillStyle = '#ff6f91'; c.font = '16px sans-serif'; c.fillText('▼', x, 106); }
+    // 그릇 · 떨어지는 재료
+    for (const p of g.poured) { const k = Math.min(1, p.t / 0.5); c.font = '22px sans-serif'; c.globalAlpha = 1 - k * 0.6; c.fillText(p.e, p.x + (180 - p.x) * k, p.y + (270 - p.y) * k - Math.sin(k * Math.PI) * 40); c.globalAlpha = 1; }
+    c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(180, 284, 66, 18, 0, 0, 7); c.fill();
+    c.fillStyle = '#9fd0f0'; c.beginPath(); c.moveTo(114, 284); c.quadraticCurveTo(180, 350, 246, 284); c.fill();
+    c.fillStyle = g.step ? '#f8e0b0' : '#e8f4fa'; c.beginPath(); c.ellipse(180, 284, 58, 13, 0, 0, 7); c.fill();
+    if (g.phase === 'mix') { c.strokeStyle = '#d8b880'; c.lineWidth = 2; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(180, 284, 12 + i * 14, g.t * 8 + i, g.t * 8 + i + 2); c.stroke(); } }
+    c.font = '14px sans-serif'; g.bowl.slice(-6).forEach((e, i) => c.fillText(e, 150 + i * 12, 282 + (i % 2) * 3));
+    // 오븐
+    const hot = g.phase === 'oven' || g.phase === 'done';
+    c.fillStyle = '#c98a52'; c.fillRect(330, 200, 200, 120); c.fillStyle = '#a86a3a'; c.fillRect(330, 200, 200, 10);
+    c.fillStyle = '#2b1a12'; c.fillRect(350, 222, 160, 76);
+    c.fillStyle = hot ? `rgb(255,${140 + Math.round(Math.sin(g.t * 9) * 20)},60)` : '#5a3a2a'; c.fillRect(358, 230, 144, 60);
+    if (hot) { // 오븐 속 과자: 익을수록 노릇 → 까맣게
+      const v = g.phase === 'done' ? g.cook : g.needle;
+      const col = v < g.gold - g.zone ? '#f8e8c0' : v <= g.gold + g.zone ? '#e0a050' : '#4a2a1a';
+      for (let i = 0; i < 3; i++) { c.fillStyle = col; c.beginPath(); c.ellipse(390 + i * 40, 270, 14, 9, 0, 0, 7); c.fill(); }
+    }
+    // 오븐 타이밍 막대
+    if (g.phase === 'oven' || g.phase === 'done') {
+      const bx = 60, by = 360, bw = 520;
+      c.fillStyle = '#fff'; c.fillRect(bx, by - 10, bw, 20);
+      const gr = c.createLinearGradient(bx, 0, bx + bw, 0); gr.addColorStop(0, '#f8f0d8'); gr.addColorStop(g.gold, '#e0a050'); gr.addColorStop(1, '#3a1a0a');
+      c.fillStyle = gr; c.fillRect(bx, by - 8, bw, 16);
+      c.fillStyle = 'rgba(255,220,80,0.85)'; c.fillRect(bx + (g.gold - g.zone) * bw, by - 12, g.zone * 2 * bw, 24);
+      c.fillStyle = '#fff6b0'; c.fillRect(bx + (g.gold - g.zone * 0.35) * bw, by - 12, g.zone * 0.7 * bw, 24);
+      const nx = bx + Math.min(1, g.phase === 'done' ? g.cook : g.needle) * bw;
+      c.fillStyle = '#ff4d6d'; c.fillRect(nx - 2, by - 18, 4, 36);
+      c.font = '12px Galmuri11, monospace'; c.fillStyle = '#6a4c3f'; c.fillText('덜 익음', bx + 30, by + 24); c.fillText('✨', bx + g.gold * bw, by + 24); c.fillText('탐 🔥', bx + bw - 24, by + 24);
+    }
+    c.fillStyle = '#6a4c3f'; c.font = '18px Galmuri11, monospace'; c.fillText(g.msg, 430, g.phase === 'oven' || g.phase === 'done' ? 334 : 350);
+  };
+  g.info = () => g.phase === 'order' ? `←→ 재료 고르기 · Space 넣기 (숫자 키로 바로 넣어도 돼요) · 실수 ${g.miss}번` : g.phase === 'oven' ? 'Space: 지금 꺼내기!' : '';
+  return g;
+}
+
+// ---------- 67f-ghost.js ----------
+/* =========================================================
+   👻 유령섬 밤 술래잡기
+   숨은 유령을 찾으면 "놀랐지?" 하고 도망가요 → 쫓아가 잡으면
+   같이 춤추고 기념사진 📸 → 유령성 앨범에 모아요.
+   다섯 장을 다 모으면 👻 꼬마 유령 모자 선물!
+   ========================================================= */
+if (!S.isle.album || typeof S.isle.album !== 'object') S.isle.album = {};
+const GHOST_PALS = [
+  { name: '뽀야', acc: 'ribbon', c: '#ff8fb1', line: '뽀야는 리본이 제일 좋아! 🎀' },
+  { name: '두리', acc: 'bow', c: '#5d8fd6', line: '두리는 나비넥타이 신사야 🎩' },
+  { name: '몽실', acc: 'leaf', c: '#5fb06a', line: '몽실이는 나뭇잎 모자를 써 🍃' },
+  { name: '반짝', acc: 'star', c: '#ffd84a', line: '반짝이는 별처럼 반짝반짝 ⭐' },
+  { name: '꼬미', acc: 'witch', c: '#8a5aaa', line: '꼬미는 마녀 모자를 좋아해 🧙' },
+];
+SHOP_ITEMS.push({ id: 'ghosthat', name: '꼬마 유령 모자', emoji: '👻', price: 0, slot: 'hat' });
+// 유령 친구마다 다른 장신구
+function drawGhostPal(g, x, y, t, i, a = 1, sleepy = false) {
+  drawGhost(g, x, y, t, a, sleepy);
+  const P = GHOST_PALS[i]; if (!P) return;
+  const b = Math.sin(t * 2.4 + x) * 2; g.globalAlpha = a;
+  if (P.acc === 'ribbon') { px(P.c, x + 2, y - 23 + b, 3, 3, g); px(P.c, x + 6, y - 23 + b, 3, 3, g); px('#d9455f', x + 5, y - 22 + b, 1, 1, g); }
+  else if (P.acc === 'bow') { px(P.c, x - 4, y - 9 + b, 3, 3, g); px(P.c, x + 2, y - 9 + b, 3, 3, g); px('#2b3a6a', x - 1, y - 8 + b, 3, 1, g); }
+  else if (P.acc === 'leaf') { px(P.c, x - 3, y - 23 + b, 6, 2, g); px('#3f8a4a', x - 1, y - 25 + b, 2, 2, g); }
+  else if (P.acc === 'star') { px(P.c, x - 1, y - 26 + b, 3, 5, g); px(P.c, x - 3, y - 24 + b, 7, 1, g); }
+  else if (P.acc === 'witch') { px(P.c, x - 6, y - 21 + b, 12, 1, g); for (let r = 0; r < 6; r++) px(P.c, x - 3 + Math.floor(r / 2), y - 22 - r + b, 6 - r, 1, g); }
+  g.globalAlpha = 1;
+}
+// 술래잡기 상태 (화면 하나에 한 마리만)
+const GTAG = { on: false, i: -1, x: 0, y: 0, phase: '', t: 0, home: null, say: 0 };
+const GTAG_BOX = [10 * T, 12 * T, 41 * T, 28 * T]; // 이 안에서만 도망가요
+const GTAG_TIME = 30;
+function ghostFound(i, gx, gy) {
+  if (GTAG.on) return;
+  Object.assign(GTAG, { on: true, i, x: gx, y: gy - 4, phase: 'boo', t: 0, home: { x: gx, y: gy }, say: 2.5 });
+  beep(220, 0.25, 'square', 0.05); beep(880, 0.2, 'sine', 0.06, 0.15);
+  say(GTAG, pick(['놀랐지? 👻 잡아 봐라~!', '부우~! 놀랐지? 헤헤, 날 잡아 봐!', '들켰다! 하지만 잡히진 않을걸~ 👻']), 2.4, `꼬마 유령 ${GHOST_PALS[i].name}`);
+  toast('👻 유령이 도망가요! 쫓아가서 잡아요 (Shift: 달리기)', 3);
+}
+function updateGhostTag(dt) {
+  if (!GTAG.on) return;
+  if (SC.id !== 'ghost' || !isNight()) { GTAG.on = false; return; }
+  GTAG.t += dt; GTAG.say -= dt;
+  if (GTAG.phase === 'boo') { if (GTAG.t > 0.8) { GTAG.phase = 'run'; GTAG.t = 0; } return; }
+  if (GTAG.phase === 'run') {
+    const dx = GTAG.x - player.x, dy = GTAG.y - (player.y - 6), d = Math.hypot(dx, dy) || 1;
+    if (d < 15 && state === 'play') { catchGhost(); return; }
+    if (GTAG.t > GTAG_TIME) { // 놓쳤어요: 원래 자리로 숨어요
+      say(GTAG, '헤헤, 다음에 또 놀자~ 👻', 2, `꼬마 유령 ${GHOST_PALS[GTAG.i].name}`); toast('👻 유령이 다시 숨어 버렸어요… 숨은 곳을 또 찾아봐요', 3); GTAG.on = false; return;
+    }
+    const tired = clamp(GTAG.t / 18, 0, 1); // 오래 도망가면 지쳐요
+    let sp, vx, vy;
+    if (d < 95) { sp = 70 - tired * 34; vx = dx / d; vy = dy / d; const w = Math.sin(GTAG.t * 3.1 + GTAG.i) * 0.7; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
+    else { sp = 14; vx = Math.sin(GTAG.t * 0.9); vy = Math.cos(GTAG.t * 1.3); if (GTAG.say <= 0) { GTAG.say = 4; say(GTAG, pick(['여기야 여기~ 👻', '느림보~ 헤헤', '부우~ 못 잡지?']), 1.6); } }
+    const l = Math.hypot(vx, vy) || 1;
+    // 땅 위로만 다녀요 (바다·나무엔 못 가서 몰리면 잡혀요). 처음 숨은 자리처럼 막힌 곳에선 그냥 빠져나와요
+    const okG = (x, y) => free(x - 4, y) && free(x + 4, y) && free(x, y - 3);
+    const stuck = !okG(GTAG.x, GTAG.y);
+    const nx = clamp(GTAG.x + (vx / l) * sp * dt, GTAG_BOX[0], GTAG_BOX[2]), ny = clamp(GTAG.y + (vy / l) * sp * dt, GTAG_BOX[1], GTAG_BOX[3]);
+    if (stuck || okG(nx, GTAG.y)) GTAG.x = nx;
+    if (stuck || okG(GTAG.x, ny)) GTAG.y = ny;
+  } else if (GTAG.phase === 'dance') {
+    GTAG.x = player.x + 20; GTAG.y = player.y;
+    if (POSE.kind === 'dance') player.dir = [0, 3, 1, 2][Math.floor(POSE.t / 0.4) % 4];
+  } else if (GTAG.phase === 'bye') {
+    GTAG.y -= 30 * dt; if (GTAG.t > 1.4) GTAG.on = false;
+  }
+}
+function catchGhost() {
+  const i = GTAG.i, P = GHOST_PALS[i];
+  GTAG.phase = 'dance'; GTAG.t = 0; sfx.fanfare();
+  if (S.isle.ghostKey !== dayKey()) { S.isle.ghostKey = dayKey(); S.isle.ghosts = []; }
+  if (!S.isle.ghosts.includes(i)) S.isle.ghosts.push(i);
+  persist();
+  say(GTAG, pick(['으앗, 잡혔다! 헤헤 같이 춤추자~ 💃', '부우~ 졌다! 신나게 춤추자! 🎶']), 2.4, `꼬마 유령 ${P.name}`);
+  // 같이 춤추는 동안 으스스 신나는 노래
+  [0, 4, 7, 12, 7, 4, 0, 7].forEach((n, k) => beep(330 * Math.pow(2, n / 12), 0.18, 'triangle', 0.04, k * 0.32));
+  doPose('dance', { dur: 2.8, dir: 0, done: () => takeGhostPhoto(i) });
+}
+let ghostFlash = 0;
+function takeGhostPhoto(i) {
+  const P = GHOST_PALS[i], first = !S.isle.album[i];
+  player.dir = 0; ghostFlash = 1; beep(1400, 0.05, 'square', 0.04); beep(900, 0.08, 'square', 0.03, 0.06);
+  S.isle.album[i] = { d: `${SEASONS[S.season][0]} ${S.seasonDay}일째`, look: { ...look }, eq: { ...myEq() } };
+  delete ALBUM_IMG[i];
+  GTAG.phase = 'bye'; GTAG.t = 0;
+  const n = Object.keys(S.isle.album).length;
+  addXP(first ? 6 : 2, '유령 술래잡기'); persist(); renderBar();
+  say(GTAG, `찰칵! 📸 ${P.line}`, 2.4, `꼬마 유령 ${P.name}`);
+  toast(first ? `📸 ${P.name}와(과) 기념사진! 유령성 앨범에 붙였어요 (${n}/${GHOST_PALS.length})` : `📸 ${P.name}와(과) 새 기념사진으로 바꿔 붙였어요`, 3.2);
+  const found = ghostsFound().length;
+  if (found >= GHOST_SPOTS.length && S.isle.ghostDone !== dayKey()) { S.isle.ghostDone = dayKey(); S.coins += 10; persist(); renderBar(); addXP(10, '유령 술래잡기'); setTimeout(() => { sfx.fanfare(); toast('👻 오늘 밤 유령 다섯을 모두 잡았어요! 부우가 🪙10을 줬어요 (다음 밤에 또 숨어요)', 4); }, 2600); }
+  if (n >= GHOST_PALS.length && !S.owned.includes('ghosthat')) setTimeout(() => { sfx.fanfare(); gainWear('ghosthat', '📸 유령 앨범 완성! 유령 친구들이 '); }, found >= GHOST_SPOTS.length ? 5600 : 2600);
+}
+milkTick.push(updateGhostTag);
+drawHooks.push((list) => { if (GTAG.on && SC.id === 'ghost') list.push({ y: GTAG.y + 6, draw: (g) => {
+  const up = GTAG.phase === 'dance' ? Math.abs(Math.sin(POSE.t * 9)) * 4 : 0;
+  drawGhostPal(g, q(GTAG.x), q(GTAG.y - up), elapsed * (GTAG.phase === 'run' ? 3 : 1), GTAG.i, GTAG.phase === 'bye' ? Math.max(0, 1 - GTAG.t / 1.4) : 0.95);
+  if (GTAG.phase === 'boo') { g.fillStyle = '#ffffff'; g.font = '10px Galmuri11, monospace'; g.textAlign = 'center'; g.fillText('!!', q(GTAG.x), q(GTAG.y - 30)); }
+  if (GTAG.phase === 'run') { const left = Math.ceil(GTAG_TIME - GTAG.t); g.fillStyle = 'rgba(43,26,64,0.75)'; g.fillRect(q(GTAG.x) - 8, q(GTAG.y) - 38, 16, 8); g.fillStyle = '#fff'; g.font = '7px Galmuri11, monospace'; g.textAlign = 'center'; g.fillText(left, q(GTAG.x), q(GTAG.y) - 31); }
+} }); });
+screenHooks.push((g) => { if (ghostFlash > 0) { g.fillStyle = `rgba(255,255,255,${ghostFlash})`; g.fillRect(0, 0, cv.width, cv.height); ghostFlash = Math.max(0, ghostFlash - 0.05); } });
+
+/* ---------- 📸 앨범 ---------- */
+const ALBUM_IMG = {};
+function ghostPhotoCanvas(i) {
+  const p = S.isle.album[i], c = document.createElement('canvas'); c.width = 80; c.height = 60;
+  const g = c.getContext('2d');
+  const sky = g.createLinearGradient(0, 0, 0, 60); sky.addColorStop(0, '#2a2250'); sky.addColorStop(1, '#5a4a8a'); g.fillStyle = sky; g.fillRect(0, 0, 80, 60);
+  disc('#fff6c8', 66, 11, 6, g); disc('#2a2250', 69, 9, 5, g);
+  for (const [sx, sy] of [[8, 8], [22, 14], [40, 6], [52, 18]]) px('#ffffff', sx, sy, 1, 1, g);
+  px('#4a6a5a', 0, 46, 80, 14, g); px('#3a5a4a', 0, 46, 80, 2, g);
+  px('#8a8aa0', 6, 34, 9, 12, g); disc('#8a8aa0', 10, 34, 4, g); px('#6a6a80', 9, 37, 3, 1, g); px('#6a6a80', 10, 36, 1, 4, g);
+  if (p) {
+    drawCritter(g, 34, 54, validLook(p.look), 0, 0, 0.3, p.eq || {});
+    drawGhostPal(g, 54, 52, 0.6, i, 0.95);
+    g.fillStyle = '#ffd84a'; g.font = '6px Galmuri11, monospace'; g.textAlign = 'left'; g.fillText('♥', 44, 22);
+  } else { g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = '20px Galmuri11, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 40, 32); }
+  return c;
+}
+const ghostPhotoURL = (i) => ALBUM_IMG[i] || (ALBUM_IMG[i] = ghostPhotoCanvas(i).toDataURL());
+function openGhostAlbum() {
+  sfx.ok();
+  const n = Object.keys(S.isle.album).length;
+  openMenu({
+    title: `📸 유령 앨범 (${n}/${GHOST_PALS.length})`,
+    desc: () => `<span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${GHOST_PALS.map((P, i) => `<span style="text-align:center;font-size:12px"><img src="${ghostPhotoURL(i)}" width="120" height="90" style="image-rendering:pixelated;border:3px solid ${S.isle.album[i] ? P.c : '#6a5a7a'};border-radius:4px;display:block"><span>${S.isle.album[i] ? `${P.name} · ${S.isle.album[i].d}` : '아직 못 찍었어요'}</span></span>`).join('')}</span>`
+      + (n >= GHOST_PALS.length ? '<br>👻 앨범 완성! 꼬마 유령 모자를 받았어요' : '<br>밤에 유령섬에 숨은 유령을 찾아 잡으면 같이 사진을 찍어요'),
+    items: () => [{ label: '앨범 덮기', act: () => false }],
+  });
+}
+function drawGhostAlbumWall(g, x, y, t) {
+  // 벽에 걸린 사진 다섯 장
+  for (let k = 0; k < GHOST_PALS.length; k++) {
+    const fx = x - 22 + k * 9, fy = y - 30 + (k % 2) * 7, has = !!S.isle.album[k];
+    px('#2b2240', fx - 1, fy - 1, 9, 8, g); px(has ? GHOST_PALS[k].c : '#4a3a5a', fx, fy, 7, 6, g);
+    if (has) { px('#3a3070', fx + 1, fy + 1, 5, 4, g); px('#f4f0ff', fx + 3, fy + 2, 2, 2, g); px('#ffd6a0', fx + 1, fy + 3, 2, 2, g); }
+    else { px('#6a5a7a', fx + 3, fy + 2, 1, 2, g); }
+  }
+  px('#ffd84a', x - 1, y - 36 + Math.sin(t * 3), 2, 2, g);
+}
 
 // ---------- 68-app.js ----------
 /* =========================================================

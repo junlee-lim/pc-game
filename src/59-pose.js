@@ -7,7 +7,7 @@
 const POSE = { kind: null, t: 0, dur: 1, at: null, item: null, ok: true, lock: true, done: null, keep: null, c: null, hide: false, back: null };
 // 대상이 앞(위)에 있으면 옆으로 한 걸음 비켜서서 옆모습으로 해요 (뒷모습이면 도구가 몸에 가려서 안 보여요). 끝나면 제자리로
 const SIDE_KINDS = new Set(['rod', 'pick', 'give', 'milk', 'shear', 'build', 'water']);
-const POSE_DUR = { rod: 2.6, pick: 0.8, dig: 1.3, water: 1.1, cook: 1.5, craft: 1.2, eat: 1.1, drink: 1.1, milk: 1.4, shear: 1.3, build: 1.1, look: 1.2, raise: 1.2, throw: 0.9, inside: 1.6 };
+const POSE_DUR = { rod: 2.6, pick: 0.8, dig: 1.3, water: 1.1, cook: 1.5, craft: 1.2, eat: 1.1, drink: 1.1, milk: 1.4, shear: 1.3, build: 1.1, look: 1.2, raise: 1.2, throw: 0.9, inside: 1.6, zen: 2.6, float: 3, play: 1 };
 const POSE_V = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const POPS = []; // 끝나고 머리 위로 떠오르는 이모지
 const poseOn = (k) => POSE.kind === k;
@@ -39,6 +39,7 @@ function endPose(cancel = false) {
   if (done) done();
 }
 function updatePose(dt) {
+  updatePeerPoses(dt);
   for (let i = POPS.length - 1; i >= 0; i--) if ((POPS[i].t += dt) > 1.1) POPS.splice(i, 1);
   if (!POSE.kind) return;
   POSE.t += dt;
@@ -47,26 +48,33 @@ function updatePose(dt) {
 }
 const popItem = (e) => POPS.push({ e, t: 0 });
 // 몸이 살짝 움직여요 (위로 +)
-function poseLift() {
-  const k = POSE.kind, t = POSE.t; if (!k) return 0;
-  if (k === 'pick' || k === 'milk') return -Math.max(0, Math.sin(Math.min(1, t / POSE.dur) * Math.PI)) * 1.5; // 쪼그려 앉기
+// 그리는 데 쓰는 '활동하는 사람' (나 · 온라인 친구 둘 다)
+const myPoseActor = () => ({ kind: POSE.kind, t: POSE.t, dur: POSE.dur, at: POSE.at, item: POSE.item, ok: POSE.ok, c: POSE.c, x: player.x, y: player.y, dir: player.dir, look });
+function poseLift(A = POSE) {
+  const k = A.kind, t = A.t; if (!k) return 0;
+  if (k === 'pick' || k === 'milk') return -Math.max(0, Math.sin(Math.min(1, t / A.dur) * Math.PI)) * 1.5; // 쪼그려 앉기
   if (k === 'build') return -Math.abs(Math.sin(t * 9)) * 1.2;
   if (k === 'dance') return Math.abs(Math.sin(t * 9)) * 4;
   if (k === 'look' || k === 'raise') return 1; // 까치발
   if (k === 'dig') return Math.sin(t * 7) > 0.6 ? -1 : 0;
+  if (k === 'zen') return -2 + Math.sin(t * 2) * 0.6; // 앉아서 숨 고르기
+  if (k === 'float') return 6 + Math.sin(t * 3) * 4; // 둥실둥실
+  if (k === 'play') return Math.sin(t * 8) > 0.5 ? 0.6 : 0;
   return 0;
 }
 // 손 · 입 위치 (보는 방향마다)
 const poseHand = (X, Y, d) => [[X + 3, Y - 10], [X + 7, Y - 12], [X - 7, Y - 11], [X + 7, Y - 11]][d]; // 뒷모습일 땐 옆으로 들어서 보이게
 const poseMouth = (X, Y, d) => [[X, Y - 18], [X, Y - 19], [X - 6, Y - 19], [X + 6, Y - 19]][d];
-function paw(g, x, y) { px(shade(look.color, 0.55), x - 1, y - 1, 3, 3, g); px(css(look.color), x, y, 1, 1, g); }
+let pawLook = null;
+function paw(g, x, y) { const l = pawLook || look; px(shade(l.color, 0.55), x - 1, y - 1, 3, 3, g); px(css(l.color), x, y, 1, 1, g); }
 function line(g, c, w, x0, y0, x1, y1) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
 function emo(g, e, x, y, s = 8) { g.font = `${s}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, x, y); g.textBaseline = 'alphabetic'; }
 function steam(g, x, y, t, n = 3) { for (let i = 0; i < n; i++) { const p = (t * 0.8 + i / n) % 1; g.globalAlpha = 0.7 * (1 - p); disc('#ffffff', x + Math.sin(t * 3 + i * 2) * 2, y - p * 12, 1 + p * 1.5, g); } g.globalAlpha = 1; }
-function drawPose(g) {
-  const k = POSE.kind, t = POSE.t, p = Math.min(1, t / POSE.dur), d = player.dir, [vx, vy] = POSE_V[d];
-  const X = q(player.x), Y = q(player.y - poseLift()), [hx, hy] = poseHand(X, Y, d), [mx, my] = poseMouth(X, Y, d);
-  const at = POSE.at || { x: X + vx * 16, y: Y + vy * 12 - (vy ? 0 : 2) };
+function drawPose(g, A = myPoseActor()) {
+  pawLook = A.look;
+  const k = A.kind, t = A.t, p = Math.min(1, t / A.dur), d = A.dir, [vx, vy] = POSE_V[d];
+  const X = q(A.x), Y = q(A.y - poseLift(A)), [hx, hy] = poseHand(X, Y, d), [mx, my] = poseMouth(X, Y, d);
+  const at = A.at || { x: X + vx * 16, y: Y + vy * 12 - (vy ? 0 : 2) };
   if (k === 'rod') { // 🎣 낚싯대를 드리우고 기다렸다가, 끝에 휙 당겨요
     const tug = p > 0.72, bend = tug ? Math.sin(t * 30) * 2 : 0;
     const tipX = at.x - vx * 4 + (vx ? 0 : 5), tipY = at.y - 16 + bend + (tug ? -4 : 0);
@@ -75,21 +83,21 @@ function drawPose(g) {
     line(g, 'rgba(255,255,255,.9)', 0.5, tipX, tipY, at.x, by);
     g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 0.6; g.beginPath(); g.ellipse(at.x, at.y + 1, 3 + ((t * 2) % 1) * 3, 1.2 + ((t * 2) % 1), 0, 0, Math.PI * 2); g.stroke();
     px('#e0435a', at.x - 1, by - 2, 3, 2, g); px('#ffffff', at.x - 1, by, 3, 1, g);
-    if (tug && POSE.ok) { const u = (p - 0.72) / 0.28; disc('#9ec8e8', at.x + (hx - at.x) * u * 0.4, by - 4 - u * 10, 2, g, 0.6); px('#2b1a12', at.x + (hx - at.x) * u * 0.4 + 1, by - 5 - u * 10, 1, 1, g); }
+    if (tug && A.ok) { const u = (p - 0.72) / 0.28; disc('#9ec8e8', at.x + (hx - at.x) * u * 0.4, by - 4 - u * 10, 2, g, 0.6); px('#2b1a12', at.x + (hx - at.x) * u * 0.4 + 1, by - 5 - u * 10, 1, 1, g); }
     paw(g, hx, hy);
   } else if (k === 'pick' || k === 'give') { // 🍓 손을 뻗어 톡 따요
     const u = k === 'give' ? Math.min(1, p * 2) : Math.abs(Math.sin(p * Math.PI * 2)) * 0.9;
     const ex = hx + (at.x - hx) * u * 0.8, ey = hy + (at.y - 4 - hy) * u * 0.8;
-    if (k === 'give' && POSE.item) emo(g, POSE.item, ex, ey - 4, 7);
+    if (k === 'give' && A.item) emo(g, A.item, ex, ey - 4, 7);
     paw(g, ex, ey);
-    if (k === 'pick' && Math.sin(p * Math.PI * 4) > 0.8) for (let i = 0; i < 3; i++) px(POSE.c || '#8fdc6a', at.x - 3 + i * 3, at.y - 8 - ((t * 20 + i * 3) % 6), 1, 1, g);
+    if (k === 'pick' && Math.sin(p * Math.PI * 4) > 0.8) for (let i = 0; i < 3; i++) px(A.c || '#8fdc6a', at.x - 3 + i * 3, at.y - 8 - ((t * 20 + i * 3) % 6), 1, 1, g);
   } else if (k === 'dig') { // ⛏️ 삽으로 푹푹
     const up = (Math.sin(t * 7) + 1) / 2, gx = X + vx * 9 + (vx ? 0 : 7), gy = Y + vy * 3 - 1; // 발 옆 땅을 파요
     const tx = hx + (gx - hx) * 0.2, ty = hy - 6 - up * 4;
     line(g, '#8a5a2b', 1.2, tx, ty, gx, gy - up * 5);
     px('#b8c0cc', gx - 2, gy - up * 5 - 1, 4, 3, g); px('#8a929e', gx - 2, gy - up * 5 + 2, 4, 1, g);
     paw(g, tx, ty); paw(g, hx, hy);
-    if (up < 0.3) for (let i = 0; i < 4; i++) { const a = t * 13 + i * 1.7; px(POSE.c || '#8a5a2b', gx + Math.cos(a) * (2 + i), gy - 2 - Math.abs(Math.sin(a)) * (3 + i * 2), 2, 2, g); }
+    if (up < 0.3) for (let i = 0; i < 4; i++) { const a = t * 13 + i * 1.7; px(A.c || '#8a5a2b', gx + Math.cos(a) * (2 + i), gy - 2 - Math.abs(Math.sin(a)) * (3 + i * 2), 2, 2, g); }
   } else if (k === 'water') { // 💧 물뿌리개로 쪼르르
     const cx = hx + vx * 4 + (vx ? 0 : 4), cy = hy - 2;
     px('#5d9ad6', cx - 3, cy - 2, 6, 5, g); px('#3f6db0', cx - 3, cy + 2, 6, 1, g); line(g, '#5d9ad6', 1, cx + (vx < 0 ? -3 : 3), cy, cx + (vx < 0 ? -7 : 7), cy - 3);
@@ -98,20 +106,20 @@ function drawPose(g) {
     paw(g, hx, hy);
   } else if (k === 'cook') { // 🍲 냄비를 휘휘 저어요
     const bx = X + vx * 9, by = Y - 5 + (vy < 0 ? -4 : 0);
-    disc('#5b5b6b', bx, by, 5, g, 0.5); px('#3b3b48', bx - 5, by, 11, 2, g); disc(POSE.c || '#ffb36b', bx, by - 1, 4, g, 0.3);
+    disc('#5b5b6b', bx, by, 5, g, 0.5); px('#3b3b48', bx - 5, by, 11, 2, g); disc(A.c || '#ffb36b', bx, by - 1, 4, g, 0.3);
     const a = t * 7, sx = bx + Math.cos(a) * 2.5, sy = by - 1 + Math.sin(a) * 0.8;
     line(g, '#a8744a', 1, sx, sy, sx + 3, sy - 8); paw(g, sx + 3, sy - 8);
     steam(g, bx, by - 4, t);
   } else if (k === 'craft') { // 🛠️ 손으로 조물조물
     const bx = X + vx * 8, by = Y - 9 + (vy < 0 ? -3 : 0), w = Math.sin(t * 12) * 2;
     paw(g, bx - 3 + w, by); paw(g, bx + 3 - w, by);
-    if (POSE.item) emo(g, POSE.item, bx, by - 1, 6);
+    if (A.item) emo(g, A.item, bx, by - 1, 6);
     if (Math.sin(t * 8) > 0.5) { px('#fff6a0', bx - 6, by - 6, 1, 1, g); px('#ffffff', bx + 5, by - 4, 1, 1, g); }
   } else if (k === 'eat' || k === 'drink') { // 🍙 냠냠 · 🥤 꿀꺽
     const bite = Math.abs(Math.sin(t * 6)), fx = hx + (mx - hx) * bite, fy = hy + (my + 2 - hy) * bite;
     if (d !== 1) {
-      if (k === 'drink') { px('#ffffff', fx - 2, fy - 3, 4, 5, g); px(POSE.c || '#8fd3ff', fx - 1, fy - 2, 2, 3, g); }
-      else emo(g, POSE.item || '🍙', fx, fy - 2, 7);
+      if (k === 'drink') { px('#ffffff', fx - 2, fy - 3, 4, 5, g); px(A.c || '#8fd3ff', fx - 1, fy - 2, 2, 3, g); }
+      else emo(g, A.item || '🍙', fx, fy - 2, 7);
     }
     paw(g, fx, fy + 1);
     if (bite > 0.9 && d !== 1) px(k === 'drink' ? '#8fd3ff' : '#ffe0a0', mx + (Math.sin(t * 9) > 0 ? 3 : -3), my + 3, 1, 1, g);
@@ -130,7 +138,7 @@ function drawPose(g) {
   } else if (k === 'build') { // 🏰 토닥토닥 쌓기
     const s = Math.sin(t * 9), bx = X + vx * 10 + (vx ? 0 : 6), by = Y - 1;
     paw(g, bx - 3, by - 4 + (s > 0 ? 2 : 0)); paw(g, bx + 3, by - 4 + (s > 0 ? 0 : 2));
-    for (let i = 0; i < 3; i++) { const a = t * 11 + i * 2.1; px(POSE.c || '#e8c98a', bx + Math.cos(a) * 5, by - 2 - Math.abs(Math.sin(a)) * 5, 1, 1, g); }
+    for (let i = 0; i < 3; i++) { const a = t * 11 + i * 2.1; px(A.c || '#e8c98a', bx + Math.cos(a) * 5, by - 2 - Math.abs(Math.sin(a)) * 5, 1, 1, g); }
   } else if (k === 'flute') { // 🎋 피리를 불어요 · 음표가 둥실
     if (d !== 1) { const s = d === 2 ? -1 : 1, x0 = d === 0 ? mx - 5 : mx, x1 = d === 0 ? mx + 6 : mx + s * 9; line(g, '#8fb84a', 1.5, x0, my + 1, x1, my + 2); px('#3f6a2a', (x0 + x1) / 2, my + 1, 1, 1, g); paw(g, x0 + 2, my + 3); paw(g, x1 - (d === 0 ? 2 : s * 2), my + 3); }
     for (let i = 0; i < 2; i++) { const f = (t * 0.7 + i / 2) % 1; g.globalAlpha = 1 - f; g.fillStyle = '#5b4a8a'; emo(g, i ? '♪' : '♫', X + 8 + Math.sin(t * 2 + i) * 4, Y - 26 - f * 14, 7); }
@@ -149,12 +157,44 @@ function drawPose(g) {
     paw(g, hx + vx * (1 - u) * 2, hy - (1 - u) * 4);
   } else if (k === 'look') { // 🔭 까치발 들고 저 멀리
     if (Math.sin(t * 4) > 0) emo(g, '✨', X + 9, Y - 30, 6);
+  } else if (k === 'zen') { // 🧘 방석에 앉아 쉬어요 (나뭇잎 · z 가 둥실)
+    px('#c8503a', X - 7, Y - 2, 14, 3, g); px('#e8784a', X - 6, Y - 3, 12, 1, g);
+    for (let i = 0; i < 2; i++) { const f = (t * 0.5 + i / 2) % 1; g.globalAlpha = 1 - f; emo(g, A.item || (i ? '🍃' : '✨'), X + (i ? -9 : 9) + Math.sin(t + i) * 2, Y - 26 - f * 12, 6); }
+    g.globalAlpha = 1;
+  } else if (k === 'float') { // 🧑‍🚀 무중력: 팔다리를 쭉 펴고 둥실
+    paw(g, X - 9, Y - 16 + Math.sin(t * 3) * 2); paw(g, X + 9, Y - 16 - Math.sin(t * 3) * 2);
+    for (let i = 0; i < 4; i++) { const a = t * 0.8 + i * 1.6; px(i % 2 ? '#fff6a0' : '#ffffff', X + Math.cos(a) * 16, Y - 14 + Math.sin(a) * 9, 1, 1, g); }
+    g.globalAlpha = 0.3; disc('#000000', A.x, A.y, 6, g, 0.35); g.globalAlpha = 1;
+  } else if (k === 'play') { // 🎹 건반을 통통
+    const s = Math.sin(t * 12), kx = X + vx * 6, ky = Y - 9 + (vy < 0 ? -2 : 0);
+    paw(g, kx - 3, ky + (s > 0 ? 1 : 0)); paw(g, kx + 3, ky + (s > 0 ? 0 : 1));
+    for (let i = 0; i < 2; i++) { const f = (t * 0.8 + i / 2) % 1; g.globalAlpha = 1 - f; g.fillStyle = '#c3a6ff'; emo(g, i ? '♪' : '♬', X - 8 + Math.sin(t * 2 + i) * 5, Y - 26 - f * 14, 7); }
+    g.globalAlpha = 1;
   } else if (k === 'inside') { // 🏠 안에서 쉬는 중 (김이 폴폴)
     steam(g, at.x, at.y - 24, t, 4); if (Math.sin(t * 3) > 0) emo(g, '💤', at.x + 10, at.y - 26, 6);
   }
 }
-drawHooks.push((list) => { if (POSE.kind && !POSE.hide && !player.hide) list.push({ y: player.y + 0.5, draw: drawPose }); else if (POSE.kind === 'inside') list.push({ y: player.y + 30, draw: drawPose }); });
+drawHooks.push((list) => { if (POSE.kind && !POSE.hide && !player.hide) list.push({ y: player.y + 0.5, draw: (g) => drawPose(g) }); else if (POSE.kind === 'inside') list.push({ y: player.y + 30, draw: (g) => drawPose(g) }); });
 overlayHooks.push((g) => {
   for (const o of POPS) { const u = o.t / 1.1; g.globalAlpha = Math.min(1, (1 - u) * 3); emo(g, o.e, player.x, player.y - 34 - u * 14 + Math.sin(u * Math.PI) * -3, 10); }
   g.globalAlpha = 1;
+});
+
+/* ---------- 🌐 온라인 친구도 활동 모습이 보여요 ---------- */
+const POSE_KINDS = ['rod', 'pick', 'give', 'dig', 'water', 'cook', 'craft', 'eat', 'drink', 'milk', 'shear', 'build', 'flute', 'read', 'raise', 'throw', 'look', 'inside', 'dance', 'float', 'zen', 'play'];
+// 친구에게 보내는 내 활동 모습 (없으면 null)
+const myPoseNet = () => (POSE.kind ? { k: POSE.kind, i: POSE.item || '', c: POSE.c || '', ok: POSE.ok, d: Math.round(Math.min(POSE.keep ? 99 : POSE.dur, 99) * 10) / 10, ...(POSE.at ? { ax: Math.round(POSE.at.x), ay: Math.round(POSE.at.y) } : {}) } : null);
+function applyPeerPose(p, po) {
+  if (!po || !POSE_KINDS.includes(po.k)) { p.pose = null; return; }
+  const same = p.pose && p.pose.kind === po.k && p.pose.ax === po.ax && p.pose.ay === po.ay;
+  p.pose = { kind: po.k, t: same ? p.pose.t : 0, dur: po.d || POSE_DUR[po.k] || 1, at: typeof po.ax === 'number' ? { x: po.ax, y: po.ay } : null, ax: po.ax, ay: po.ay, item: po.i || null, ok: po.ok !== false, c: /^#[0-9a-f]{3,6}$/i.test(po.c || '') ? po.c : null };
+}
+function updatePeerPoses(dt) { for (const p of ON.peers.values()) if (p.pose) p.pose.t += dt; }
+const peerPoseActor = (p) => ({ ...p.pose, x: p.x, y: p.y, dir: p.dir, look: p.look });
+drawHooks.push((list) => {
+  for (const p of ON.peers.values()) {
+    if (!p.pose || !peerVisible(p)) continue;
+    const A = peerPoseActor(p);
+    list.push({ y: A.kind === 'inside' ? p.y + 30 : p.y + 0.5, draw: (g) => drawPose(g, A) });
+  }
 });

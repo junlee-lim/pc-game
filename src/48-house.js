@@ -235,7 +235,7 @@ function openCatalog() {
     title: '📖 포근 가구 카탈로그',
     desc: () => `사면 바로 집에 배달돼요! <kbd>F</kbd> 로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
     items: () => [
-      ...FURNITURE.filter((f) => !f.season).map((f) => {
+      ...FURNITURE.filter((f) => !f.season && !f.prize).map((f) => {
         const owned = S.furniture.includes(f.id);
         return { label: `${f.emoji} ${f.name}`, right: owned ? '✅ 우리 집에 있어요' : `🪙${f.price}`, dim: !owned && S.coins < f.price, act: () => {
           if (owned) return true;

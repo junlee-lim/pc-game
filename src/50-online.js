@@ -163,6 +163,7 @@ function applyPeer(p, d) {
     if (String(p.isl).startsWith('px:')) p.dir = clamp(Math.round(d.r) || 0, 0, 3);
     const act = typeof d.act === 'string' ? d.act : '';
     if (act !== p.act) { p.act = act; p.tag.textContent = p.name + (ACT_ICON[act] ? ` ${ACT_ICON[act]}` : ''); }
+    applyPeerPose(p, d.po); // 🙆 활동 모습 (59-pose.js)
   }
   if (d.look) p.look = validLook(d.look);
   if (d.eq) p.eq = validEq(d.eq);
@@ -171,7 +172,7 @@ function applyPeer(p, d) {
 // 같은 도트 마을에서, 같은 장면(바깥 '' · 같은 집)에 있을 때 보여요
 const peerVisible = (p) => !p.hid && p.isl === curIslId() && p.room === SC.roomId;
 const POSE_ACTS = ['bath', 'rest', 'ride', 'sleep', 'nap']; // 온천 · 의자 · 회전목마 · 침대는 그 자리 모습으로 따로 그려요
-drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p) && !POSE_ACTS.includes(p.act)) list.push({ y: p.y, c: p }); });
+drawHooks.push((list) => { for (const p of ON.peers.values()) if (peerVisible(p) && !POSE_ACTS.includes(p.act) && !(p.pose && p.pose.kind === 'inside')) list.push({ y: p.y, c: p }); });
 // 해먹에서 낮잠 자는 친구도 해먹에 누운 모습으로
 drawHooks.push((list) => { if (SC !== OUTDOOR || napping) return; for (const p of ON.peers.values()) if (peerVisible(p) && p.act === 'nap') { list.push({ y: HAMMOCK.y + 1, draw: (g) => drawNapper(g, p.look, p.eq) }); break; } });
 nearHooks.push((fx, fy) => {
@@ -186,6 +187,7 @@ function updatePeers(dt) {
     if (p.mv) { p.st += dt * (p.run ? 92 : 58) / 9; p.step = Math.floor(p.st) % 4; } else { p.step = 0; p.st = 0; }
     p.bike = p.act === 'bike' || p.act === 'jump'; // 자전거 탄 친구는 자전거째로 보여요
     p.jt = p.act === 'jump' || p.act === 'hop' ? (p.jt || 0) + dt : 0; p.lift = p.act === 'jump' ? Math.max(0, Math.sin(Math.min(p.jt / 0.65, 1) * Math.PI) * 22) : p.act === 'hop' ? Math.max(0, Math.sin(Math.min(p.jt / 0.42, 1) * Math.PI) * 10) : 0;
+    if (p.pose) p.lift += poseLift(p.pose);
     const vis = peerVisible(p) && state !== 'title';
     p.hidden = !vis;
     if (!vis) { p.tag.style.display = 'none'; continue; }
@@ -315,7 +317,7 @@ function onVisitRes(m) {
 function myState() {
   const mv = Math.hypot(player.x - ON.lastX, player.y - ON.lastY) > 0.3;
   ON.lastX = player.x; ON.lastY = player.y;
-  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: myEq(), look, act: myAct(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null };
+  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: myEq(), look, act: myAct(), po: myPoseNet(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null };
 }
 function netSend(m) { if (ON.connected && ON.ws.readyState === 1) ON.ws.send(JSON.stringify(m)); }
 function connectOnline() {

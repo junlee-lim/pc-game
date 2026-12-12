@@ -215,9 +215,18 @@ const DANCE_ARROW = ['⬆️', '⬇️', '⬅️', '➡️'];
 function openDance(fresh = true) {
   if (fresh) { DANCE.round = 1; }
   DANCE.seq = Array.from({ length: DANCE.round + 2 }, () => Math.floor(Math.random() * 4)); DANCE.got = []; DANCE.show = true;
+  // ⏳ 외우는 시간 (1판 4초 · 2판 5초 · 3판 6초): 다 지나면 저절로 따라 하기로 넘어가요
+  const len = (DANCE.round + 3) * 1000, until = performance.now() + len, id = (DANCE.id = (DANCE.id || 0) + 1);
+  const tick = setInterval(() => {
+    const live = id === DANCE.id && state === 'menu' && menu && String(menu.title).startsWith('🐝');
+    if (!live || !DANCE.show) { clearInterval(tick); return; }
+    if (performance.now() >= until) { DANCE.show = false; sfx.select(); clearInterval(tick); }
+    renderMenu();
+  }, 100);
+  const bar = () => { const k = clamp((until - performance.now()) / len, 0, 1); return `<div style="height:8px;margin:8px auto 0;width:80%;background:#f1e2c4;border-radius:4px;overflow:hidden"><div style="height:100%;width:${(k * 100).toFixed(1)}%;background:${k < 0.3 ? '#ff6b6b' : '#ffc21c'}"></div></div><span style="font-size:.9em">⏳ ${Math.ceil(k * len / 1000)}초 뒤에 따라 해요</span>`; };
   openMenu({
     title: `🐝 꿀벌 춤 따라 하기 (${DANCE.round}/3판)`, side: true,
-    desc: () => DANCE.show ? `꿀벌 아가씨의 춤을 잘 보고 외워요!<br><span style="font-size:1.6em;letter-spacing:4px">${DANCE.seq.map((d) => DANCE_ARROW[d]).join(' ')}</span>` : `방금 본 춤을 순서대로 따라 해요!<br><span style="font-size:1.6em;letter-spacing:4px">${DANCE.got.map((d) => DANCE_ARROW[d]).join(' ') || '…'}</span> (${DANCE.got.length}/${DANCE.seq.length})`,
+    desc: () => DANCE.show ? `꿀벌 아가씨의 춤을 잘 보고 외워요!<br><span style="font-size:1.6em;letter-spacing:4px">${DANCE.seq.map((d) => DANCE_ARROW[d]).join(' ')}</span>${bar()}` : `방금 본 춤을 순서대로 따라 해요!<br><span style="font-size:1.6em;letter-spacing:4px">${DANCE.got.map((d) => DANCE_ARROW[d]).join(' ') || '…'}</span> (${DANCE.got.length}/${DANCE.seq.length})`,
     items: () => DANCE.show ? [{ label: '👀 다 외웠어요!', act: () => { DANCE.show = false; sfx.select(); return true; } }, { label: '그만두기', act: () => false }]
       : [...['⬆️ 위로 붕', '⬇️ 아래로 붕', '⬅️ 왼쪽으로 붕', '➡️ 오른쪽으로 붕'].map((label, d) => ({ label, act: () => {
         DANCE.got.push(d); beep([523, 392, 440, 587][d], 0.15, 'triangle', 0.06);
@@ -276,9 +285,8 @@ ISL_DEFS.fossil = { id: 'fossil', name: '화석섬', emoji: '🦕', seed: 53, gr
   const SK = { x: 26 * T + 8, y: 15 * T + 12 };
   I.anim(SK.x, SK.y, (g, x, y) => drawSkeleton(g, x, y, S.isle.fossils)); I.block(24, 15, 28, 15);
   I.act({ x: SK.x, y: SK.y + 10, r: 22, label: '🦴 공룡 뼈대 살펴보기', action: () => {
-    const has = S.isle.fossils, left = FOSSIL_PARTS.filter(([k]) => !has.includes(k)).map(([, n]) => n);
-    if (!left.length) { say(player, '완성된 공룡 뼈대! 크앙~ 멋지다 🦕', 2.6); return; }
-    toast(`🦴 화석 ${has.length}/${FOSSIL_PARTS.length} · 아직 못 찾은 것: ${left.join(' · ')}`, 4);
+    const has = S.isle.fossils, left = FOSSIL_PARTS.filter(([k]) => !has.includes(k)).map(([k]) => partName(k));
+    toast(`🦴 ${curDino().emoji} ${curDino().name} 화석 ${has.length}/${FOSSIL_PARTS.length} · 아직 못 찾은 것: ${left.join(' · ')}`, 4);
   } });
   resident(I, 31, 14, { color: 0x7fc08a, ears: 'none', accent: 0xffd6a8 }, '거북 박사', ['오오, 화석섬에 온 걸 환영하네! 🐢', '✖ 표시가 있는 곳을 파 보게. 공룡 뼈가 숨어 있을지도 몰라!', '뼈 여덟 조각을 다 모으면 박물관 뼈대가 완성된다네.', '파낸 자리는 하룻밤 지나면 다시 모래가 덮여.'],
     () => sellMenu('🐢 거북 박사의 박물관 매점', '"발굴은 배가 든든해야 하지!"', () => [foodItem('dinobread'), packItem('dinobread')]), { hat: 'straw', face: 'glasses' });
@@ -293,9 +301,9 @@ ISL_DEFS.fossil = { id: 'fossil', name: '화석섬', emoji: '🦕', seed: 53, gr
       doPose('dig', { at: { x: x * T + 8, y: y * T + 12 }, color: '#c8a070', dur: 1.5, done: () => {
         const has = S.isle.fossils, left = FOSSIL_PARTS.filter(([k]) => !has.includes(k)), r = Math.random();
         if (left.length && r < 0.35) {
-          const [k, n] = pick(left); has.push(k); persist(); sfx.fanfare(); addXP(8, '화석 발굴');
-          toast(`🦴 공룡 화석 "${n}"을(를) 찾았어요! (${has.length}/${FOSSIL_PARTS.length}) 박물관 뼈대에 붙였어요`, 3.6);
-          if (has.length === FOSSIL_PARTS.length && !S.isle.fossilDone) { S.isle.fossilDone = true; S.coins += 50; persist(); renderBar(); setTimeout(() => { sfx.fanfare(); toast('🦕 공룡 뼈대 완성! 거북 박사가 감사 선물로 🪙50을 주셨어요', 4.5); }, 2600); }
+          const [k] = pick(left), dn = curDino(); has.push(k); persist(); sfx.fanfare(); addXP(8, '화석 발굴'); popItem('🦴');
+          toast(`🦴 ${dn.emoji} ${dn.name} 화석 "${partName(k)}"을(를) 찾았어요! (${has.length}/${FOSSIL_PARTS.length}) 박물관 앞 뼈대에 붙였어요`, 3.6);
+          if (has.length === FOSSIL_PARTS.length) setTimeout(completeDino, 2400); // 67d-dino.js: 전시 · 인형 · 다음 공룡
         } else if (r < 0.75) { const c = 2 + Math.floor(Math.random() * 5); S.coins += c; persist(); renderBar(); sfx.coin(); say(player, `반짝! 옛날 동전 🪙${c}개!`, 2); }
         else say(player, pick(['오래된 병뚜껑이네… 🫙', '그냥 돌멩이였어 🪨', '조개껍데기 화석! …은 아니고 그냥 조개야']), 2);
       } });
@@ -334,7 +342,7 @@ ISL_DEFS.candy = { id: 'candy', name: '과자섬', emoji: '🍭', seed: 61, grou
 /* ---------- 👻 유령섬 ---------- */
 const GHOST_SPOTS = [[13, 14], [38, 13], [16, 25], [35, 24], [24, 21]];
 const ghostsFound = () => (S.isle.ghostKey === dayKey() ? S.isle.ghosts : []);
-ISL_DEFS.ghost = { id: 'ghost', name: '유령섬', emoji: '👻', seed: 67, ground: G.GRASS, grass: [['#6a8a7a', '#648272', '#709282'], '#4a6a5a', '#8aa898'], desc: '귀여운 유령들의 성 · 밤엔 유령 숨바꼭질', build(I) {
+ISL_DEFS.ghost = { id: 'ghost', name: '유령섬', emoji: '👻', seed: 67, ground: G.GRASS, grass: [['#6a8a7a', '#648272', '#709282'], '#4a6a5a', '#8aa898'], desc: '귀여운 유령들의 성 · 밤엔 유령 술래잡기', build(I) {
   const { sc } = I;
   I.put(ART.ghostCastle(), 26, 11, 8, 14); I.block(22, 7, 30, 11); I.reserve(19, 5, 33, 13);
   for (const [x, y] of [[21, 8], [31, 8]]) sc.lamps.push([x * T + 8, y * T]);
@@ -342,7 +350,7 @@ ISL_DEFS.ghost = { id: 'ghost', name: '유령섬', emoji: '👻', seed: 67, grou
   const BW = { x: 29 * T + 8, y: 14 * T + 12, name: '유령 부우' };
   I.anim(BW.x, BW.y, (g, x, y, t) => drawGhost(g, q(x), q(y), t, 0.95)); I.block(29, 14);
   I.act({ x: BW.x, y: BW.y + 16, r: 18, label: '💬 유령 부우에게 말 걸기', action: () => {
-    sfx.talk(); say(BW, pick(['부우~ 놀랐지? 헤헤, 무섭지 않은 유령이야 👻', '밤이 되면 내 친구 다섯이 섬 곳곳에 숨어. 다 찾아 줄래?', '달빛 블루베리 세 알이면 파이를 구워 줄게~', '낮엔 다들 쿨쿨 자고 있어. 쉿!']), 3.2, BW.name);
+    sfx.talk(); say(BW, pick(['부우~ 놀랐지? 헤헤, 무섭지 않은 유령이야 👻', '밤이 되면 내 친구 다섯이 섬 곳곳에 숨어. 찾으면 도망가니까 꼭 잡아 줘! 같이 사진도 찍자 📸', '달빛 블루베리 세 알이면 파이를 구워 줄게~', '낮엔 다들 쿨쿨 자고 있어. 쉿!']), 3.2, BW.name);
     setTimeout(shopFor('👻 부우네 으스스 빵집', '"부우~ 갓 구운 파이야"', 'berrypie', { moonberry: 3 }, [['moonberry', 3]]), 700);
   } });
   // 👻 숨바꼭질 유령 다섯 (밤에만 나와요)
@@ -350,18 +358,12 @@ ISL_DEFS.ghost = { id: 'ghost', name: '유령섬', emoji: '👻', seed: 67, grou
     I.put(i % 2 ? ART.tomb() : ART.deadTree(), x, y); I.block(x, y);
     const gx = x * T + 18, gy = y * T + 10;
     I.anim(gx, gy + 6, (g, sx, sy, t) => {
-      if (!isNight()) { if (Math.hypot(player.x - gx, player.y - gy) < 40) drawGhost(g, q(sx), q(sy - 6), t, 0.35, true); return; }
+      if (GTAG.on && GTAG.i === i) return; // 도망가는 중
+      if (!isNight()) { if (Math.hypot(player.x - gx, player.y - gy) < 40) drawGhostPal(g, q(sx), q(sy - 6), t, i, 0.35, true); return; }
       const found = ghostsFound().includes(i), d = Math.hypot(player.x - gx, player.y - gy);
-      drawGhost(g, q(sx), q(sy - 6), t, found ? 0.9 : Math.max(0.06, 1 - d / 70));
+      drawGhostPal(g, q(sx), q(sy - 6), t, i, found ? 0.9 : Math.max(0.06, 1 - d / 70));
     });
-    I.act({ x: gx, y: gy + 8, get r() { return isNight() && !ghostsFound().includes(i) ? 16 : 0; }, label: '👻 찾았다!', action: () => {
-      if (S.isle.ghostKey !== dayKey()) { S.isle.ghostKey = dayKey(); S.isle.ghosts = []; }
-      S.isle.ghosts.push(i); persist(); beep(880, 0.2, 'sine', 0.06); beep(1100, 0.25, 'sine', 0.05, 0.12);
-      say({ x: gx, y: gy }, pick(['으앗, 들켰다! 👻', '부우~ 너 눈 밝구나!', '헤헤, 다음엔 더 꼭꼭 숨을 거야']), 2.4, '꼬마 유령');
-      const n = S.isle.ghosts.length;
-      if (n >= GHOST_SPOTS.length && S.isle.ghostDone !== dayKey()) { S.isle.ghostDone = dayKey(); S.coins += 10; persist(); renderBar(); addXP(10, '유령 숨바꼭질'); setTimeout(() => { sfx.fanfare(); toast('👻 유령 다섯을 모두 찾았어요! 부우가 🪙10을 줬어요 (다음 밤에 또 숨어요)', 4); }, 1400); }
-      else toast(`👻 유령 ${n}/${GHOST_SPOTS.length} 찾았어요`, 2);
-    } });
+    I.act({ x: gx, y: gy + 8, get r() { return isNight() && !GTAG.on && !ghostsFound().includes(i) ? 16 : 0; }, label: '👻 찾았다!', action: () => ghostFound(i, gx, gy) }); // 🏃 술래잡기 (67f-ghost.js)
   });
   for (const [x, y] of [[11, 19], [19, 16], [32, 18], [40, 20], [21, 27], [30, 27]]) { pickSpot(I, ART.moonBush(true), x, y, 'moonberry', '🫐 달빛 블루베리 따기', 45, () => (Math.random() < 0.3 ? 2 : 1), ART.moonBush(false)); sc.lamps.push([x * T + 8, y * T + 6]); }
   I.zone('🏰 유령 성', 19, 5, 33, 15);
