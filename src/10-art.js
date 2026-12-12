@@ -261,7 +261,15 @@ function drawCritter(g, x, y, look, dir, step, t, eq) {
   const hat = eq.hat;
   if (hat === 'party') { for (let i = 0; i < 9; i++) px(i % 3 === 0 ? '#ffd166' : '#ff8fb1', x - 4 + i * 0.45, hy - 7 - i, 9 - i, 1, g); disc('#ffffff', x, hy - 17, 1, g); }
   else if (hat === 'straw') { px('#c98a2e', x - 10, hy - 6, 20, 2, g); px('#e9b54a', x - 6, hy - 11, 12, 6, g); px('#d9455f', x - 6, hy - 7, 12, 2, g); px('#f3cf6a', x - 9, hy - 6, 18, 1, g); }
-  else if (hat === 'crown' || hat === 'helmet') { px('#e9b54a', x - 5, hy - 10, 10, 4, g); for (let i = 0; i < 3; i++) px('#e9b54a', x - 5 + i * 4, hy - 13, 2, 3, g); px('#d9455f', x - 1, hy - 9, 2, 2, g); }
+  else if (hat === 'helmet') { // 🧑‍🚀 머리를 감싼 동그란 유리 헬멧 + 흰 목 테두리 + 안테나
+    const R = 11, cy = hy - 1, rowW = (yy) => Math.floor(Math.sqrt(Math.max(0, R * R + R * 0.6 - yy * yy)));
+    g.globalAlpha = 0.22; disc('#bfe8ff', x, cy, R, g); g.globalAlpha = 1;
+    for (let yy = -R; yy <= R; yy++) { const w = rowW(yy), pw = Math.max(1, w - rowW(yy + (yy < 0 ? 1 : -1)) + 1); if (yy <= -R + 1 || yy >= R - 1) px('#d8ecf8', x - w, cy + yy, w * 2 + 1, 1, g); else { px('#d8ecf8', x - w, cy + yy, Math.min(pw, w), 1, g); px('#d8ecf8', x + w - Math.min(pw, w) + 1, cy + yy, Math.min(pw, w), 1, g); } }
+    px('#ffffff', x - 7, cy - 6, 2, 1, g); px('#ffffff', x - 8, cy - 5, 1, 2, g); px('#ffffff', x + 5, cy - 8, 1, 1, g); // 유리 반짝
+    px('#f4f4f8', x - 8, cy + R - 2, 17, 3, g); px('#9aa6b8', x - 8, cy + R, 17, 1, g); px('#5d8fd6', x - 2, cy + R - 1, 5, 1, g); // 목 테두리
+    px('#9aa6b8', x + 6, cy - R - 3, 1, 4, g); px(Math.sin(t * 4) > 0 ? '#ff5c6a' : '#ffd84a', x + 5, cy - R - 5, 3, 2, g); // 안테나 불빛
+  }
+  else if (hat === 'crown') { px('#e9b54a', x - 5, hy - 10, 10, 4, g); for (let i = 0; i < 3; i++) px('#e9b54a', x - 5 + i * 4, hy - 13, 2, 3, g); px('#d9455f', x - 1, hy - 9, 2, 2, g); }
   else if (hat === 'ribbon' || hat === 'blossom' || hat === 'flower') { const c = hat === 'blossom' ? '#ffb4c8' : '#ff6b8a'; px(c, x + 2, hy - 9, 4, 4, g); px(c, x + 7, hy - 9, 4, 4, g); px(shade(0xff6b8a, 0.7), x + 5, hy - 8, 3, 2, g); }
   else if (hat === 'melonhat') { disc('#3f9a3a', x, hy - 7, 7, g, 0.5); disc('#e8423a', x, hy - 8, 6, g, 0.4); px('#2b1a12', x - 2, hy - 9, 1, 1, g); px('#2b1a12', x + 2, hy - 8, 1, 1, g); }
   else if (hat === 'beret') { disc('#d9622b', x - 1, hy - 7, 7, g, 0.45); px('#a8461c', x - 1, hy - 11, 2, 2, g); }
