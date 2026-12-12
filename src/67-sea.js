@@ -98,7 +98,7 @@ ISL_DEFS.sea = { id: 'sea', name: '바닷속 섬', emoji: '🫧', seed: 17, grou
     const st = { t: 0 };
     I.block(x, y);
     I.anim(x * T + 8, y * T + 15, (g, sx, sy, t) => drawSeaweed(g, sx - 1, sy, t, st.t > 0 ? 8 : 22));
-    I.act({ x: x * T + 8, y: y * T + 18, get r() { return st.t <= 0 ? 16 : 0; }, label: '🌿 미역 따기', action: () => { st.t = 30; bagAdd('seaweed', 1 + (Math.random() < 0.3 ? 1 : 0)); renderBar(); sfx.ding(); say(player, '🌿 싱싱한 미역 획득!', 1.6); } });
+    I.act({ x: x * T + 8, y: y * T + 18, get r() { return st.t <= 0 ? 16 : 0; }, label: '🌿 미역 따기', action: () => { st.t = 30 * GROW_MUL; bagAdd('seaweed', 1 + (Math.random() < 0.3 ? 1 : 0)); renderBar(); sfx.ding(); say(player, '🌿 싱싱한 미역 획득!', 1.6); } });
     seaTimers.push(st);
   }
   // 🪼 해파리 통통 (밟으면 높이 튀어 올라요)

@@ -9,14 +9,17 @@ const FOODS = {
   mochi: { name: '딸기 찹쌀떡', emoji: '🍓', price: 8, line: '말랑말랑 새콤달콤~ 봄 맛이야! 🌸' },
   hwachae: { name: '수박 화채', emoji: '🍉', price: 8, line: '시원하고 달콤해~ 여름 최고! 🌻' },
   goguma: { name: '군고구마', emoji: '🍠', price: 8, line: '앗 뜨거! 호호~ 달달하다 🍂' },
-  coconut: { name: '코코넛 주스', emoji: '🥥', price: 6, line: '쪼옥~ 달콤하고 시원해! 🌴' },
-  soup: { name: '숲 버섯 수프', emoji: '🍲', price: 9, line: '후~ 후~ 숲 향기가 나! 🍄' },
-  berrymilk: { name: '딸기 우유', emoji: '🍼', price: 6, line: '달콤해~ 콧수염이 생겼어! 🍓' },
+  coconut: { name: '코코넛 주스', emoji: '🥥', price: 9, hp: 28, line: '쪼옥~ 달콤하고 시원해! 🌴' },
+  soup: { name: '숲 버섯 수프', emoji: '🍲', price: 13, hp: 37, line: '후~ 후~ 숲 향기가 나! 🍄' },
+  berrymilk: { name: '딸기 우유', emoji: '🍼', price: 9, hp: 28, line: '달콤해~ 콧수염이 생겼어! 🍓' },
   tanghulu: { name: '딸기 탕후루', emoji: '🍡', price: 6, line: '와삭! 달콤새콤해~ 🍓' },
   parfait: { name: '딸기 파르페', emoji: '🍨', price: 12, line: '한 숟갈 한 숟갈이 행복해~ 💕' },
   cloudcandy: { name: '구름 솜사탕', emoji: '🍭', price: 0, line: '입에 넣자마자 스르르~ 몸이 가벼워져! ☁️' },
   cocoa: { name: '마시멜로 코코아', emoji: '☕', price: 8, line: '몸이 사르르 녹는다~ ⛄' },
 };
+// 🧑‍🍳 만들 수도 · 살 수도 있는 음식(코코넛 주스 · 버섯 수프 · 딸기 우유): 사 먹으면 비싸고, 직접 만들면 재료만 들고 체력이 더 차요
+// hp: 먹으면 차는 체력 (값과 따로) · HOMEMADE_HP: 직접 만든 것은 이만큼 더
+const HOMEMADE_HP = 15;
 const EXTRA_BAG = {
   melon: { name: '수박', emoji: '🍉' }, coco: { name: '코코넛', emoji: '🥥' }, mushroom: { name: '숲 버섯', emoji: '🍄' },
   berry: { name: '딸기', emoji: '🍓' }, jam: { name: '딸기 잼', emoji: '🫙' }, milk: { name: '신선한 우유', emoji: '🥛' },

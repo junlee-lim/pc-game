@@ -56,7 +56,8 @@ function placeBag() {
 function useBagItem(it) {
   if (it.wear) { S.equipped[it.wear.slot] = it.wear.id; persist(); sfx.select(); say(player, `${it.emoji} 어때? 잘 어울리지?`, 2.4); renderBar(); return; } // 소품 쓰기 (쓰던 건 가방으로)
   if (!(S.bag[it.k] > 0)) return;
-  bagAdd(it.k, -1); eatHP(it.k); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
+  const home = homemadeN(it.k) > 0; if (home) S.homemade[it.k] = homemadeN(it.k) - 1; // 직접 만든 것부터 먹어요
+  bagAdd(it.k, -1); eatHP(it.k, home); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
   if (FOODS[it.k]) daily('eat');
 }
 function openBag() {
@@ -66,7 +67,7 @@ function openBag() {
     title: '🎒 내 가방',
     desc: () => (barItems().length ? '먹을 것을 고르면 먹고, 소품을 고르면 머리 · 얼굴 · 손에 써요.' : '가방이 텅 비어 있어요. 먹자골목에서 음식을 사 보세요!'),
     items: () => [
-      ...barItems().map((it) => ({ label: `${it.emoji} ${escHtml(it.name)}`, right: it.wear ? '소품 · 쓰기' : `${it.n}개 · 먹기`, act: () => { useBagItem(it); return true; } })),
+      ...barItems().map((it) => ({ label: `${it.emoji} ${escHtml(it.name)}`, right: it.wear ? '소품 · 쓰기' : `${it.n}개${homemadeN(it.k) ? ` (🧑‍🍳 손수 ${homemadeN(it.k)})` : ''} · 먹기`, act: () => { useBagItem(it); return true; } })),
       { label: '닫기', act: () => false },
     ],
   });

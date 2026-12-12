@@ -396,7 +396,7 @@ const S = {
 };
 S.clock = ((S.clock % 1440) + 1440) % 1440; // 예전 2D 버전이 1440 을 넘겨 저장했을 수 있어요
 function persist() { for (const k of Object.keys(S)) save.set(k, k === 'clock' ? Math.round(S.clock) : S[k]); }
-const bagAdd = (k, n = 1) => { S.bag[k] = Math.max(0, (S.bag[k] || 0) + n); if (!S.bag[k]) delete S.bag[k]; persist(); };
+const bagAdd = (k, n = 1) => { S.bag[k] = Math.max(0, (S.bag[k] || 0) + n); if (!S.bag[k]) delete S.bag[k]; if (S.homemade && S.homemade[k] > (S.bag[k] || 0)) S.homemade[k] = S.bag[k] || 0; persist(); }; // 직접 만든 음식 개수도 가방보다 많지 않게
 
 // 3D 버전에서 쓰던 0xRRGGBB 숫자 색 → CSS 색, 밝게/어둡게
 const css = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);
@@ -493,14 +493,17 @@ const FOODS = {
   mochi: { name: '딸기 찹쌀떡', emoji: '🍓', price: 8, line: '말랑말랑 새콤달콤~ 봄 맛이야! 🌸' },
   hwachae: { name: '수박 화채', emoji: '🍉', price: 8, line: '시원하고 달콤해~ 여름 최고! 🌻' },
   goguma: { name: '군고구마', emoji: '🍠', price: 8, line: '앗 뜨거! 호호~ 달달하다 🍂' },
-  coconut: { name: '코코넛 주스', emoji: '🥥', price: 6, line: '쪼옥~ 달콤하고 시원해! 🌴' },
-  soup: { name: '숲 버섯 수프', emoji: '🍲', price: 9, line: '후~ 후~ 숲 향기가 나! 🍄' },
-  berrymilk: { name: '딸기 우유', emoji: '🍼', price: 6, line: '달콤해~ 콧수염이 생겼어! 🍓' },
+  coconut: { name: '코코넛 주스', emoji: '🥥', price: 9, hp: 28, line: '쪼옥~ 달콤하고 시원해! 🌴' },
+  soup: { name: '숲 버섯 수프', emoji: '🍲', price: 13, hp: 37, line: '후~ 후~ 숲 향기가 나! 🍄' },
+  berrymilk: { name: '딸기 우유', emoji: '🍼', price: 9, hp: 28, line: '달콤해~ 콧수염이 생겼어! 🍓' },
   tanghulu: { name: '딸기 탕후루', emoji: '🍡', price: 6, line: '와삭! 달콤새콤해~ 🍓' },
   parfait: { name: '딸기 파르페', emoji: '🍨', price: 12, line: '한 숟갈 한 숟갈이 행복해~ 💕' },
   cloudcandy: { name: '구름 솜사탕', emoji: '🍭', price: 0, line: '입에 넣자마자 스르르~ 몸이 가벼워져! ☁️' },
   cocoa: { name: '마시멜로 코코아', emoji: '☕', price: 8, line: '몸이 사르르 녹는다~ ⛄' },
 };
+// 🧑‍🍳 만들 수도 · 살 수도 있는 음식(코코넛 주스 · 버섯 수프 · 딸기 우유): 사 먹으면 비싸고, 직접 만들면 재료만 들고 체력이 더 차요
+// hp: 먹으면 차는 체력 (값과 따로) · HOMEMADE_HP: 직접 만든 것은 이만큼 더
+const HOMEMADE_HP = 15;
 const EXTRA_BAG = {
   melon: { name: '수박', emoji: '🍉' }, coco: { name: '코코넛', emoji: '🥥' }, mushroom: { name: '숲 버섯', emoji: '🍄' },
   berry: { name: '딸기', emoji: '🍓' }, jam: { name: '딸기 잼', emoji: '🫙' }, milk: { name: '신선한 우유', emoji: '🥛' },
@@ -1677,7 +1680,8 @@ function placeBag() {
 function useBagItem(it) {
   if (it.wear) { S.equipped[it.wear.slot] = it.wear.id; persist(); sfx.select(); say(player, `${it.emoji} 어때? 잘 어울리지?`, 2.4); renderBar(); return; } // 소품 쓰기 (쓰던 건 가방으로)
   if (!(S.bag[it.k] > 0)) return;
-  bagAdd(it.k, -1); eatHP(it.k); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
+  const home = homemadeN(it.k) > 0; if (home) S.homemade[it.k] = homemadeN(it.k) - 1; // 직접 만든 것부터 먹어요
+  bagAdd(it.k, -1); eatHP(it.k, home); sfx.coin(); say(player, (FOODS[it.k] && FOODS[it.k].line) || `${it.emoji} 냠냠!`, 2.6); renderBar();
   if (FOODS[it.k]) daily('eat');
 }
 function openBag() {
@@ -1687,7 +1691,7 @@ function openBag() {
     title: '🎒 내 가방',
     desc: () => (barItems().length ? '먹을 것을 고르면 먹고, 소품을 고르면 머리 · 얼굴 · 손에 써요.' : '가방이 텅 비어 있어요. 먹자골목에서 음식을 사 보세요!'),
     items: () => [
-      ...barItems().map((it) => ({ label: `${it.emoji} ${escHtml(it.name)}`, right: it.wear ? '소품 · 쓰기' : `${it.n}개 · 먹기`, act: () => { useBagItem(it); return true; } })),
+      ...barItems().map((it) => ({ label: `${it.emoji} ${escHtml(it.name)}`, right: it.wear ? '소품 · 쓰기' : `${it.n}개${homemadeN(it.k) ? ` (🧑‍🍳 손수 ${homemadeN(it.k)})` : ''} · 먹기`, act: () => { useBagItem(it); return true; } })),
       { label: '닫기', act: () => false },
     ],
   });
@@ -2055,7 +2059,11 @@ function gainHP(n, why = '') {
   if (got > 0) HP.pop = { text: `❤️ +${got}${why ? ' · ' + why : ''}`, until: performance.now() + 1800 };
 }
 // 먹은 것에 따라 차는 양: 비싼 음식일수록 많이 (재료는 조금)
-const eatHP = (k) => { const f = FOODS[k]; gainHP(f ? clamp(10 + f.price * 3, 12, 40) : 8, '냠냠'); };
+// homemade: 직접 만든 음식은 체력이 더 차요 (HOMEMADE_HP)
+const eatHP = (k, homemade = false) => { const f = FOODS[k]; const base = f ? f.hp ?? clamp(10 + f.price * 3, 12, 40) : 8; gainHP(base + (homemade ? HOMEMADE_HP : 0), homemade ? '손수 만든 맛' : '냠냠'); };
+// 가방 속 직접 만든 음식 개수 (가방에 있는 개수보다 많을 수 없어요)
+if (!S.homemade) S.homemade = save.get('homemade', {});
+const homemadeN = (k) => Math.min(S.homemade[k] || 0, S.bag[k] || 0);
 
 // ---------- 45-life.js ----------
 /* =========================================================
@@ -4381,16 +4389,20 @@ const needsText = (needs) => Object.entries(needs).map(([k, n]) => `${EXTRA_BAG[
 function craftMenu(title, needs, foodKey) {
   const f = FOODS[foodKey];
   openMenu({
-    title, desc: () => `재료: ${needsText(needs)} · 가방: ${Object.keys(needs).map((k) => `${EXTRA_BAG[k].emoji}×${S.bag[k] || 0}`).join(' ')}<br>${f.emoji} ${f.name}`,
+    title, desc: () => `재료: ${needsText(needs)} · 가방: ${Object.keys(needs).map((k) => `${EXTRA_BAG[k].emoji}×${S.bag[k] || 0}`).join(' ')}<br>${f.emoji} ${f.name} · 직접 만들면 체력이 더 차요 (❤️ +${HOMEMADE_HP})`,
     items: () => [
-      { label: '만들어서 바로 먹기', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); eatHP(foodKey); sfx.coin(); say(player, f.line || `${f.emoji} 냠냠!`, 2.6); daily('eat'); daily('craft'); addXP(3, '요리'); renderBar(); return false; } },
-      { label: '만들어서 가방에 담기 🎒', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); bagAdd(foodKey); sfx.ok(); toast(`${f.emoji} ${f.name}을(를) 만들어 가방에 담았어요`); daily('craft'); addXP(3, '요리'); renderBar(); return true; } },
+      { label: '만들어서 바로 먹기', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); eatHP(foodKey, true); sfx.coin(); say(player, f.line || `${f.emoji} 냠냠!`, 2.6); daily('eat'); daily('craft'); addXP(3, '요리'); renderBar(); return false; } },
+      { label: '만들어서 가방에 담기 🎒', dim: !hasAll(needs), act: () => { if (!hasAll(needs)) { sfx.no(); toast(`재료가 모자라요 (${needsText(needs)})`); return true; } for (const [k, n] of Object.entries(needs)) bagAdd(k, -n); S.homemade[foodKey] = homemadeN(foodKey) + 1; bagAdd(foodKey); sfx.ok(); toast(`${f.emoji} 손수 만든 ${f.name}을(를) 가방에 담았어요 (먹으면 체력 +${HOMEMADE_HP} 더)`); daily('craft'); addXP(3, '요리'); renderBar(); return true; } },
       { label: '그만두기', act: () => false },
     ],
   });
 }
 // 줍는 곳: 다시 생길 때까지 숨어 있어요 (art 두 개: 있을 때 · 없을 때(선택))
+// 🌱 섬 특산물이 다시 자라는 시간은 GROW_MUL 배 (예: 버섯 45초 × 6 = 4분 30초)
+const GROW_MUL = 6;
+const waitText = (t) => { t = Math.ceil(t); return t >= 60 ? `${Math.floor(t / 60)}분${t % 60 ? ` ${t % 60}초` : ''}` : `${t}초`; };
 function pickSpot(I, a, tx, ty, key, label, respawn = 40, amount = () => 1, emptyArt = null) {
+  respawn *= GROW_MUL;
   const o = I.put(a, tx, ty); I.block(tx, ty);
   const st = { t: 0 };
   if (emptyArt) { o.full = a; o.empty = emptyArt; }
@@ -4493,9 +4505,9 @@ const ISL_DEFS = {
     I.anim(37 * T + 8, 12 * T + 14, (g, x, y, t) => drawWindmill(g, q(x), q(y), t)); I.block(37, 11, 37, 12); I.reserve(35, 8, 39, 14);
     let milkT = 0; milkTimers.push(() => milkT);
     I.put(ART.cow(), 17, 14); I.block(16, 14, 18, 14);
-    I.act({ x: 17 * T + 8, y: 15.4 * T, r: 20, get label() { return milkT > 0 ? `🐮 음매가 쉬는 중이에요 (${Math.ceil(milkT)}초)` : '🐮 젖소 음매에게서 우유 짜기'; }, action: () => {
+    I.act({ x: 17 * T + 8, y: 15.4 * T, r: 20, get label() { return milkT > 0 ? `🐮 음매가 쉬는 중이에요 (${waitText(milkT)})` : '🐮 젖소 음매에게서 우유 짜기'; }, action: () => {
       if (milkT > 0) { say(player, '음매가 조금 쉬어야 한대~ 🐮', 1.8); return; }
-      milkT = 30; bagAdd('milk'); renderBar(); beep(180, 0.6, 'sawtooth', 0.04); say(player, '🥛 신선한 우유 한 병! "음매~"', 2);
+      milkT = 30 * GROW_MUL; bagAdd('milk'); renderBar(); beep(180, 0.6, 'sawtooth', 0.04); say(player, '🥛 신선한 우유 한 병! "음매~"', 2);
     } });
     milkTick.push((dt) => { milkT = Math.max(0, milkT - dt); });
     resident(I, 30, 14, { color: 0xffe0b8, ears: 'bear', accent: 0xff8fb1 }, '딸기 아저씨', ['허허, 딸기섬에 잘 왔구나! 🍓', '밭에서 빨갛게 익은 딸기는 마음대로 따 가렴. 금방 또 열려!', '딸기 3개를 가져오면 달콤한 잼을 만들어 주마~'],
@@ -4529,9 +4541,9 @@ const ISL_DEFS = {
     I.act({ x: 31 * T + 8, y: 28.4 * T, r: 18, label: '🛠️ 기념품으로 하늘섬 꾸미기 (F)', action: () => startSkyDeco() });
     let sheepT = 0; milkTick.push((dt) => { sheepT = Math.max(0, sheepT - dt); });
     const sh = I.put(ART.sheep(), 18, 9); I.block(17, 9, 19, 9); I.reserve(15, 7, 21, 11);
-    I.act({ x: 18 * T + 8, y: 10.4 * T, r: 20, get label() { return sheepT > 0 ? `🐑 몽글이 털이 다시 자라는 중 (${Math.ceil(sheepT)}초)` : '🐑 구름 양 몽글이 털 깎기'; }, action: () => {
+    I.act({ x: 18 * T + 8, y: 10.4 * T, r: 20, get label() { return sheepT > 0 ? `🐑 몽글이 털이 다시 자라는 중 (${waitText(sheepT)})` : '🐑 구름 양 몽글이 털 깎기'; }, action: () => {
       if (sheepT > 0) { say(player, '털이 아직 덜 자랐어~ 조금만 기다리자 🐑', 2); return; }
-      sheepT = 40; bagAdd('fluff', 2); renderBar(); beep(330, 0.3, 'triangle', 0.06); say(player, '☁️ 몽실몽실 구름 솜 2개! "메에~"', 2.2);
+      sheepT = 40 * GROW_MUL; bagAdd('fluff', 2); renderBar(); beep(330, 0.3, 'triangle', 0.06); say(player, '☁️ 몽실몽실 구름 솜 2개! "메에~"', 2.2);
     } });
     I.put(ART.candyMachine(), 33, 10); I.block(33, 10); I.reserve(31, 8, 35, 12);
     I.act({ x: 33 * T + 8, y: 11.4 * T, r: 18, label: '🍭 구름 솜사탕 만들기 (☁️2)', action: () => craftMenu('🍭 구름 솜사탕 기계', { fluff: 2 }, 'cloudcandy') });
@@ -6459,7 +6471,7 @@ ISL_DEFS.sea = { id: 'sea', name: '바닷속 섬', emoji: '🫧', seed: 17, grou
     const st = { t: 0 };
     I.block(x, y);
     I.anim(x * T + 8, y * T + 15, (g, sx, sy, t) => drawSeaweed(g, sx - 1, sy, t, st.t > 0 ? 8 : 22));
-    I.act({ x: x * T + 8, y: y * T + 18, get r() { return st.t <= 0 ? 16 : 0; }, label: '🌿 미역 따기', action: () => { st.t = 30; bagAdd('seaweed', 1 + (Math.random() < 0.3 ? 1 : 0)); renderBar(); sfx.ding(); say(player, '🌿 싱싱한 미역 획득!', 1.6); } });
+    I.act({ x: x * T + 8, y: y * T + 18, get r() { return st.t <= 0 ? 16 : 0; }, label: '🌿 미역 따기', action: () => { st.t = 30 * GROW_MUL; bagAdd('seaweed', 1 + (Math.random() < 0.3 ? 1 : 0)); renderBar(); sfx.ding(); say(player, '🌿 싱싱한 미역 획득!', 1.6); } });
     seaTimers.push(st);
   }
   // 🪼 해파리 통통 (밟으면 높이 튀어 올라요)
