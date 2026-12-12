@@ -243,6 +243,7 @@ function openPauseMenu() {
       { label: '📒 친구 수첩', right: 'K', act: () => { setTimeout(() => openFriendBook(openPauseMenu), 0); return false; } },
       { label: '📸 사진 찍기', right: 'P', act: () => { setTimeout(startPhoto, 0); return false; } },
       { label: '⚙️ 설정', right: '소리 · 저장 코드 · 설치', act: () => { setTimeout(openSettings, 0); return false; } },
+      { label: '🚪 처음 화면으로', right: '저장하고 나가기', act: () => { setTimeout(goTitle, 0); return false; } },
       { label: '닫기', act: () => false },
     ],
   });
@@ -318,9 +319,37 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => keys.delete(normKey(e)));
 addEventListener('blur', () => keys.clear());
 
+/* ---------- 🚪 처음 화면으로 (저장하고 타이틀로) ---------- */
+function goTitle() {
+  persist(); keys.clear();
+  if (follower) setFollower(null);
+  state = 'title';
+  $('title').classList.remove('hidden');
+  ['clock', 'bar', 'help', 'place', 'prompt'].forEach((id) => $(id) && $(id).classList.add('hidden'));
+  helpDot.classList.add('hidden'); guideBox.classList.add('hidden'); mmCanvas.classList.add('hidden');
+  sfx.ok(); toast('💾 저장했어요. 다시 시작하면 이어서 놀 수 있어요', 3);
+}
+
+/* ---------- 📱 휴대폰은 가로로 ---------- */
+// 안드로이드: 시작할 때 전체 화면 + 가로 고정 (아이폰은 막혀 있어서 안내만 보여 줘요)
+function goLandscape() {
+  if (!document.body.classList.contains('touch')) return;
+  const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch {} };
+  const el = document.documentElement, standalone = matchMedia('(display-mode: standalone)').matches;
+  if (!standalone && !document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(lock, lock);
+  else lock();
+}
+// 세로로 들고 있으면 "가로로 돌려 주세요" 안내 (세로로 할래요를 누르면 이번엔 안 보여요)
+const rotateTip = document.createElement('div');
+rotateTip.id = 'rotateTip';
+rotateTip.innerHTML = '<div class="box panel"><div class="ph">📱</div><h2>휴대폰을 가로로 돌려 주세요 🔄</h2><p>가로로 하면 마을이 더 넓게 보이고 조작도 편해요</p><p class="small">돌려도 그대로라면 화면 회전 잠금을 꺼 주세요<br>(아이폰: 제어 센터의 🔒 자물쇠 버튼 · 안드로이드: 빠른 설정의 자동 회전)</p><button type="button">세로로 그냥 할래요</button></div>';
+document.body.appendChild(rotateTip);
+rotateTip.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); document.body.classList.add('portrait-ok'); });
+
 function startGame() {
-  state = 'play';
+  state = 'play'; goLandscape();
   $('title').classList.add('hidden');
+  if (GUIDE.on) guideBox.classList.remove('hidden');
   ['clock', 'bar'].forEach((id) => $(id).classList.remove('hidden'));
   setHelp(save.get('helpOpen', true));
   mmCanvas.classList.remove('hidden');
