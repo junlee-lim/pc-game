@@ -1759,7 +1759,7 @@ function startGame() {
 
 // ---------- 41-hp.js ----------
 /* =========================================================
-   💪 체력 — 걷고 달리면 조금씩 줄고, 음식을 먹거나 집 침대에서 자면 차요
+   💪 체력 — 걷고 달리면(자전거 포함) 조금씩 줄고, 음식을 먹거나 집 침대에서 자면 차요
    체력이 다 떨어지면 달릴 수 없고 천천히 걸어요.
    바닥난 채로 계속 돌아다니면 😵 쓰러져요 → 집에서 깨어나요 (병원비 코인 · 시간이 흘러요)
    ========================================================= */
@@ -1770,7 +1770,7 @@ S.hp = clamp(+S.hp || 0, 0, 100);
 const hpTired = () => S.hp <= 0;
 function updateHP(dt) {
   if (state !== 'play' || SC.id === 'house') return; // 집 안에서는 줄지 않아요
-  const rate = !player.moving ? 0.025 : riding ? 0.07 : player.running && !hpTired() ? 0.3 : 0.12;
+  const rate = !player.moving ? 0.025 : (riding || player.running) && !hpTired() ? 0.3 : 0.12; // 자전거도 달리기만큼 체력이 빨리 줄어요
   S.hp = Math.max(0, S.hp - rate * dt);
   if ((HP.saveT += dt) > 8) { HP.saveT = 0; save.set('hp', Math.round(S.hp * 10) / 10); }
   if (S.hp <= 30 && HP.warned < 1) { HP.warned = 1; toast('💪 체력이 줄었어요. 🍙 음식을 먹거나 집 🛏️ 침대에서 자면 다시 차요', 4); }
