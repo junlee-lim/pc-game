@@ -224,7 +224,7 @@ function buildFriendRoom(name) {
   const sc = buildRoom({ id: 'friend:' + name, roomId: 'npc' + name, w: 12, d: 9, wall: D.wall, stripe: D.stripe, floor: 'tile', floorColor: D.floorColor, accent: D.accent, name: `🏡 ${name}네 집` });
   D.decor(sc);
   const t = roomPut(sc, ROOM_ART.table, -0.5, 1.6, 3, 1);
-  sc.inter.push({ ...roomPos(sc, -0.5, 2.8), r: 20, label: '🏡 같이 놀기 (차 · 간식 · 보드게임 · 이야기 · 노래)', action: () => openHangout(name) });
+  sc.inter.push({ ...roomPos(sc, -0.5, 2.8), r: 20, label: '🏡 같이 놀기 (차 · 간식 · 말판 놀이 · 이야기 · 노래)', action: () => openHangout(name) });
   const hs = FRIEND_HOUSES.find((h) => h[0] === name);
   addExit(sc, () => ({ x: hs[2] * T + 8, y: (hs[3] + 1.6) * T }), () => {
     const n = npcByName(name); if (n && n.sc === sc) { n.sc = OUTDOOR; n.x = hs[2] * T + 24; n.y = (hs[3] + 1.8) * T; n.tx = null; n.wait = 2; }
