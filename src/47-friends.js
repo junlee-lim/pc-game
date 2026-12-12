@@ -85,6 +85,7 @@ function talkTo(n) {
       { label: '🎁 선물하기', right: gifts().length ? `${gifts().length}가지` : '가방이 비었어요', dim: !gifts().length, act: () => { if (!gifts().length) { toast('가방에 선물할 게 없어요. 먹자골목이나 텃밭에서 구해 보세요!'); return true; } setTimeout(() => openNpcGift(n, gifts), 0); return false; } },
       { label: '🛍️ 좋아하는 건 어디서 구해?', act: () => { askWhere(n); return false; } },
       ...(lv >= 3 ? [follower === n ? { label: '👋 산책 그만하기', act: () => { setFollower(null); return false; } } : { label: '🚶 같이 산책하자', act: () => { setFollower(n); return false; } }] : []),
+      ...(lv >= DRESS_LV ? [{ label: '👗 꾸며 주기', right: lv >= DRESS_FACE_LV ? '소품 · 표정 · 안경' : '소품', act: () => { setTimeout(() => openDressMenu(n), 0); return false; } }] : []),
       ...(lv >= 1 && SC.outdoor ? [{ label: `🏡 ${n.name}네 집에 놀러 가기`, act: () => { setTimeout(() => visitFriendHouse(n.name), 0); return false; } }] : []),
       { label: '닫기', act: () => false },
     ],
@@ -154,7 +155,7 @@ NEW_DAY_HOOKS.push(() => {
   if (b) setTimeout(() => { sfx.fanfare(); toast(`🎂 오늘은 ${b.name}의 생일이에요! 선물을 주면 아주 기뻐할 거예요`, 4.5); }, 4800);
 });
 // 생일인 친구는 고깔모자를 써요 (그릴 때 eq.hat 대신)
-function npcEq(n) { return isBirthday(n.name) ? { hat: 'party' } : {}; }
+function npcEq(n) { return dressEq(n); } // 👗 꾸며 준 소품 (생일엔 고깔모자) — 47b-dress.js
 
 /* ---------- 📒 친구 수첩 (K) ---------- */
 // back: 돌아갈 곳 (Esc 메뉴에서 열면 메뉴로, K 로 열면 창을 닫아요)
@@ -186,7 +187,8 @@ function openFriendPage(n) {
     title: `📒 ${n.name} <small style="font-weight:normal;color:#8a5a33">${info.intro}</small>`,
     desc: () => `${hearts(n.name)} · 🎂 생일 ${bdayText(n.name)}${isBirthday(n.name) ? ' (오늘!)' : ''}<br>${friendHeartProgress(n.name)}<br>`
       + (known ? `💖 좋아하는 것: <b>${bagName(info.fav)}</b><br>🛍️ ${whereText(info.fav)}<br>💦 싫어하는 것: ${bagName(info.dislike)}`
-        : `💖 좋아하는 것: ??? <small>(하트 2개가 되거나 맞는 선물을 주면 알 수 있어요)</small><br>💡 힌트: <b>${whereText(info.fav, true)}</b>에서 구할 수 있대요`),
+        : `💖 좋아하는 것: ??? <small>(하트 2개가 되거나 맞는 선물을 주면 알 수 있어요)</small><br>💡 힌트: <b>${whereText(info.fav, true)}</b>에서 구할 수 있대요`)
+      + ((S.dressKnown[n.name] || []).length ? `<br>👗 좋아하는 소품: ${S.dressKnown[n.name].map(itemName).join(' · ')}` : friendLv(n.name) >= DRESS_LV ? '<br>👗 꾸며 주기에서 좋아하는 소품을 찾아봐요' : ''),
     items: () => [{ label: '◀ 뒤로 가기', right: '수첩으로', act: () => { setTimeout(() => openFriendBook(), 0); return false; } }],
   });
 }
