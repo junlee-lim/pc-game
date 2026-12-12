@@ -111,6 +111,13 @@ function enterMyHouse() {
   goScene(sc, sc.door.x, sc.door.y - 14, 1, () => say(player, '역시 집이 최고야~ 🏠', 2.5));
 }
 const inMyHouse = () => SC.id === 'home' && !roomOwner;
+// 🏠 어디서든 바로 내 집으로 (다른 섬 · 친구 집에서도)
+function goHome() {
+  if (state !== 'play') { toast('지금은 집에 갈 수 없어요. 하던 걸 먼저 마쳐요 🙂'); return; }
+  if (inMyHouse()) { toast('🏠 벌써 집이에요!'); return; }
+  if (follower) { say(follower, '다음에 또 놀자! 👋', 2.4, follower.name); setFollower(null); }
+  roomOwner = null; enterMyHouse(); toast('🏠 집으로 슝~', 2);
+}
 function rebuildMyHouse() { if (!inMyHouse()) return; const sc = buildHouseRoom(S, null); SC = sc; player.x = clamp(player.x, T * 1.5, (sc.MW - 1.5) * T); player.y = clamp(player.y, T * 3.5, (sc.MH - 2) * T); }
 
 /* ---------- 침대 · 카탈로그 · 집 넓히기 · 월세 ---------- */

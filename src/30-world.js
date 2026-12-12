@@ -41,14 +41,18 @@ function updateNPCs(dt) {
 
 /* ---------- 플레이어 ---------- */
 let stepT = 0, curZone = null, zoneT = 0;
+// 📱 휴대폰 조이스틱: 미는 방향 그대로(8방향보다 부드럽게) 걸어요. m = 얼마나 밀었는지 (0~1)
+const JOY = { on: false, x: 0, y: 0, m: 0 };
 function updatePlayer(dt) {
   let dx = 0, dy = 0;
-  if (state === 'play') {
+  const joy = state === 'play' && JOY.on && JOY.m > 0.2;
+  if (joy) { dx = JOY.x; dy = JOY.y; }
+  else if (state === 'play') {
     if (down('KeyW', 'ArrowUp')) dy -= 1; if (down('KeyS', 'ArrowDown')) dy += 1;
     if (down('KeyA', 'ArrowLeft')) dx -= 1; if (down('KeyD', 'ArrowRight')) dx += 1;
   }
   player.moving = !!(dx || dy);
-  player.running = down('ShiftLeft', 'ShiftRight') && !hpTired(); // 체력이 바닥나면 못 달려요
+  player.running = (down('ShiftLeft', 'ShiftRight') || (joy && JOY.m > 0.92)) && !hpTired(); // 체력이 바닥나면 못 달려요 · 조이스틱은 끝까지 밀어야 달려요
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);

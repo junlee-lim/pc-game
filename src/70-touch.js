@@ -19,15 +19,16 @@ if (TOUCH) {
   pad.id = 'touchPad';
   pad.innerHTML = `
     <div id="joy"><div id="joyKnob"></div></div>
+    <div id="tsys">
+      <button class="tb small" data-k="Escape" title="메뉴 · 닫기">☰</button>
+      <button class="tb small" data-k="KeyN" title="지도">🗺️</button>
+      <button class="tb small" data-k="KeyT" title="채팅">💬</button>
+    </div>
     <div id="tbtns">
       <div id="tctx"></div>
       <div class="trow">
-        <button class="tb small" data-k="Escape" title="메뉴 · 닫기">☰</button>
-        <button class="tb small" data-k="KeyN" title="지도">🗺️</button>
-        <button class="tb small" data-k="KeyT" title="채팅">💬</button>
-      </div>
-      <div class="trow">
         <button class="tb small hidden" id="tbike" data-k="KeyB" title="자전거 타기 · 내리기">🚲</button>
+        <button class="tb small" id="thome" title="내 집 가기">🏠</button>
         <button class="tb small" data-k="KeyF" title="먹기 · 꾸미기">🍙</button>
       </div>
       <div class="trow big">
@@ -36,40 +37,64 @@ if (TOUCH) {
       </div>
     </div>`;
   document.body.appendChild(pad);
+  // 왼쪽 화면 아무 곳이나 누르면 그 자리에 조이스틱이 나와요 (패널 · 버튼 아래에 깔려 있어요)
+  const zone = document.createElement('div');
+  zone.id = 'joyZone';
+  $('game').after(zone);
 
   // ---- 버튼: 누르는 동안 키를 누른 것처럼 ----
-  const press = (b) => { b.classList.add('on'); sendKey(b.dataset.k); };
-  const release = (b) => { b.classList.remove('on'); sendKey(b.dataset.k, 'keyup'); };
+  const press = (b) => { b.classList.add('on'); if (b.dataset.k) sendKey(b.dataset.k); };
+  const release = (b) => { b.classList.remove('on'); if (b.dataset.k) sendKey(b.dataset.k, 'keyup'); };
   pad.addEventListener('pointerdown', (e) => { const b = e.target.closest('.tb'); if (!b) return; e.preventDefault(); b.setPointerCapture(e.pointerId); press(b); });
   pad.addEventListener('pointerup', (e) => { const b = e.target.closest('.tb'); if (b) release(b); });
   pad.addEventListener('pointercancel', (e) => { const b = e.target.closest('.tb'); if (b) release(b); });
+  $('thome').addEventListener('click', () => goHome());
 
   // ---- 조이스틱 ----
+  // 미는 방향과 세기를 그대로 써요 (JOY). 메뉴 · 미니게임용으로 방향키 신호도 같이 보내요
   const joy = $('joy'), knob = $('joyKnob');
-  let joyId = null, held = new Set();
+  let joyId = null, held = new Set(), cx = 0, cy = 0;
   const setDirs = (want) => {
     for (const k of held) if (!want.has(k)) { held.delete(k); sendKey(k, 'keyup'); }
     for (const k of want) if (!held.has(k)) { held.add(k); sendKey(k); }
   };
   const joyMove = (e) => {
-    const r = joy.getBoundingClientRect(), R = r.width / 2;
-    let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
-    const d = Math.hypot(dx, dy), lim = R * 0.62;
+    const R = joy.offsetWidth / 2;
+    let dx = e.clientX - cx, dy = e.clientY - cy;
+    const d = Math.hypot(dx, dy), lim = R * 0.7;
     if (d > lim) { dx = (dx / d) * lim; dy = (dy / d) * lim; }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const m = Math.min(1, d / lim), nx = dx / Math.max(d, 1), ny = dy / Math.max(d, 1);
+    JOY.on = true; JOY.m = m; JOY.x = nx; JOY.y = ny;
     const want = new Set();
-    if (d > R * 0.18) {
-      const nx = dx / Math.max(d, 1), ny = dy / Math.max(d, 1);
-      if (nx > 0.38) want.add('ArrowRight'); if (nx < -0.38) want.add('ArrowLeft');
-      if (ny > 0.38) want.add('ArrowDown'); if (ny < -0.38) want.add('ArrowUp');
-      if (d > R * 0.58 && state === 'play') want.add('ShiftLeft'); // 끝까지 밀면 달려요
+    if (m > 0.3) { // 방향키 신호는 메뉴 · 미니게임용 (8방향)
+      if (nx > 0.42) want.add('ArrowRight'); if (nx < -0.42) want.add('ArrowLeft');
+      if (ny > 0.42) want.add('ArrowDown'); if (ny < -0.42) want.add('ArrowUp');
     }
     setDirs(want);
   };
-  const joyEnd = () => { joyId = null; knob.style.transform = ''; setDirs(new Set()); joy.classList.remove('on'); };
-  joy.addEventListener('pointerdown', (e) => { e.preventDefault(); joyId = e.pointerId; joy.setPointerCapture(e.pointerId); joy.classList.add('on'); joyMove(e); });
-  joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyMove(e); });
-  joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+  const placeJoy = (x, y) => { // 조이스틱 판을 손가락 자리로 (화면 밖으로 안 나가게)
+    const R = joy.offsetWidth / 2;
+    cx = clamp(x, R + 6, innerWidth - R - 6); cy = clamp(y, R + 6, innerHeight - R - 6);
+    joy.style.left = `${cx - R}px`; joy.style.top = `${cy - R}px`; joy.style.bottom = 'auto';
+  };
+  const joyStart = (e, float) => {
+    e.preventDefault(); if (joyId !== null) return;
+    joyId = e.pointerId; try { e.target.setPointerCapture(e.pointerId); } catch {} joy.classList.add('on');
+    if (float) placeJoy(e.clientX, e.clientY);
+    else { const r = joy.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+    joyMove(e);
+  };
+  const joyEnd = (e) => {
+    if (e && e.pointerId !== undefined && e.pointerId !== joyId) return;
+    joyId = null; knob.style.transform = ''; setDirs(new Set()); joy.classList.remove('on');
+    JOY.on = false; JOY.m = 0; joy.style.left = joy.style.top = joy.style.bottom = ''; // 제자리로
+  };
+  for (const el of [joy, zone]) {
+    el.addEventListener('pointerdown', (e) => joyStart(e, el === zone));
+    el.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyMove(e); });
+    el.addEventListener('pointerup', joyEnd); el.addEventListener('pointercancel', joyEnd); el.addEventListener('lostpointercapture', joyEnd);
+  }
   // 메뉴에서는 조이스틱을 계속 밀고 있으면 한 칸씩 계속 움직여요
   let joyRep = 0;
   setInterval(() => { if (state !== 'menu' || !held.size) { joyRep = 0; return; } if (++joyRep > 3) for (const k of held) if (k.startsWith('Arrow')) sendKey(k); }, 110);
@@ -99,6 +124,8 @@ if (TOUCH) {
     ctxBox.innerHTML = list.map(([k, t]) => `<button class="tb ctx" data-k="${k}">${t}</button>`).join('');
     document.body.classList.toggle('t-photo', key === 'photo');
     pad.classList.toggle('hidden', key === 'title' || cover);
+    zone.classList.toggle('hidden', key === 'title' || cover);
+    $('thome').classList.toggle('hidden', key !== 'play' && key !== 'menu');
   };
   // 🚲 버튼은 자전거를 빌렸을 때만 보여요
   const bikeBtn = $('tbike');
@@ -129,7 +156,7 @@ if (TOUCH) {
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 조이스틱 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🍙 먹기 · 소품 쓰기(집에선 가구)<br>🚲 버튼은 자전거를 빌리면 나와요 · 가방 칸을 두 번 누르면 먹거나 써요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🍙 먹기 · 소품 쓰기(집에선 가구)<br>🚲 버튼은 자전거를 빌리면 나와요 · 가방 칸을 두 번 누르면 먹거나 써요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")
