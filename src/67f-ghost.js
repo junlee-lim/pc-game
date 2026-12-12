@@ -28,7 +28,7 @@ function drawGhostPal(g, x, y, t, i, a = 1, sleepy = false) {
 // 술래잡기 상태 (화면 하나에 한 마리만)
 const GTAG = { on: false, i: -1, x: 0, y: 0, phase: '', t: 0, home: null, say: 0 };
 const GTAG_BOX = [10 * T, 12 * T, 41 * T, 28 * T]; // 이 안에서만 도망가요
-const GTAG_TIME = 30;
+const GTAG_TIME = 15; // 15초 안에 잡아요
 function ghostFound(i, gx, gy) {
   if (GTAG.on) return;
   Object.assign(GTAG, { on: true, i, x: gx, y: gy - 4, phase: 'boo', t: 0, home: { x: gx, y: gy }, say: 2.5 });
@@ -47,7 +47,7 @@ function updateGhostTag(dt) {
     if (GTAG.t > GTAG_TIME) { // 놓쳤어요: 원래 자리로 숨어요
       say(GTAG, '헤헤, 다음에 또 놀자~ 👻', 2, `꼬마 유령 ${GHOST_PALS[GTAG.i].name}`); toast('👻 유령이 다시 숨어 버렸어요… 숨은 곳을 또 찾아봐요', 3); GTAG.on = false; return;
     }
-    const tired = clamp(GTAG.t / 18, 0, 1); // 오래 도망가면 지쳐요
+    const tired = clamp(GTAG.t / 10, 0, 1); // 오래 도망가면 지쳐요
     let sp, vx, vy;
     if (d < 95) { sp = 70 - tired * 34; vx = dx / d; vy = dy / d; const w = Math.sin(GTAG.t * 3.1 + GTAG.i) * 0.7; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
     else { sp = 14; vx = Math.sin(GTAG.t * 0.9); vy = Math.cos(GTAG.t * 1.3); if (GTAG.say <= 0) { GTAG.say = 4; say(GTAG, pick(['여기야 여기~ 👻', '느림보~ 헤헤', '부우~ 못 잡지?']), 1.6); } }

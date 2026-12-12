@@ -211,6 +211,7 @@
     .tb.hidden { display: none; }
     #tctx { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 70vw; }
     .tb { font: bold 16px 'Galmuri11', monospace; color: var(--wood-dark); background: var(--paper); border: 4px solid var(--wood-dark); box-shadow: inset 0 0 0 3px var(--wood-light), 0 4px 0 rgba(40, 20, 8, .45); touch-action: none; padding: 0; opacity: .92; }
+    .tb.lit { background: #ffb4c8; color: #7a1f3a; }
     .tb.on { background: #ffe9a8; transform: translateY(3px); box-shadow: inset 0 0 0 3px var(--wood-light); }
     .tb.small { width: 44px; height: 44px; border-radius: 10px; font-size: 19px; }
     .tb.mid { width: 60px; height: 60px; border-radius: 50%; font-size: 22px; margin-bottom: 4px; }
@@ -1501,7 +1502,7 @@ function updateNPCs(dt) {
 /* ---------- 플레이어 ---------- */
 let stepT = 0, curZone = null, zoneT = 0;
 // 📱 휴대폰 조이스틱: 미는 방향 그대로(8방향보다 부드럽게) 걸어요. m = 얼마나 밀었는지 (0~1)
-const JOY = { on: false, x: 0, y: 0, m: 0 };
+const JOY = { on: false, x: 0, y: 0, m: 0, run: false }; // run: 📱 C 버튼으로 켠 달리기
 function updatePlayer(dt) {
   let dx = 0, dy = 0;
   const joy = state === 'play' && JOY.on && JOY.m > 0.2;
@@ -1515,7 +1516,7 @@ function updatePlayer(dt) {
     if (down('ArrowLeft')) dx -= 1; if (down('ArrowRight')) dx += 1;
   }
   player.moving = !!(dx || dy);
-  player.running = (down('ShiftLeft', 'ShiftRight') || (joy && JOY.m > 0.92)) && !hpTired(); // 체력이 바닥나면 못 달려요 · 조이스틱은 끝까지 밀어야 달려요
+  player.running = (down('ShiftLeft', 'ShiftRight') || (joy && (JOY.m > 0.92 || JOY.run))) && !hpTired(); // 체력이 바닥나면 못 달려요 · 조이스틱은 끝까지 밀어야 달려요
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);
@@ -8544,7 +8545,7 @@ function drawGhostPal(g, x, y, t, i, a = 1, sleepy = false) {
 // 술래잡기 상태 (화면 하나에 한 마리만)
 const GTAG = { on: false, i: -1, x: 0, y: 0, phase: '', t: 0, home: null, say: 0 };
 const GTAG_BOX = [10 * T, 12 * T, 41 * T, 28 * T]; // 이 안에서만 도망가요
-const GTAG_TIME = 30;
+const GTAG_TIME = 15; // 15초 안에 잡아요
 function ghostFound(i, gx, gy) {
   if (GTAG.on) return;
   Object.assign(GTAG, { on: true, i, x: gx, y: gy - 4, phase: 'boo', t: 0, home: { x: gx, y: gy }, say: 2.5 });
@@ -8563,7 +8564,7 @@ function updateGhostTag(dt) {
     if (GTAG.t > GTAG_TIME) { // 놓쳤어요: 원래 자리로 숨어요
       say(GTAG, '헤헤, 다음에 또 놀자~ 👻', 2, `꼬마 유령 ${GHOST_PALS[GTAG.i].name}`); toast('👻 유령이 다시 숨어 버렸어요… 숨은 곳을 또 찾아봐요', 3); GTAG.on = false; return;
     }
-    const tired = clamp(GTAG.t / 18, 0, 1); // 오래 도망가면 지쳐요
+    const tired = clamp(GTAG.t / 10, 0, 1); // 오래 도망가면 지쳐요
     let sp, vx, vy;
     if (d < 95) { sp = 70 - tired * 34; vx = dx / d; vy = dy / d; const w = Math.sin(GTAG.t * 3.1 + GTAG.i) * 0.7; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
     else { sp = 14; vx = Math.sin(GTAG.t * 0.9); vy = Math.cos(GTAG.t * 1.3); if (GTAG.say <= 0) { GTAG.say = 4; say(GTAG, pick(['여기야 여기~ 👻', '느림보~ 헤헤', '부우~ 못 잡지?']), 1.6); } }
@@ -9062,6 +9063,7 @@ if (TOUCH) {
         <button class="tb small" data-k="KeyF" title="가방 열기 · 꾸미기">🎒</button>
       </div>
       <div class="trow big">
+        <button class="tb mid" id="trun" title="달리기 켜기 · 끄기">C</button>
         <button class="tb mid" data-k="Space" title="점프 · 낚시 · 미니게임">B</button>
         <button class="tb main" data-k="KeyE" title="말 걸기 · 이용하기">A</button>
       </div>
@@ -9079,6 +9081,9 @@ if (TOUCH) {
   pad.addEventListener('pointerup', (e) => { const b = e.target.closest('.tb'); if (b) release(b); });
   pad.addEventListener('pointercancel', (e) => { const b = e.target.closest('.tb'); if (b) release(b); });
   $('thome').addEventListener('click', () => goHome());
+  // 🏃 C: 한 번 누르면 달리기 켜짐 (조이스틱을 조금만 밀어도 달려요) · 다시 누르면 꺼짐
+  const runBtn = $('trun');
+  runBtn.addEventListener('click', () => { JOY.run = !JOY.run; runBtn.classList.toggle('lit', JOY.run); sfx.select(); toast(JOY.run ? '🏃 달리기 켜짐! 조이스틱을 밀면 달려요 (C 다시 누르면 꺼져요)' : '🚶 달리기 꺼짐', 1.8); });
 
   // ---- 조이스틱 ----
   // 미는 방향과 세기를 그대로 써요 (JOY). 메뉴 · 미니게임용으로 방향키 신호도 같이 보내요
@@ -9191,15 +9196,15 @@ if (TOUCH) {
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀거나 C 버튼을 켜면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")
-  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', F: '🎒', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
+  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Shift: 'C', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', F: '🎒', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
   const fixKbd = (root) => { for (const k of root.querySelectorAll ? root.querySelectorAll('kbd:not([data-t])') : []) { k.dataset.t = 1; const t = k.textContent.trim(); if (KEY_NAME[t]) k.textContent = KEY_NAME[t]; } };
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'KBD') fixKbd(n.parentNode); else fixKbd(n); } }).observe(document.body, { childList: true, subtree: true });
   fixKbd(document.body);
-  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, '']];
+  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/Shift/g, 'C 버튼'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, '']];
   const touchText = (t) => TEXT_FIX.reduce((a, [re, to]) => a.replace(re, to), String(t));
   const toast0 = toast;
   toast = (text, dur) => toast0(touchText(text), dur);
