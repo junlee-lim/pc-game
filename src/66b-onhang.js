@@ -1,7 +1,7 @@
 /* =========================================================
    🌐 온라인 친구와 집에서 같이 놀기
    🍵 차 마시기 · 🍪 간식 나눠 먹기 · 🎲 주사위 말판 놀이 · 🎵 노래 부르기
-   - 내 집이나 친구 집에서, 같은 방에 있는 친구 옆에서 E → 🏡 집에서 같이 놀기
+   - 친구 집에 놀러 가서(또는 친구가 내 집에 놀러 오면) 방 가운데 탁자 앞에서 E → 놀이 고르기
    - 신청한 사람은 식탁 왼쪽, 받은 사람은 오른쪽에 앉아요 (노래는 나란히 서요)
    - 말판 놀이는 각자 자기 차례에 주사위를 굴리고, 굴린 눈을 친구에게 보내 두 화면이 같이 움직여요
    - 아무 키나 누르면 그만해요. 끝까지 하면 놀이마다 하루 한 번 XP 를 받아요
@@ -30,24 +30,30 @@ function ohSpots(sc, seat) {
 const OH = { on: false, a: '', gid: 0, peerId: 0, role: 0, t: 0, li: 0, lines: [], back: null, noteT: 0, sc: null, rolls: [], miss: 0, win: false, out: null, inc: null };
 let ohSeq = 1;
 const ohDone = (a) => S.visited[`on_${a}`] === dayKey();
-const ohCanStart = () => ['play', 'chat'].includes(state) && SC.id === 'home';
+const ohCanStart = () => ['play', 'chat'].includes(state) && SC.id === 'home' && SC.hasTable; // 탁자가 있는 1층에서
 
 /* ---------- 신청하기 ---------- */
-function openOnHangMenu(p) {
+// list: 같은 방에 있는 친구들 (여럿이면 누구와 놀지 먼저 골라요)
+function openOnHangMenu(list) {
   sfx.ok();
+  if (list.length > 1) {
+    openMenu({ title: '🍵 누구와 놀까요?', items: () => [...list.filter((q) => ON.peers.has(q.id)).map((q) => ({ label: `${escHtml(q.name)}님`, act: () => { setTimeout(() => openOnHangMenu([q]), 0); return false; } })), { label: '그만두기', act: () => false }] });
+    return;
+  }
+  const p = list[0];
   openMenu({
-    title: `🏡 ${escHtml(p.name)}님과 집에서 같이 놀기`,
+    title: `🍵 ${escHtml(p.name)}님과 탁자에서 놀기`,
     desc: () => '뭐 하고 놀까? 친구가 받으면 식탁에 마주 앉아요.<br>끝까지 하면 ⭐ XP (놀이마다 하루 한 번)',
     items: () => [
       ...OH_IDS.map((a) => ({ label: OH_ACTS[a].label, right: ohDone(a) ? '✅ 오늘 했어요' : '', act: () => { ohAsk(p, a); return false; } })),
-      { label: '◀ 뒤로', act: () => { setTimeout(() => openPeerMenu(p), 0); return false; } },
+      { label: '그만두기', act: () => false },
     ],
   });
 }
 function ohAsk(p, a) {
   if (!ON.connected || !ON.peers.has(p.id)) { sfx.no(); toast('🌐 친구와 연결되어 있지 않아요'); return; }
   if (OH.on || OH.out) { toast('🏡 이미 친구에게 신청했어요. 잠깐 기다려 봐요'); return; }
-  if (SC.id !== 'home' || !peerVisible(p)) { sfx.no(); toast('🏡 같은 집 안에 있을 때 할 수 있어요'); return; }
+  if (!SC.hasTable || !peerVisible(p)) { sfx.no(); toast('🍵 친구와 같은 방의 탁자에서 할 수 있어요'); return; }
   const gid = ohSeq++ * 1000 + Math.floor(Math.random() * 1000);
   OH.out = { gid, to: p.id, a, timer: setTimeout(() => { if (OH.out && OH.out.gid === gid) { OH.out = null; toast(`🏡 ${p.name}님이 대답이 없어요`, 2.5); } }, 20000) };
   netSend({ t: 'hang', to: p.id, gid, step: 'ask', a });
@@ -144,7 +150,7 @@ ONPLAY.hang = (m) => {
     }
     if (OH.on || OH.out || OH.inc || !ohCanStart() || !peerVisible(p)) {
       netSend({ t: 'hang', to: m.from, gid: m.gid, step: 'busy' });
-      toast(`🏡 ${p.name}님이 "${OH_ACTS[m.a].label}"를 하자고 했어요. 같은 집 안에서 하던 걸 마치고 다시 신청해 봐요`, 3.2);
+      toast(`🏡 ${p.name}님이 "${OH_ACTS[m.a].label}"를 하자고 했어요. 탁자가 있는 방에서 하던 걸 마치고 다시 신청해 봐요`, 3.2);
       return;
     }
     OH.inc = { gid: m.gid, from: m.from, a: m.a };
