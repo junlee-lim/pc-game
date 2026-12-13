@@ -100,12 +100,12 @@ const id20 = (v) => { const s = str(v, 20); return /^[a-z0-9_]+$/i.test(s) ? s :
 const cleanHouse = (h) => {
   if (!h || typeof h !== 'object') return null;
   const layout = {};
-  if (h.layout && typeof h.layout === 'object') for (const [k, v] of Object.entries(h.layout).slice(0, 40)) {
+  if (h.layout && typeof h.layout === 'object') for (const [k, v] of Object.entries(h.layout).slice(0, 80)) {
     if (id20(k) && Array.isArray(v)) layout[k] = [num(v[0], 50), num(v[1], 50), num(v[2], 20), !!v[3], v[4] ? 1 : 0];
   }
   return {
     houseLv: Math.max(1, Math.min(3, Math.round(num(h.houseLv, 3)) || 1)),
-    furniture: Array.isArray(h.furniture) ? h.furniture.slice(0, 40).map(id20).filter(Boolean) : [],
+    furniture: Array.isArray(h.furniture) ? h.furniture.slice(0, 80).map(id20).filter(Boolean) : [],
     layout,
     f2: !!h.f2, // 🪜 2층이 있어요
     style: cleanStyle(h.style), // 🎨 벽지 · 바닥 · 침대 · 옷장 · 탁자

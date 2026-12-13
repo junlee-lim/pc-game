@@ -11,6 +11,13 @@ const FURNITURE = [
   { id: 'radio', name: '레트로 라디오', emoji: '📻', price: 30 }, { id: 'petbed', name: '펫 쿠션', emoji: '🐾', price: 30 },
   { id: 'sakurapot', name: '벚꽃 분재', emoji: '🌸', price: 0, season: 'spring' }, { id: 'fan', name: '하늘색 선풍기', emoji: '🌀', price: 0, season: 'summer' },
   { id: 'pumpkin', name: '호박 랜턴', emoji: '🎃', price: 0, season: 'autumn' }, { id: 'xtree', name: '미니 크리스마스 트리', emoji: '🎄', price: 0, season: 'winter' },
+  // 🪜 2층 카탈로그 (up: 2층 받침대에서만 팔아요 · 사면 2층에 놓여요)
+  { id: 'beanbag', name: '말랑 빈백 소파', emoji: '🛋️', price: 35, up: true }, { id: 'piano', name: '꼬마 피아노', emoji: '🎹', price: 45, up: true },
+  { id: 'easel', name: '그림 이젤', emoji: '🎨', price: 25, up: true }, { id: 'globe', name: '빙글 지구본', emoji: '🌍', price: 24, up: true },
+  { id: 'starlamp', name: '별빛 무드등', emoji: '⭐', price: 22, up: true }, { id: 'playtent', name: '꼬마 놀이 텐트', emoji: '⛺', price: 40, up: true },
+  { id: 'rocker', name: '흔들 목마', emoji: '🐴', price: 32, up: true }, { id: 'cacti', name: '선인장 삼총사', emoji: '🌵', price: 18, up: true },
+  { id: 'drum', name: '통통 작은 북', emoji: '🥁', price: 20, up: true }, { id: 'cloudrug', name: '구름 러그', emoji: '☁️', price: 22, up: true },
+  { id: 'gclock', name: '괘종시계', emoji: '🕰️', price: 38, up: true }, { id: 'aquabowl', name: '해파리 유리병', emoji: '🪼', price: 30, up: true },
 ];
 const HOUSE_LEVELS = [null, { w: 13, d: 9, rent: 50, name: '아담한 방' }, { w: 17, d: 11, rent: 50, name: '넓은 방', cost: 250, lv: 3 }, { w: 21, d: 13, rent: 100, name: '커다란 방', cost: 600, lv: 6 }];
 const RENT_EVERY = 5;
@@ -90,9 +97,11 @@ const STAIR_ART = {
 };
 const STAIR_POS = (hd) => [-1.9, -hd + 1.4]; // 위쪽 벽 앞 (침대와 책장 사이)
 // 3D 버전 기본 자리 (아담한 방 기준, 가운데에서 몇 칸)
-const FURN_DEFAULT = { rug: [0, 0.5], plant: [-5.7, 3.5], tank: [-5.8, 0.6], shelf: [0.6, -4], lamp: [-3.4, -3.9], teddy: [-3.4, -2.2], radio: [5.8, 3.5], sakurapot: [5.7, 2.1], fan: [-2.2, -3.6], pumpkin: [3.3, -3.7], xtree: [-1.8, 2.6], petbed: [3.4, 1.6] };
+const FURN_DEFAULT = { rug: [0, 0.5], plant: [-5.7, 3.5], tank: [-5.8, 0.6], shelf: [0.6, -4], lamp: [-3.4, -3.9], teddy: [-3.4, -2.2], radio: [5.8, 3.5], sakurapot: [5.7, 2.1], fan: [-2.2, -3.6], pumpkin: [3.3, -3.7], xtree: [-1.8, 2.6], petbed: [3.4, 1.6],
+  beanbag: [-4.4, 1.4], piano: [-4.8, -3.6], easel: [1.5, -3.6], globe: [-0.1, -3.7], starlamp: [-5.8, 3.4], playtent: [3.4, 1.8], rocker: [-2.4, 2.8], cacti: [5.8, 3.5], drum: [1, 3.2], cloudrug: [0, 0.8], gclock: [-5.8, -1.4], aquabowl: [5.8, 1.6] };
 // [가로 칸, 막는 칸(가로, 세로)] — 러그는 바닥에 깔려요
-const FURN_SIZE = { rug: [0, 0, 0], plant: [1, 1, 1], tank: [1, 1, 2], shelf: [2, 2, 1], lamp: [1, 1, 1], teddy: [1, 1, 1], radio: [1, 1, 1], sakurapot: [1, 1, 1], fan: [1, 1, 1], pumpkin: [1, 1, 1], xtree: [1, 1, 1], petbed: [0, 0, 0] };
+const FURN_SIZE = { rug: [0, 0, 0], plant: [1, 1, 1], tank: [1, 1, 2], shelf: [2, 2, 1], lamp: [1, 1, 1], teddy: [1, 1, 1], radio: [1, 1, 1], sakurapot: [1, 1, 1], fan: [1, 1, 1], pumpkin: [1, 1, 1], xtree: [1, 1, 1], petbed: [0, 0, 0],
+  beanbag: [2, 2, 1], piano: [2, 2, 1], easel: [1, 1, 1], globe: [1, 1, 1], starlamp: [1, 1, 1], playtent: [2, 2, 1], rocker: [2, 2, 1], cacti: [1, 1, 1], drum: [1, 1, 1], cloudrug: [0, 0, 0], gclock: [1, 1, 1], aquabowl: [1, 1, 1] };
 
 /* ---------- 가구 · 방 물건 그림 ---------- */
 const FURN_ART = {
@@ -109,6 +118,23 @@ const FURN_ART = {
   xtree: () => art(22, 34, 11, 32, (g) => { shadow(g, 11, 32, 6); px('#ff6f6f', 7, 26, 8, 6, g); for (let i = 0; i < 3; i++) { const w = 18 - i * 5; for (let r = 0; r < 8; r++) px('#4fae6a', 11 - (w * r) / 16, 18 - i * 7 + r, (w * r) / 8 + 1, 1, g); } px('#ffd34d', 10, 1, 3, 3, g); for (let i = 0; i < 6; i++) px(['#ff6f6f', '#ffd166', '#9fd6ff'][i % 3], 6 + ((i * 7) % 11), 9 + i * 3, 2, 2, g); }),
 };
 FURN_ART.petbed = () => art(26, 18, 13, 12, (g) => { shadow(g, 13, 13, 11); disc('#c98aa0', 13, 10, 12, g, 0.55); disc('#ffd6e2', 13, 9, 10, g, 0.5); disc('#fff0f5', 13, 9, 6.5, g, 0.45); px('#e8a8bc', 11, 8, 4, 2, g); for (const [dx, dy] of [[-2, -2], [0, -3], [2, -2]]) px('#e8a8bc', 13 + dx - 1, 8 + dy, 1, 1, g); });
+// 🪜 2층 가구 그림
+Object.assign(FURN_ART, {
+  beanbag: () => art(32, 26, 16, 24, (g) => { shadow(g, 16, 24, 13); disc('#ff9f6b', 16, 16, 13, g, 0.62); disc('#ffb88a', 15, 14, 10, g, 0.6); disc('#ffd0a8', 13, 11, 5, g, 0.6); px('#e07a4a', 9, 18, 14, 1, g); }),
+  piano: () => art(34, 30, 17, 28, (g) => { shadow(g, 17, 28, 14); px('#3a2a3a', 2, 6, 30, 16, g); px('#5a3a5a', 3, 7, 28, 6, g); px('#ffffff', 3, 14, 28, 6, g); for (let i = 0; i < 9; i++) px('#3a2a3a', 5 + i * 3, 14, 1, 6, g); for (const i of [0, 1, 3, 4, 5, 7, 8]) px('#2a1a2a', 6 + i * 3, 14, 2, 3, g); px('#3a2a3a', 4, 22, 3, 6, g); px('#3a2a3a', 27, 22, 3, 6, g); px('#ffd84a', 14, 3, 6, 4, g); px('#ffffff', 15, 4, 4, 2, g); }),
+  easel: () => art(24, 36, 12, 34, (g) => { shadow(g, 12, 34, 7); px('#a8743a', 4, 6, 2, 28, g); px('#a8743a', 18, 6, 2, 28, g); px('#8a5a2b', 11, 10, 2, 24, g); px('#ffffff', 3, 4, 18, 16, g); px('#9fd6ff', 4, 5, 16, 7, g); px('#7fd07a', 4, 12, 16, 7, g); disc('#ffd84a', 15, 8, 2, g); px('#ff8fb1', 7, 13, 2, 2, g); px('#ff8fb1', 10, 14, 2, 2, g); px('#8a5a2b', 2, 20, 20, 2, g); }),
+  globe: () => art(18, 28, 9, 26, (g) => { shadow(g, 9, 26, 5); px('#8a5a2b', 5, 24, 8, 2, g); px('#c8a050', 8, 19, 2, 5, g); disc('#5d9fe0', 9, 11, 7, g); px('#6fc26a', 5, 7, 4, 3, g); px('#6fc26a', 10, 11, 4, 4, g); px('#6fc26a', 6, 14, 3, 2, g); px('#ffffff', 6, 6, 2, 1, g); g.strokeStyle = '#c8a050'; g.lineWidth = 1; g.beginPath(); g.arc(9, 11, 8.5, -2.2, 1.2); g.stroke(); }),
+  starlamp: () => art(18, 24, 9, 22, (g) => { shadow(g, 9, 22, 5); px('#c8b8f0', 5, 19, 8, 3, g); px('#e8e0ff', 8, 13, 2, 6, g); g.fillStyle = '#ffe066'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3 : 7; g.lineTo(9 + Math.cos(a) * r, 8 + Math.sin(a) * r); } g.fill(); px('#fff6c8', 8, 6, 2, 2, g); }),
+  playtent: () => art(36, 34, 18, 32, (g) => { shadow(g, 18, 32, 15); for (let y = 0; y < 26; y++) { const w = Math.round(y * 0.62); px(y % 6 < 3 ? '#ffffff' : '#ff9fc0', 18 - w, 5 + y, w * 2 + 1, 1, g); } for (let y = 10; y < 31; y++) { const w = Math.round((y - 10) * 0.28); px('#5a3a5a', 18 - w, y, w * 2 + 1, 1, g); } px('#a8743a', 17, 1, 2, 5, g); px('#ffd84a', 19, 1, 4, 3, g); }),
+  rocker: () => art(32, 28, 16, 26, (g) => { shadow(g, 16, 26, 13); g.strokeStyle = '#a8743a'; g.lineWidth = 2; g.beginPath(); g.ellipse(16, 14, 14, 10, 0, 0.35, Math.PI - 0.35); g.stroke(); px('#f4e2c8', 7, 11, 16, 6, g); px('#f4e2c8', 20, 5, 6, 8, g); px('#f4e2c8', 22, 3, 7, 5, g); px('#2b1a12', 26, 4, 1, 1, g); px('#c86a3a', 19, 3, 2, 8, g); px('#c86a3a', 5, 10, 3, 6, g); px('#ff6f6f', 12, 10, 6, 2, g); px('#f4e2c8', 8, 17, 2, 5, g); px('#f4e2c8', 20, 17, 2, 5, g); }),
+  cacti: () => art(26, 24, 13, 22, (g) => { shadow(g, 13, 22, 10); for (const [x, h, c] of [[5, 10, '#5fae5a'], [13, 15, '#4f9e4a'], [21, 8, '#6fbe6a']]) { px('#e08a5a', x - 4, 15, 8, 7, g); px('#f0a070', x - 4, 15, 8, 2, g); px(c, x - 2, 15 - h, 4, h, g); px('#ffffff', x - 1, 15 - h + 2, 1, 1, g); } px('#4f9e4a', 9, 4, 2, 4, g); px('#ff8fb1', 12, -0 + 0, 2, 0, g); disc('#ff8fb1', 13, 1, 1.5, g); }),
+  drum: () => art(20, 20, 10, 18, (g) => { shadow(g, 10, 18, 8); px('#e0435a', 2, 7, 16, 10, g); px('#ffffff', 2, 5, 16, 3, g); px('#f4f0e8', 3, 4, 14, 2, g); for (let i = 0; i < 5; i++) px('#ffd84a', 3 + i * 3, 8 + (i % 2) * 4, 2, 4, g); px('#8a5a2b', 3, 0, 1, 6, g); px('#8a5a2b', 15, 1, 1, 5, g); disc('#f4e2c8', 3.5, 0, 1.2, g); }),
+  cloudrug: () => art(68, 40, 34, 20, (g) => { for (const [x, y, r] of [[18, 22, 14], [34, 18, 17], [50, 22, 14], [26, 26, 11], [42, 27, 11]]) disc('#e8f2ff', x, y, r, g, 0.58); for (const [x, y, r] of [[30, 15, 9], [44, 18, 7]]) disc('#ffffff', x, y, r, g, 0.55); }),
+  gclock: () => art(18, 42, 9, 40, (g) => { shadow(g, 9, 40, 6); px('#6e4520', 3, 2, 12, 38, g); px('#8a5a2b', 4, 3, 10, 36, g); disc('#fff6e6', 9, 9, 4.5, g); px('#2b1a12', 9, 6, 1, 4, g); px('#2b1a12', 9, 9, 3, 1, g); px('#5a3a20', 6, 16, 6, 18, g); px('#ffd84a', 8, 17, 2, 10, g); disc('#ffd84a', 9, 28, 2.5, g); px('#c8a050', 2, 1, 14, 2, g); }),
+  aquabowl: () => art(20, 26, 10, 24, (g) => { shadow(g, 10, 24, 6); px('#8a5a2b', 4, 21, 12, 3, g); disc('#cfefff', 10, 12, 8, g, 0.7); px('#9fdcff', 3, 13, 14, 6, g); disc('#ffb0e0', 10, 11, 3, g); for (let i = 0; i < 3; i++) px('#ffb0e0', 8 + i * 2, 13, 1, 3 + (i % 2), g); px('#ffffff', 5, 7, 2, 1, g); px('#5b8fb0', 5, 4, 10, 1, g); }),
+});
+// 🪜 2층 카탈로그 받침대
+const CATSTAND_ART = art(18, 30, 9, 28, (g) => { shadow(g, 9, 28, 6); px('#8a5a2b', 8, 12, 2, 16, g); px('#6e4520', 4, 26, 10, 2, g); px('#a8743a', 2, 4, 14, 9, g); px('#fff6e6', 3, 5, 12, 7, g); px('#ff8fb1', 4, 6, 4, 3, g); px('#9fd6ff', 10, 6, 4, 3, g); px('#c8b8a0', 4, 10, 10, 1, g); });
 const furnArt = {}, furnArtFlip = {};
 function getFurnArt(id, flip) {
   if (!furnArt[id]) furnArt[id] = FURN_ART[id]();
@@ -179,6 +205,8 @@ function buildHouseRoom(data, owner, fl = 0) {
     // 2층: 꾸미기 페인트 통 (내 집일 때)
     roomPut(sc, PAINT_ART, hw - 1.4, -hd + 1.3, 1, 1);
     sc.inter.push({ ...ip(hw - 1.4, -hd + 2.3), r: 16, label: '🎨 2층 꾸미기 (벽지 · 바닥)', action: () => notMine() || openHomeStyle() });
+    roomPut(sc, CATSTAND_ART, hw - 3.2, -hd + 1.3, 1, 1);
+    sc.inter.push({ ...ip(hw - 3.2, -hd + 2.3), r: 16, label: '📖 2층 가구 카탈로그', action: () => notMine() || openCatalog(true) });
   }
   // 🪜 계단 (2층이 있을 때)
   if (data.f2 ?? data.floor2) {
@@ -191,13 +219,13 @@ function buildHouseRoom(data, owner, fl = 0) {
   // 가구 (놓인 층에만)
   for (const f of FURNITURE) {
     if (!data.furniture.includes(f.id)) continue;
-    const L = data.layout[f.id] || [...FURN_DEFAULT[f.id], 0, 0];
+    const L = data.layout[f.id] || [...FURN_DEFAULT[f.id], 0, 0, f.up ? 1 : 0];
     if (L[3] || (L[4] ? 1 : 0) !== sc.floor) continue; // 보관 중 · 다른 층
     const lx = clamp(+L[0] || 0, -hw + 0.6, hw - 0.6), ly = clamp(+L[1] || 0, -hd + 0.6, hd - 0.6);
-    const sz = FURN_SIZE[f.id], o = roomPut(sc, getFurnArt(f.id, Math.cos(+L[2] || 0) < -0.01), lx, ly + (f.id === 'rug' ? 0 : 0.5), sz[1], sz[2]);
+    const sz = FURN_SIZE[f.id], o = roomPut(sc, getFurnArt(f.id, Math.cos(+L[2] || 0) < -0.01), lx, ly + (f.id === 'rug' || f.id === 'cloudrug' ? 0 : 0.5), sz[1], sz[2]);
     o.furn = f.id;
     if (f.id === 'petbed') { o.under = true; sc.petBed = ip(lx, ly + 0.5); } // 펫이 올라가 쉬는 쿠션 (밟고 지나갈 수 있어요)
-    if (f.id === 'rug') o.under = true; // 러그는 늘 바닥에 깔려요 (다른 것보다 먼저 그려요)
+    if (f.id === 'rug' || f.id === 'cloudrug') o.under = true; // 러그는 늘 바닥에 깔려요 (다른 것보다 먼저 그려요)
     if (f.id === 'radio') sc.inter.push({ ...ip(lx, ly + 1.2), r: 14, label: '📻 라디오 켜기', action: () => { for (let i = 0; i < 8; i++) beep(pick([523, 659, 784, 880, 1047]), 0.3, 'triangle', 0.05, i * 0.18); say(player, '♪ 랄랄라~ 🎶', 2); } });
   }
   if (!up) addExit(sc, () => ({ x: HOME_DOOR.x, y: HOME_DOOR.y }), () => { roomOwner = null; });
@@ -232,24 +260,26 @@ function rebuildMyHouse() { if (!inMyHouse()) return; const sc = buildHouseRoom(
 
 /* ---------- 침대 · 카탈로그 · 집 넓히기 · 월세 ---------- */
 // 🛏️ 잠자기는 66-onplay.js 에 있어요 (친구와 같이 자기)
-function openCatalog() {
+function openCatalog(up = false) {
   sfx.ok();
   openMenu({
-    title: '📖 포근 가구 카탈로그',
-    desc: () => `사면 바로 집에 배달돼요! 🛋️ 가구 배치하기${TOUCH ? '' : '(<kbd>F</kbd>)'}로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (코인의 30% · 최저 🪙${rentMin()} · ${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
+    title: up ? '📖 2층 가구 카탈로그' : '📖 포근 가구 카탈로그',
+    desc: () => (up ? '1층과 다른 2층 전용 가구예요. 사면 바로 2층에 배달돼요!<br>' : S.floor2 ? '🪜 2층 전용 가구는 2층 카탈로그 받침대에서 팔아요<br>' : '') + `사면 바로 집에 배달돼요! 🛋️ 가구 배치하기${TOUCH ? '' : '(<kbd>F</kbd>)'}로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (코인의 30% · 최저 🪙${rentMin()} · ${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
     items: () => [
-      ...FURNITURE.filter((f) => !f.season && !f.prize).map((f) => {
+      ...FURNITURE.filter((f) => !f.season && !f.prize && !!f.up === up).map((f) => {
         const owned = S.furniture.includes(f.id);
         return { label: `${f.emoji} ${f.name}`, right: owned ? '✅ 우리 집에 있어요' : `🪙${f.price}`, dim: !owned && S.coins < f.price, act: () => {
           if (owned) return true;
           if (S.coins < f.price) { sfx.no(); toast(`코인이 ${f.price - S.coins}개 더 필요해요 🪙`); return true; }
-          S.coins -= f.price; S.furniture.push(f.id); persist(); sfx.fanfare(); rebuildMyHouse(); addXP(3, '가구');
+          S.coins -= f.price; S.furniture.push(f.id); if (f.up && !S.layout[f.id]) S.layout[f.id] = [...FURN_DEFAULT[f.id], 0, 0, 1]; persist(); sfx.fanfare(); rebuildMyHouse(); addXP(3, '가구');
           toast(`${f.emoji} ${f.name}이(가) 배달됐어요! 🛋️ 가구 배치하기(F)로 원하는 자리에 옮겨 보세요`, 3.2); return true;
         } };
       }),
       { label: '🛋️ 가구 배치하기', right: 'F', act: () => { setTimeout(startDecorate, 0); return false; } },
-      { label: '🎨 집 꾸미기', right: '벽지 · 바닥 · 침대 · 옷장 · 탁자', act: () => { setTimeout(openHomeStyle, 0); return false; } },
-      { label: '🔨 집 넓히기 · 🪜 2층', right: [HOUSE_LEVELS[S.houseLv + 1] ? HOUSE_LEVELS[S.houseLv + 1].name : '', S.floor2 ? '' : '2층'].filter(Boolean).join(' · ') || '다 지었어요', act: () => { setTimeout(openExpand, 0); return false; } },
+      ...(up ? [] : [
+        { label: '🎨 집 꾸미기', right: '벽지 · 바닥 · 침대 · 옷장 · 탁자', act: () => { setTimeout(openHomeStyle, 0); return false; } },
+        { label: '🔨 집 넓히기 · 🪜 2층', right: [HOUSE_LEVELS[S.houseLv + 1] ? HOUSE_LEVELS[S.houseLv + 1].name : '', S.floor2 ? '' : '2층'].filter(Boolean).join(' · ') || '다 지었어요', act: () => { setTimeout(openExpand, 0); return false; } },
+      ]),
       { label: '닫기', act: () => false },
     ],
   });
@@ -338,7 +368,7 @@ function startDecorate() {
   DECO.list = FURNITURE.filter((f) => S.furniture.includes(f.id));
   if (!DECO.list.length) { sfx.no(); toast('아직 가구가 없어요. 책상 위 카탈로그에서 가구를 사 보세요 📖', 3); return; }
   DECO.idx = clamp(DECO.idx, 0, DECO.list.length - 1);
-  for (const f of DECO.list) if (!S.layout[f.id]) S.layout[f.id] = [...FURN_DEFAULT[f.id], 0, 0, 0];
+  for (const f of DECO.list) if (!S.layout[f.id]) S.layout[f.id] = [...FURN_DEFAULT[f.id], 0, 0, f.up ? 1 : 0];
   state = 'deco'; sfx.ok(); decoMsg();
 }
 const decoHere = (L) => (L[4] ? 1 : 0) === (SC.floor || 0); // 지금 있는 층에 놓인 가구인가요?
