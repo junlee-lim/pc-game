@@ -45,7 +45,7 @@ function updateMini(dt) {
     c.font = 'bold 22px Galmuri11, monospace'; c.fillText(mini.result.title, 320, 165);
     c.font = '18px Galmuri11, monospace'; c.fillText(mini.result.text, 320, 210);
     c.font = '14px Galmuri11, monospace'; c.fillStyle = '#8a5a33';
-    c.fillText(mini.result.up && mini.lvId && miniLv(mini.lvId) < MINI_MAX ? '📈 레벨 업! · Enter 로 마치기' : 'Enter 로 마치기', 320, 255);
+    c.fillText(mini.result.up && mini.lvId && miniLv(mini.lvId) < MINI_MAX ? `📈 레벨 업! · ${TOUCH ? 'A 버튼으로' : 'Enter 로'} 마치기` : `${TOUCH ? 'A 버튼으로' : 'Enter 로'} 마치기`, 320, 255);
   }
   $('miniInfo').innerHTML = mini.result ? '' : mini.info();
 }

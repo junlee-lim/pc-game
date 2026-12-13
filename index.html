@@ -2552,7 +2552,7 @@ function updateMini(dt) {
     c.font = 'bold 22px Galmuri11, monospace'; c.fillText(mini.result.title, 320, 165);
     c.font = '18px Galmuri11, monospace'; c.fillText(mini.result.text, 320, 210);
     c.font = '14px Galmuri11, monospace'; c.fillStyle = '#8a5a33';
-    c.fillText(mini.result.up && mini.lvId && miniLv(mini.lvId) < MINI_MAX ? '📈 레벨 업! · Enter 로 마치기' : 'Enter 로 마치기', 320, 255);
+    c.fillText(mini.result.up && mini.lvId && miniLv(mini.lvId) < MINI_MAX ? `📈 레벨 업! · ${TOUCH ? 'A 버튼으로' : 'Enter 로'} 마치기` : `${TOUCH ? 'A 버튼으로' : 'Enter 로'} 마치기`, 320, 255);
   }
   $('miniInfo').innerHTML = mini.result ? '' : mini.info();
 }
@@ -3611,7 +3611,7 @@ const decoHere = (L) => (L[4] ? 1 : 0) === (SC.floor || 0); // 지금 있는 층
 function decoMsg() {
   const f = DECO.list[DECO.idx], L = S.layout[f.id];
   const here = decoHere(L), fl = (L[4] ? 1 : 0) + 1;
-  $('prompt').innerHTML = `🛋️ <b>${f.emoji} ${f.name}</b> (${DECO.idx + 1}/${DECO.list.length})${L[3] ? ' · 📦 보관 중' : ''}${S.floor2 && !here ? ` · 🪜 ${fl}층에 있어요` : ''} · <kbd>←↑↓→</kbd> 옮기기 · <kbd>Q</kbd> 돌리기 · <kbd>Tab</kbd> 다음 · <kbd>P</kbd> ${L[3] ? '꺼내기' : '넣기'}${S.floor2 ? ` · <kbd>Z</kbd> ${here ? `${3 - (SC.floor + 1)}층으로 보내기` : '이 층으로 가져오기'}` : ''} · <kbd>Enter</kbd> 끝`;
+  $('prompt').innerHTML = `🛋️ <b>${f.emoji} ${f.name}</b> (${DECO.idx + 1}/${DECO.list.length})${L[3] ? ' · 📦 보관 중' : ''}${S.floor2 && !here ? ` · 🪜 ${fl}층에 있어요` : ''}${TOUCH ? ' · 조이스틱으로 옮기고 오른쪽 버튼으로 다음 · 돌리기 · 넣기 · ✔ 저장' : ` · <kbd>←↑↓→</kbd> 옮기기 · <kbd>Q</kbd> 돌리기 · <kbd>Tab</kbd> 다음 · <kbd>P</kbd> ${L[3] ? '꺼내기' : '넣기'}${S.floor2 ? ` · <kbd>Z</kbd> ${here ? `${3 - (SC.floor + 1)}층으로 보내기` : '이 층으로 가져오기'}` : ''} · <kbd>Enter</kbd> 끝`}`;
   $('prompt').classList.remove('hidden');
 }
 function decoKey(code) {
@@ -4239,7 +4239,7 @@ function setWhisper(pid) {
   whisperTag.classList.toggle('hidden', !p || !chatOpen());
   if (p) whisperTag.innerHTML = `🤫 <b>${escHtml(p.name)}</b>님에게만 귓속말`;
   chatBox.classList.toggle('whisper', !!p);
-  chatBox.placeholder = p ? `${p.name}님에게 귓속말 (Enter 보내기 · Esc 닫기)` : '하고 싶은 말 (Enter 보내기 · Esc 닫기 · /이름 새이름)';
+  chatBox.placeholder = TOUCH ? (p ? `${p.name}님에게 귓속말 (자판의 보내기)` : '하고 싶은 말 (자판의 보내기 · /이름 새이름)') : p ? `${p.name}님에게 귓속말 (Enter 보내기 · Esc 닫기)` : '하고 싶은 말 (Enter 보내기 · Esc 닫기 · /이름 새이름)';
 }
 function openChat(prefill = '', pid = null) {
   if (state !== 'play') return;
@@ -5170,7 +5170,7 @@ function startSkyDeco() {
   for (const v of SD.list) if (!S.skyLayout[v.id]) S.skyLayout[v.id] = skyLayout(v.id);
   state = 'skydeco'; sfx.ok(); skyDecoMsg();
 }
-function skyDecoMsg() { const v = SD.list[SD.idx], L = S.skyLayout[v.id]; $('prompt').innerHTML = `🛠️ <b>${v.emoji} ${v.name}</b> (${SD.idx + 1}/${SD.list.length})${L[3] ? ' · 📦 보관 중' : ''} · <kbd>←↑↓→</kbd> 옮기기 · <kbd>Tab</kbd> 다음 · <kbd>P</kbd> ${L[3] ? '꺼내기' : '넣기'} · <kbd>Enter</kbd> 끝`; $('prompt').classList.remove('hidden'); }
+function skyDecoMsg() { const v = SD.list[SD.idx], L = S.skyLayout[v.id]; $('prompt').innerHTML = `🛠️ <b>${v.emoji} ${v.name}</b> (${SD.idx + 1}/${SD.list.length})${L[3] ? ' · 📦 보관 중' : ''}${TOUCH ? ' · 조이스틱으로 옮기고 오른쪽 버튼으로 다음 · 넣기 · ✔ 저장' : ` · <kbd>←↑↓→</kbd> 옮기기 · <kbd>Tab</kbd> 다음 · <kbd>P</kbd> ${L[3] ? '꺼내기' : '넣기'} · <kbd>Enter</kbd> 끝`}`; $('prompt').classList.remove('hidden'); }
 function skyDecoKey(code) {
   const v = SD.list[SD.idx], L = S.skyLayout[v.id];
   if (code === 'Tab') SD.idx = (SD.idx + 1) % SD.list.length;
@@ -6521,17 +6521,17 @@ function showSaveBox(mode) {
     SV.h.textContent = '💾 저장 코드';
     SV.desc.innerHTML = '이 코드를 복사해서 다른 기기의 포근마을에서 <kbd>Esc</kbd> → <b>저장 코드 불러오기</b>에 붙여 넣으면 이어서 할 수 있어요.';
     ta.readOnly = true; ta.value = '코드를 만드는 중…';
-    SV.foot.innerHTML = '<kbd>Ctrl</kbd>+<kbd>C</kbd> 복사 · <kbd>Esc</kbd> 닫기';
+    SV.foot.innerHTML = TOUCH ? '코드를 길게 눌러 복사해요' : '<kbd>Ctrl</kbd>+<kbd>C</kbd> 복사 · <kbd>Esc</kbd> 닫기';
     makeSaveCode().then((code) => {
       if (SV.mode !== 'export') return;
       ta.value = code; ta.focus(); ta.select();
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => { SV.foot.innerHTML = '<span class="ok">✅ 클립보드에 복사했어요!</span> · <kbd>Esc</kbd> 닫기'; }, () => {});
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => { SV.foot.innerHTML = '<span class="ok">✅ 클립보드에 복사했어요!</span>' + (TOUCH ? '' : ' · <kbd>Esc</kbd> 닫기'); }, () => {});
     });
   } else {
     SV.h.textContent = '📥 저장 코드 불러오기';
-    SV.desc.innerHTML = '다른 기기에서 만든 저장 코드를 붙여 넣어 주세요 (<kbd>Ctrl</kbd>+<kbd>V</kbd>).<br>⚠️ 지금 이 기기의 진행 상황은 코드의 내용으로 바뀌어요.';
+    SV.desc.innerHTML = `다른 기기에서 만든 저장 코드를 붙여 넣어 주세요${TOUCH ? '' : ' (<kbd>Ctrl</kbd>+<kbd>V</kbd>)'}.<br>⚠️ 지금 이 기기의 진행 상황은 코드의 내용으로 바뀌어요.`;
     ta.readOnly = false; ta.value = '';
-    SV.foot.innerHTML = '<kbd>Enter</kbd> 확인 · <kbd>Esc</kbd> 취소';
+    SV.foot.innerHTML = TOUCH ? '붙여 넣고 아래 ✔ 확인을 눌러요' : '<kbd>Enter</kbd> 확인 · <kbd>Esc</kbd> 취소';
     setTimeout(() => ta.focus(), 0);
   }
   sfx.ok();
@@ -6551,11 +6551,11 @@ async function confirmImport() {
   try {
     const obj = await readSaveCode(SV.ta.value);
     SV.pending = obj; SV.ta.readOnly = true;
-    SV.foot.innerHTML = `${escHtml(saveSummary(obj))}<br>이 데이터로 이어 할까요? <kbd>Enter</kbd> 한 번 더 · <kbd>Esc</kbd> 취소`;
+    SV.foot.innerHTML = `${escHtml(saveSummary(obj))}<br>이 데이터로 이어 할까요? ${TOUCH ? '✔ 확인을 한 번 더 눌러요' : '<kbd>Enter</kbd> 한 번 더 · <kbd>Esc</kbd> 취소'}`;
     sfx.ding();
   } catch (err) {
     sfx.no();
-    SV.foot.innerHTML = `<span class="err">${err && err.message && /[가-힣]/.test(err.message) ? escHtml(err.message) : '코드를 읽을 수 없어요. 빠짐없이 복사했는지 확인해 주세요'}</span> · <kbd>Enter</kbd> 다시 확인 · <kbd>Esc</kbd> 취소`;
+    SV.foot.innerHTML = `<span class="err">${err && err.message && /[가-힣]/.test(err.message) ? escHtml(err.message) : '코드를 읽을 수 없어요. 빠짐없이 복사했는지 확인해 주세요'}</span>${TOUCH ? '' : ' · <kbd>Enter</kbd> 다시 확인 · <kbd>Esc</kbd> 취소'}`;
   }
 }
 // 글상자 안에서도 Enter · Esc 는 저장 코드 창이 받아요
@@ -9535,6 +9535,7 @@ if (TOUCH) {
     coop: [['Digit1', '1'], ['Digit2', '2'], ['Digit3', '3'], ['Digit4', '4']],
     deco: [['Tab', '다음 ▶'], ['KeyQ', '↻ 돌리기'], ['KeyP', '넣기/꺼내기'], ['KeyZ', '🪜 층'], ['Enter', '✔ 저장']],
     skydeco: [['Tab', '다음 ▶'], ['KeyP', '넣기/꺼내기'], ['Enter', '✔ 저장']],
+    savecode: [['Enter', '✔ 확인'], ['Escape', '✕ 닫기']],
     photo: [['KeyQ', '➖ 멀리'], ['KeyR', '➕ 가까이'], ['Space', '📷 찰칵'], ['KeyP', '✕ 나가기']],
   };
   const ctxBox = $('tctx');

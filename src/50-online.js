@@ -93,7 +93,7 @@ function setWhisper(pid) {
   whisperTag.classList.toggle('hidden', !p || !chatOpen());
   if (p) whisperTag.innerHTML = `🤫 <b>${escHtml(p.name)}</b>님에게만 귓속말`;
   chatBox.classList.toggle('whisper', !!p);
-  chatBox.placeholder = p ? `${p.name}님에게 귓속말 (Enter 보내기 · Esc 닫기)` : '하고 싶은 말 (Enter 보내기 · Esc 닫기 · /이름 새이름)';
+  chatBox.placeholder = TOUCH ? (p ? `${p.name}님에게 귓속말 (자판의 보내기)` : '하고 싶은 말 (자판의 보내기 · /이름 새이름)') : p ? `${p.name}님에게 귓속말 (Enter 보내기 · Esc 닫기)` : '하고 싶은 말 (Enter 보내기 · Esc 닫기 · /이름 새이름)';
 }
 function openChat(prefill = '', pid = null) {
   if (state !== 'play') return;

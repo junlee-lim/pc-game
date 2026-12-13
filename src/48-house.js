@@ -342,7 +342,7 @@ const decoHere = (L) => (L[4] ? 1 : 0) === (SC.floor || 0); // 지금 있는 층
 function decoMsg() {
   const f = DECO.list[DECO.idx], L = S.layout[f.id];
   const here = decoHere(L), fl = (L[4] ? 1 : 0) + 1;
-  $('prompt').innerHTML = `🛋️ <b>${f.emoji} ${f.name}</b> (${DECO.idx + 1}/${DECO.list.length})${L[3] ? ' · 📦 보관 중' : ''}${S.floor2 && !here ? ` · 🪜 ${fl}층에 있어요` : ''} · <kbd>←↑↓→</kbd> 옮기기 · <kbd>Q</kbd> 돌리기 · <kbd>Tab</kbd> 다음 · <kbd>P</kbd> ${L[3] ? '꺼내기' : '넣기'}${S.floor2 ? ` · <kbd>Z</kbd> ${here ? `${3 - (SC.floor + 1)}층으로 보내기` : '이 층으로 가져오기'}` : ''} · <kbd>Enter</kbd> 끝`;
+  $('prompt').innerHTML = `🛋️ <b>${f.emoji} ${f.name}</b> (${DECO.idx + 1}/${DECO.list.length})${L[3] ? ' · 📦 보관 중' : ''}${S.floor2 && !here ? ` · 🪜 ${fl}층에 있어요` : ''}${TOUCH ? ' · 조이스틱으로 옮기고 오른쪽 버튼으로 다음 · 돌리기 · 넣기 · ✔ 저장' : ` · <kbd>←↑↓→</kbd> 옮기기 · <kbd>Q</kbd> 돌리기 · <kbd>Tab</kbd> 다음 · <kbd>P</kbd> ${L[3] ? '꺼내기' : '넣기'}${S.floor2 ? ` · <kbd>Z</kbd> ${here ? `${3 - (SC.floor + 1)}층으로 보내기` : '이 층으로 가져오기'}` : ''} · <kbd>Enter</kbd> 끝`}`;
   $('prompt').classList.remove('hidden');
 }
 function decoKey(code) {

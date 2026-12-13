@@ -218,17 +218,17 @@ function showSaveBox(mode) {
     SV.h.textContent = '💾 저장 코드';
     SV.desc.innerHTML = '이 코드를 복사해서 다른 기기의 포근마을에서 <kbd>Esc</kbd> → <b>저장 코드 불러오기</b>에 붙여 넣으면 이어서 할 수 있어요.';
     ta.readOnly = true; ta.value = '코드를 만드는 중…';
-    SV.foot.innerHTML = '<kbd>Ctrl</kbd>+<kbd>C</kbd> 복사 · <kbd>Esc</kbd> 닫기';
+    SV.foot.innerHTML = TOUCH ? '코드를 길게 눌러 복사해요' : '<kbd>Ctrl</kbd>+<kbd>C</kbd> 복사 · <kbd>Esc</kbd> 닫기';
     makeSaveCode().then((code) => {
       if (SV.mode !== 'export') return;
       ta.value = code; ta.focus(); ta.select();
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => { SV.foot.innerHTML = '<span class="ok">✅ 클립보드에 복사했어요!</span> · <kbd>Esc</kbd> 닫기'; }, () => {});
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => { SV.foot.innerHTML = '<span class="ok">✅ 클립보드에 복사했어요!</span>' + (TOUCH ? '' : ' · <kbd>Esc</kbd> 닫기'); }, () => {});
     });
   } else {
     SV.h.textContent = '📥 저장 코드 불러오기';
-    SV.desc.innerHTML = '다른 기기에서 만든 저장 코드를 붙여 넣어 주세요 (<kbd>Ctrl</kbd>+<kbd>V</kbd>).<br>⚠️ 지금 이 기기의 진행 상황은 코드의 내용으로 바뀌어요.';
+    SV.desc.innerHTML = `다른 기기에서 만든 저장 코드를 붙여 넣어 주세요${TOUCH ? '' : ' (<kbd>Ctrl</kbd>+<kbd>V</kbd>)'}.<br>⚠️ 지금 이 기기의 진행 상황은 코드의 내용으로 바뀌어요.`;
     ta.readOnly = false; ta.value = '';
-    SV.foot.innerHTML = '<kbd>Enter</kbd> 확인 · <kbd>Esc</kbd> 취소';
+    SV.foot.innerHTML = TOUCH ? '붙여 넣고 아래 ✔ 확인을 눌러요' : '<kbd>Enter</kbd> 확인 · <kbd>Esc</kbd> 취소';
     setTimeout(() => ta.focus(), 0);
   }
   sfx.ok();
@@ -248,11 +248,11 @@ async function confirmImport() {
   try {
     const obj = await readSaveCode(SV.ta.value);
     SV.pending = obj; SV.ta.readOnly = true;
-    SV.foot.innerHTML = `${escHtml(saveSummary(obj))}<br>이 데이터로 이어 할까요? <kbd>Enter</kbd> 한 번 더 · <kbd>Esc</kbd> 취소`;
+    SV.foot.innerHTML = `${escHtml(saveSummary(obj))}<br>이 데이터로 이어 할까요? ${TOUCH ? '✔ 확인을 한 번 더 눌러요' : '<kbd>Enter</kbd> 한 번 더 · <kbd>Esc</kbd> 취소'}`;
     sfx.ding();
   } catch (err) {
     sfx.no();
-    SV.foot.innerHTML = `<span class="err">${err && err.message && /[가-힣]/.test(err.message) ? escHtml(err.message) : '코드를 읽을 수 없어요. 빠짐없이 복사했는지 확인해 주세요'}</span> · <kbd>Enter</kbd> 다시 확인 · <kbd>Esc</kbd> 취소`;
+    SV.foot.innerHTML = `<span class="err">${err && err.message && /[가-힣]/.test(err.message) ? escHtml(err.message) : '코드를 읽을 수 없어요. 빠짐없이 복사했는지 확인해 주세요'}</span>${TOUCH ? '' : ' · <kbd>Enter</kbd> 다시 확인 · <kbd>Esc</kbd> 취소'}`;
   }
 }
 // 글상자 안에서도 Enter · Esc 는 저장 코드 창이 받아요
