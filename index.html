@@ -249,7 +249,7 @@
     body.touch #prompt { bottom: 78px; font-size: 13px; padding: 8px 14px; max-width: 60vw; white-space: normal; text-align: center; cursor: pointer; }
     body.touch #talk { bottom: 78px; width: min(560px, 64vw); font-size: 14px; padding: 14px 18px; }
     body.touch #place { font-size: 13px; padding: 6px 14px; top: 8px; }
-    body.touch #toast { top: 50%; transform: translate(-50%, -50%); z-index: 45; font-size: 13px; padding: 8px 14px; max-width: 88vw; white-space: normal; text-align: center; }
+    body.touch #toast { top: calc(6px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 45; font-size: 12px; padding: 6px 12px; max-width: min(46vw, calc(100vw - 470px)); min-width: 200px; white-space: normal; word-break: keep-all; text-align: center; } /* 얼굴을 가리지 않게 맨 위 (H 버튼과 오른쪽 상태판 사이) */
     body.touch #menu { max-height: 80vh; padding: 16px 16px 12px; touch-action: pan-y; }
     body.touch #menu li { padding: 11px 12px; }
     body.touch #menu .foot { display: none; }
@@ -1488,19 +1488,40 @@ const npcs = FRIENDS.map((f) => ({ ...f, x: f.home[0] * T + 8, y: f.home[1] * T 
 function updateNPCs(dt) {
   for (const n of npcs) {
     if (n.sc !== OUTDOOR) { if (n.sc === SC) { n.dir = dirOf(player.x - n.x, player.y - n.y); n.step = 0; } continue; } // 집에 있는 친구는 나를 바라봐요
-    if (!SC.outdoor) continue; // 내가 집 안에 있는 동안 바깥 친구들은 쉬어요
+    if (SC !== OUTDOOR) continue; // 내가 집 안이나 다른 섬에 있는 동안 마을 친구들은 쉬어요
     if (n.follow) { updateFollower(n, dt); continue; }
     if (n.talk > 0) { n.talk -= dt; n.dir = dirOf(player.x - n.x, player.y - n.y); n.step = 0; continue; }
     if (n.tx) {
       const dx = n.tx[0] - n.x, dy = n.tx[1] - n.y, d = Math.hypot(dx, dy);
-      if (d < 2 || n.stuck > 1.5) { n.tx = null; n.wait = rr(1.5, 5); n.step = 0; n.st = 0; continue; }
+      if (d < 2 || n.stuck > 1.5) { n.tx = null; n.wait = n.far ? rr(4, 9) : rr(1.5, 5); n.far = false; n.step = 0; n.st = 0; continue; } // 나들이 간 곳에선 좀 더 머물러요
       n.dir = dirOf(dx, dy);
-      const moved = move(n, dx / d, dy / d, 26, dt);
-      n.stuck = moved ? 0 : (n.stuck || 0) + dt;
+      move(n, dx / d, dy / d, n.far ? 34 : 26, dt); // 멀리 나들이 갈 땐 조금 빨리 걸어요
+      // 벽에 막혀 제자리에서 비비적거리면(가까워지지 않으면) 포기하고 다른 데로 가요
+      if (d < (n.best ?? 1e9) - 1) { n.best = d; n.stuck = 0; } else n.stuck = (n.stuck || 0) + dt;
     } else if ((n.wait -= dt) <= 0) {
-      n.tx = [(n.home[0] + rr(-4, 4)) * T, (n.home[1] + rr(-3, 3)) * T]; n.stuck = 0;
+      npcPickTarget(n);
     }
   }
+}
+
+// 🚶 마을 친구들 산책: 집 근처를 거닐다가 가끔 마을 여기저기(광장 · 가게 · 공원…)로 나들이 가요.
+// 친구마다 성격대로: 장난꾸러기 모모는 멀리멀리, 느긋한 두부는 집 근처 위주
+const NPC_ROAM = { 모모: [0.45, 26], 콩이: [0.35, 20], 보리: [0.2, 14], 솜이: [0.3, 20], 두부: [0.15, 12] }; // [나들이 확률, 집에서 얼마나 멀리까지(칸)]
+const outFree = (tx, ty) => { const s = OUTDOOR.solid; return !!s[ty] && s[ty][tx] === false && s[ty][tx + 1] === false && s[ty][tx - 1] === false; };
+function npcPickTarget(n) {
+  const [p, far] = NPC_ROAM[n.name] || [0.25, 16], h = n.homeOrig || n.home;
+  n.stuck = 0; n.best = 1e9; n.far = false;
+  for (let k = 0; k < 10; k++) {
+    let tx, ty, isFar = Math.random() < p;
+    if (isFar) {
+      const spots = zones.filter((z) => Math.hypot((z.x0 + z.x1) / 2 - h[0], (z.y0 + z.y1) / 2 - h[1]) <= far);
+      if (spots.length && Math.random() < 0.6) { const z = pick(spots); tx = Math.round(rr(z.x0, z.x1)); ty = Math.round(z.y1 + 1); } // 이름 있는 곳 앞
+      else { tx = Math.round(h[0] + rr(-far, far)); ty = Math.round(h[1] + rr(-far * 0.7, far * 0.7)); }
+    } else { tx = Math.round(h[0] + rr(-7, 7)); ty = Math.round(h[1] + rr(-5, 5)); }
+    if (!outFree(tx, ty)) continue;
+    n.tx = [tx * T + 8, ty * T + 10]; n.far = isFar; return;
+  }
+  n.tx = [(h[0] + rr(-3, 3)) * T, (h[1] + rr(-2, 2)) * T];
 }
 
 /* ---------- 플레이어 ---------- */
@@ -1520,11 +1541,11 @@ function updatePlayer(dt) {
     if (down('ArrowLeft')) dx -= 1; if (down('ArrowRight')) dx += 1;
   }
   player.moving = !!(dx || dy);
-  player.running = (down('ShiftLeft', 'ShiftRight') || (joy && (JOY.m > 0.92 || JOY.run))) && !hpTired(); // 체력이 바닥나면 못 달려요 · 조이스틱은 끝까지 밀어야 달려요
+  player.running = (down('ShiftLeft', 'ShiftRight') || (joy && JOY.run)) && !hpTired(); // 체력이 바닥나면 못 달려요 · 📱 휴대폰은 C 버튼을 켰을 때만 달려요 (곤충이 놀라지 않게)
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);
-    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 92 : hpTired() ? 42 : 58, dt);
+    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 112 : hpTired() ? 42 : 58, dt); // 달리기는 걷기의 약 2배
     if (!riding && (stepT -= dt * (player.running ? 1.6 : 1)) <= 0) { stepT = 0.3; sfx.step(); }
   } else { player.step = 0; player.st = 0; }
   // 구역 이름
@@ -4044,7 +4065,7 @@ function updateBugs(dt) {
     if (s.bug.fly) { s.x = s.hx + Math.sin(s.ph * 0.9) * 10; s.y = s.hy + Math.sin(s.ph * 1.7) * 5 - 6; }
     else if (s.bug.id === 'cricket' || s.bug.id === 'ladybug') { s.x = s.hx + Math.sin(s.ph * 0.4) * 4; s.y = s.hy; }
     // 달리거나 자전거로 가까이 오면 놀라서 도망가요
-    if (loud && player.moving && Math.hypot(s.x - player.x, s.y - player.y) < 40) { s.flee = 1; if (Math.random() < 0.5) say(player, '앗, 도망갔다! 살금살금 가야겠어 🤫', 2); }
+    if (loud && player.moving && Math.hypot(s.x - player.x, s.y - player.y) < 40) { s.flee = 1; if (Math.random() < 0.5) say(player, riding ? '앗, 도망갔다! 자전거에서 내려서 살금살금~ 🤫' : JOY.run ? '앗, 도망갔다! C 버튼을 끄고 살금살금~ 🤫' : '앗, 도망갔다! 달리지 말고 살금살금~ 🤫', 2.4); }
   }
 }
 nearHooks.push((fx, fy) => {
@@ -9377,7 +9398,7 @@ function updateCoop(dt) {
 // ---------- 70-touch.js ----------
 /* =========================================================
    📱 휴대폰 · 태블릿 터치 조작
-   - 왼쪽 아래 조이스틱 = 방향키 (끝까지 밀면 달리기)
+   - 왼쪽 아래 조이스틱 = 방향키 (C 버튼을 켜면 달리기)
    - 오른쪽 아래 버튼 = E(이용하기) · Space(낚시 · 미니게임) · 메뉴 등
    - 버튼은 키보드를 누른 것처럼 키 신호를 보내서, 모든 화면이 키보드와 똑같이 움직여요
    - 메뉴 · 가방 칸 · 대화창 · 안내 문구는 손가락으로 눌러도 돼요
@@ -9542,7 +9563,7 @@ if (TOUCH) {
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (끝까지 밀거나 C 버튼을 켜면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (C 버튼을 켜면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")
