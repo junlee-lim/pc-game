@@ -1419,7 +1419,7 @@ function drawFloorTile(g, floor, col, x, y) {
   else if (floor === 'grid') { px(col, X, Y, T, T, g); px(shade(n, 0.86), X, Y, T, 1, g); px(shade(n, 0.86), X, Y, 1, T, g); px(shade(n, 1.08), X + 2, Y + 2, 3, 1, g); }
   else { px((x + y) % 2 ? col : shade(n, 0.93), X, Y, T, T, g); }
 }
-function buildRoom({ id, roomId = '', w, d, wall = '#fff1e6', stripe = '#ffe0ea', wallPat = 'stripe', floor = 'wood', floorColor = '#e8c49a', accent = '#ff8fb1', name = '', door = true }) {
+function buildRoom({ id, roomId = '', w, d, wall = '#fff1e6', stripe = '#ffe0ea', wallPat = 'stripe', floor = 'wood', floorColor = '#e8c49a', accent = '#ff8fb1', curtain = '', name = '', door = true }) {
   const RW = w + 2, RH = d + 5; // 양옆 벽 1칸 · 위 벽 3칸 · 아래 벽 1칸 + 문 앞 1칸
   const solidR = Array.from({ length: RH }, () => Array(RW).fill(true));
   for (let y = 3; y < 3 + d; y++) for (let x = 1; x <= w; x++) solidR[y][x] = false;
@@ -1434,7 +1434,8 @@ function buildRoom({ id, roomId = '', w, d, wall = '#fff1e6', stripe = '#ffe0ea'
   for (const wx of w > 14 ? [0.2, 0.5, 0.8] : [0.25, 0.75]) {
     const X = T + Math.round(w * T * wx) - 14;
     px('#5b2e14', X - 2, 10, 32, 24, g); px('#bfe6ff', X, 12, 28, 20, g); px('#ffffff', X + 3, 14, 6, 3, g); px('#5b2e14', X + 13, 12, 2, 20, g); px('#5b2e14', X, 21, 28, 2, g);
-    px(accent, X - 6, 8, 6, 30, g); px(accent, X + 28, 8, 6, 30, g);
+    const cc = curtain || accent; px(cc, X - 6, 8, 6, 30, g); px(cc, X + 28, 8, 6, 30, g);
+    if (curtain) { const fold = shade(parseInt(curtain.slice(1), 16), 0.82); px(fold, X - 4, 8, 1, 30, g); px(fold, X + 31, 8, 1, 30, g); px(fold, X - 6, 8, 6, 2, g); px(fold, X + 28, 8, 6, 2, g); } // 고른 커튼은 주름도 살짝
   }
   // 바닥
   for (let y = 3; y < 3 + d; y++) for (let x = 1; x <= w; x++) drawFloorTile(g, floor, floorColor, x, y);
@@ -3340,12 +3341,14 @@ const HS = {
   frame: [['wood', '원목', '#8a4a20', '#b5652b'], ['dark', '진한 원목', '#4a2a14', '#7a4a28'], ['white', '하얀색', '#c8bfb4', '#f4efe8'], ['pink', '분홍', '#c98aa0', '#ffd6e2'], ['mint', '민트', '#6aa88a', '#c8f2dc']],
   wardrobe: [['basic', '분홍', '#c98aa0', '#ffd6e2', '#e8b8c8'], ['wood', '원목', '#8a4a20', '#c98a52', '#b5652b'], ['white', '하얀색', '#bdb4a8', '#fbf7f0', '#e8e0d4'], ['sky', '하늘', '#6a9ac0', '#cfe8ff', '#b0d4f0'],
     ['mint', '민트', '#6aa88a', '#d4f5e2', '#b8e8cc'], ['lemon', '레몬', '#c8a440', '#fff2b0', '#f0dc8a'], ['lilac', '라벤더', '#8a74c0', '#e8dcff', '#d0c0f4']],
+  // 🪟 커튼: '벽지에 맞춰'는 벽지 색에 어울리는 기본 커튼이에요
+  curtain: [['auto', '벽지에 맞춰'], ['pink', '분홍', '#ff8fb1'], ['red', '빨강', '#e8504a'], ['peach', '복숭아', '#ffb08a'], ['lemon', '레몬', '#ffd84a'], ['mint', '민트', '#7fd6a8'], ['sky', '하늘', '#8fc4ff'], ['lilac', '라벤더', '#b89aff'], ['navy', '남색', '#4a5a9a'], ['white', '하양', '#f4f0e8'], ['brown', '갈색', '#a8693a']],
   table: [['basic', '하얀 식탁보', '#ffffff', '#d9b27a', ''], ['wood', '원목', '#e0a868', '#a8693a', ''], ['pinkcheck', '분홍 체크', '#ffffff', '#d9b27a', '#ffb4c8'], ['bluecheck', '하늘 체크', '#ffffff', '#d9b27a', '#9fd0f0'],
     ['mint', '민트 식탁보', '#d4f5e2', '#d9b27a', ''], ['lemon', '레몬 식탁보', '#fff2b0', '#d9b27a', ''], ['lilac', '라벤더 체크', '#ffffff', '#b8a0d0', '#d8c8ff']],
 };
-const HS_DEFAULT = { wall: 'basic', wallPat: 'stripe', floor: 'wood', floorCol: 'basic', bed: 'basic', bedPat: 'stripe', frame: 'wood', wardrobe: 'basic', table: 'basic',
-  up: { wall: 'lilac', wallPat: 'star', floor: 'carpet', floorCol: 'lilac' } }; // 2층은 처음부터 조금 다르게
-const HS_ROOM_KEYS = ['wall', 'wallPat', 'floor', 'floorCol'];
+const HS_DEFAULT = { wall: 'basic', wallPat: 'stripe', floor: 'wood', floorCol: 'basic', bed: 'basic', bedPat: 'stripe', frame: 'wood', wardrobe: 'basic', table: 'basic', curtain: 'auto',
+  up: { wall: 'lilac', wallPat: 'star', floor: 'carpet', floorCol: 'lilac', curtain: 'auto' } }; // 2층은 처음부터 조금 다르게
+const HS_ROOM_KEYS = ['wall', 'wallPat', 'floor', 'floorCol', 'curtain'];
 const hsRow = (key, id) => HS[key].find((r) => r[0] === id) || HS[key].find((r) => r[0] === HS_DEFAULT[key] || r[0] === HS_DEFAULT.up[key]) || HS[key][0];
 // 저장된 스타일(또는 친구가 보낸 스타일)을 아는 값으로만 정리해요
 function homeStyleOf(st) {
@@ -3357,7 +3360,7 @@ function homeStyleOf(st) {
 }
 S.homeStyle = homeStyleOf(S.homeStyle);
 // 🪙 스타일 값: 처음 한 번 사면 그다음부턴 언제든 무료로 바꿔요 (기본 스타일은 처음부터 있어요 · 벽지 · 바닥은 1층 · 2층 같이 써요)
-const HS_PRICE = { wall: 30, wallPat: 20, floor: 40, floorCol: 25, bed: 15, bedPat: 10, frame: 30, wardrobe: 25, table: 20 };
+const HS_PRICE = { wall: 30, wallPat: 20, floor: 40, floorCol: 25, bed: 15, bedPat: 10, frame: 30, wardrobe: 25, table: 20, curtain: 15 };
 const styleOwned = (key, id) => id === HS_DEFAULT[key] || id === HS_DEFAULT.up[key] || S.styleOwned.includes(`${key}:${id}`);
 // 지금 쓰고 있는 스타일은 산 것으로 쳐요 (코인을 받기 전에 바꿔 둔 것)
 for (const st of [S.homeStyle, S.homeStyle.up]) for (const [k, id] of Object.entries(st)) if (k !== 'up' && !styleOwned(k, id)) S.styleOwned.push(`${k}:${id}`);
@@ -3370,8 +3373,8 @@ function bedArt(st) {
     shadow(g, 18, 50, 14); px(f0, 1, 0, 34, 50, g); px(f1, 3, 2, 30, 6, g); px('#ffffff', 3, 8, 30, 40, g); px(c0, 3, 20, 30, 28, g);
     if (pat === 'stripe') for (let i = 3; i < 33; i += 6) px(c1, i, 22, 3, 26, g);
     else if (pat === 'dots') for (let y = 24, r = 0; y < 47; y += 5, r++) for (let x = 5 + (r % 2) * 3; x < 32; x += 6) px(c1, x, y, 2, 2, g);
-    else if (pat === 'check') for (let y = 20; y < 48; y += 4) for (let x = 3; x < 33; x += 4) if (((x - 3) / 4 + (y - 20) / 4) % 2) px(c1, x, y, 4, 4, g);
-    else if (pat === 'heart') for (let y = 25, r = 0; y < 46; y += 7, r++) for (let x = 6 + (r % 2) * 5; x < 31; x += 10) { px(c1, x - 1, y - 1, 1, 1, g); px(c1, x + 1, y - 1, 1, 1, g); px(c1, x - 1, y, 3, 1, g); px(c1, x, y + 1, 1, 1, g); }
+    else if (pat === 'check') { for (let y = 20; y < 48; y += 4) for (let x = 3; x < 33; x += 4) if (((x - 3) / 4 + (y - 20) / 4) % 2) px(c1, x, y, Math.min(4, 33 - x), 4, g); } // 중괄호가 있어야 아래 else 가 여기 붙어요
+    else if (pat === 'heart') { for (let y = 25, r = 0; y < 46; y += 7, r++) for (let x = 7 + (r % 2) * 6; x < 31; x += 12) { px(c1, x - 2, y - 2, 2, 1, g); px(c1, x + 1, y - 2, 2, 1, g); px(c1, x - 3, y - 1, 7, 2, g); px(c1, x - 2, y + 1, 5, 1, g); px(c1, x - 1, y + 2, 3, 1, g); px(c1, x, y + 3, 1, 1, g); } }
     else px(c1, 3, 22, 30, 2, g); // 민무늬: 이불 접힌 자리만
     px('#ffffff', 8, 10, 20, 8, g); px('#e8f4ff', 8, 16, 20, 2, g);
   }));
@@ -3477,7 +3480,7 @@ let roomOwner = null; // 온라인 친구 집이면 { houseLv, furniture, layout
 function buildHouseRoom(data, owner, fl = 0) {
   const H = HOUSE_LEVELS[data.houseLv] || HOUSE_LEVELS[1], st = homeStyleOf(data.style ?? data.homeStyle), up = fl === 1 && (data.f2 ?? data.floor2);
   const rs = up ? st.up : st, W = hsRow('wall', rs.wall);
-  const sc = buildRoom({ id: 'home', w: H.w, d: H.d, wall: W[2], stripe: W[3], accent: W[4] || '#ff8fb1', wallPat: rs.wallPat, floor: rs.floor, floorColor: hsRow('floorCol', rs.floorCol)[2],
+  const sc = buildRoom({ id: 'home', w: H.w, d: H.d, wall: W[2], stripe: W[3], accent: W[4] || '#ff8fb1', curtain: hsRow('curtain', rs.curtain)[2], wallPat: rs.wallPat, floor: rs.floor, floorColor: hsRow('floorCol', rs.floorCol)[2],
     name: (owner ? `🏡 ${owner.name}님의 집` : '🏠 내 집') + (up ? ' 2층' : ''), door: !up });
   sc.floor = up ? 1 : 0;
   Object.defineProperty(sc, 'roomId', { get: () => 'pxhome' + (owner ? owner.hostId : ON.id) + (up ? 'u' : '') });
@@ -3503,7 +3506,7 @@ function buildHouseRoom(data, owner, fl = 0) {
   } else {
     // 2층: 꾸미기 페인트 통 (내 집일 때)
     roomPut(sc, PAINT_ART, hw - 1.4, -hd + 1.3, 1, 1);
-    sc.inter.push({ ...ip(hw - 1.4, -hd + 2.3), r: 16, label: '🎨 2층 꾸미기 (벽지 · 바닥)', action: () => notMine() || openHomeStyle() });
+    sc.inter.push({ ...ip(hw - 1.4, -hd + 2.3), r: 16, label: '🎨 2층 꾸미기 (벽지 · 바닥 · 커튼)', action: () => notMine() || openHomeStyle() });
     roomPut(sc, CATSTAND_ART, hw - 3.2, -hd + 1.3, 1, 1);
     sc.inter.push({ ...ip(hw - 3.2, -hd + 2.3), r: 16, label: '📖 2층 가구 카탈로그', action: () => notMine() || openCatalog(true) });
   }
@@ -3576,7 +3579,7 @@ function openCatalog(up = false) {
       }),
       { label: '🛋️ 가구 배치하기', right: 'F', act: () => { setTimeout(startDecorate, 0); return false; } },
       ...(up ? [] : [
-        { label: '🎨 집 꾸미기', right: '벽지 · 바닥 · 침대 · 옷장 · 탁자', act: () => { setTimeout(openHomeStyle, 0); return false; } },
+        { label: '🎨 집 꾸미기', right: '벽지 · 바닥 · 커튼 · 침대 · 옷장 · 탁자', act: () => { setTimeout(openHomeStyle, 0); return false; } },
         { label: '🔨 집 넓히기 · 🪜 2층', right: [HOUSE_LEVELS[S.houseLv + 1] ? HOUSE_LEVELS[S.houseLv + 1].name : '', S.floor2 ? '' : '2층'].filter(Boolean).join(' · ') || '다 지었어요', act: () => { setTimeout(openExpand, 0); return false; } },
       ]),
       { label: '닫기', act: () => false },
@@ -3623,7 +3626,7 @@ function openHomeStyle() {
     title: `🎨 집 꾸미기${up ? ' · 2층' : ' · 1층'}`,
     desc: () => `처음 고르는 스타일은 코인으로 사고, 한 번 산 건 언제든 무료로 바꿔요. 놀러 온 친구에게도 그대로 보여요<br>내 코인 🪙${S.coins}` + (S.floor2 ? `<br>${up ? '1층' : '2층'} 벽지 · 바닥은 ${up ? '1층 책상의 카탈로그' : '2층 페인트 통'}에서 바꿔요` : ''),
     items: () => [
-      row('🧱 벽지 색', 'wall', true), row('🧱 벽지 무늬', 'wallPat', true), row('🪵 바닥 재질', 'floor', true), row('🪵 바닥 색', 'floorCol', true),
+      row('🧱 벽지 색', 'wall', true), row('🧱 벽지 무늬', 'wallPat', true), row('🪵 바닥 재질', 'floor', true), row('🪵 바닥 색', 'floorCol', true), row('🪟 커튼 색', 'curtain', true),
       ...(up ? [] : [row('🛏️ 이불 색', 'bed'), row('🛏️ 이불 무늬', 'bedPat'), row('🛏️ 침대 틀', 'frame'), row('👗 옷장 색', 'wardrobe'), row('🍵 탁자', 'table')]),
       { label: '◀ 뒤로 가기', act: () => { if (!up) setTimeout(openCatalog, 0); return false; } },
     ],
@@ -3631,7 +3634,7 @@ function openHomeStyle() {
 }
 function openStylePick(title, key, sub) {
   const tgt = () => (sub && SC.floor === 1 ? S.homeStyle.up : S.homeStyle);
-  const col = (r) => (key === 'wall' ? swatch(r[2]) + swatch(r[3]) : key === 'floorCol' ? swatch(r[2]) : key === 'bed' ? swatch(r[2]) + swatch(r[3]) : key === 'frame' ? swatch(r[3]) : key === 'wardrobe' ? swatch(r[3]) : key === 'table' ? swatch(r[4] || r[2]) : '');
+  const col = (r) => (key === 'wall' ? swatch(r[2]) + swatch(r[3]) : key === 'floorCol' ? swatch(r[2]) : key === 'bed' ? swatch(r[2]) + swatch(r[3]) : key === 'frame' ? swatch(r[3]) : key === 'wardrobe' ? swatch(r[3]) : key === 'table' ? swatch(r[4] || r[2]) : key === 'curtain' && r[2] ? swatch(r[2]) : '');
   openMenu({
     title: `🎨 ${title}`, desc: () => `새 스타일은 🪙${HS_PRICE[key]} · 한 번 산 건 무료로 다시 골라요<br>내 코인 🪙${S.coins}`,
     items: () => [

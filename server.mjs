@@ -125,12 +125,13 @@ const cleanSky = (h) => {
   };
 };
 // 🎨 집 꾸미기: 정해진 이름만 짧게 (자세한 검사는 게임 쪽에서 한 번 더 해요)
-const STYLE_KEYS = ['wall', 'wallPat', 'floor', 'floorCol', 'bed', 'bedPat', 'frame', 'wardrobe', 'table'];
+const STYLE_KEYS = ['wall', 'wallPat', 'floor', 'floorCol', 'bed', 'bedPat', 'frame', 'wardrobe', 'table', 'curtain'];
+const STYLE_ROOM_KEYS = ['wall', 'wallPat', 'floor', 'floorCol', 'curtain']; // 층마다 따로
 function cleanStyle(st) {
   if (!st || typeof st !== 'object') return null;
   const out = {};
   for (const k of STYLE_KEYS) if (id20(st[k])) out[k] = id20(st[k]);
-  if (st.up && typeof st.up === 'object') { out.up = {}; for (const k of STYLE_KEYS.slice(0, 4)) if (id20(st.up[k])) out.up[k] = id20(st.up[k]); }
+  if (st.up && typeof st.up === 'object') { out.up = {}; for (const k of STYLE_ROOM_KEYS) if (id20(st.up[k])) out.up[k] = id20(st.up[k]); }
   return out;
 }
 const DIRECT = {
