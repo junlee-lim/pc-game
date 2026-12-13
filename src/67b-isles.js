@@ -63,6 +63,12 @@ Object.assign(ART, {
   lighthouse() { return art(34, 74, 17, 72, (g) => { shadow(g, 17, 72, 13); for (let y = 16; y < 70; y++) { const w = 7 + (y - 16) * 0.09; px(((y / 9) | 0) % 2 ? '#e8233a' : '#ffffff', 17 - w, y, w * 2, 1, g); } px('#3b3b48', 6, 66, 22, 6, g); px('#3b3b48', 8, 12, 18, 4, g); px('#ffe9a0', 11, 4, 12, 8, g); px('#3b3b48', 10, 4, 1, 8, g); px('#3b3b48', 23, 4, 1, 8, g); for (let r = 0; r < 4; r++) px('#3b3b48', 17 - r * 2 - 1, r, r * 4 + 2, 1, g); px('#5b2e14', 14, 58, 6, 10, g); }); },
   conchSpot(full) { return art(14, 10, 7, 8, (g) => { if (!full) { px('#e8d8a8', 4, 6, 6, 1, g); return; } disc('#f0c8a0', 7, 5, 4, g, 0.7); disc('#ffe0c8', 6, 4, 2.5, g, 0.6); px('#d89870', 10, 6, 3, 2, g); px('#c87850', 4, 5, 6, 1, g); }); },
   telescope() { return art(20, 24, 10, 22, (g) => { shadow(g, 10, 22, 6); px('#5b2e14', 9, 12, 2, 10, g); px('#5b2e14', 5, 20, 10, 2, g); px('#c8a050', 3, 6, 14, 4, g); px('#e8c870', 3, 6, 14, 1, g); px('#3b3b48', 16, 5, 2, 6, g); }); },
+  // 🍾 빈 병 바구니: 병 편지를 띄우는 곳 (편지지 말린 병 셋)
+  bottleCrate() { return art(22, 22, 11, 20, (g) => {
+    shadow(g, 11, 20, 9);
+    for (const [bx, h, c] of [[5, 12, '#7fc8a8'], [10, 14, '#8fb8e0'], [15, 11, '#9fd8b8']]) { px(c, bx - 2, 18 - h, 5, h, g); px(c, bx - 1, 16 - h, 3, 2, g); px('#a87850', bx - 1, 14 - h, 3, 2, g); px('#ffffff', bx - 1, 19 - h, 1, h - 4, g); px('#fff3d6', bx, 21 - h, 2, h - 7, g); px('#d9455f', bx, 24 - h, 2, 1, g); }
+    px('#a8743a', 1, 12, 20, 8, g); px('#c8925a', 1, 12, 20, 2, g); px('#8a5a2b', 1, 16, 20, 1, g); px('#8a5a2b', 1, 19, 20, 1, g); px('#6e4520', 1, 12, 1, 8, g); px('#6e4520', 20, 12, 1, 8, g);
+  }); },
   bottle() { return art(16, 10, 8, 8, (g) => { px('#7fc8a8', 2, 3, 10, 5, g); px('#a8e8c8', 3, 3, 8, 2, g); px('#7fc8a8', 12, 4, 3, 3, g); px('#a87850', 14, 4, 2, 3, g); px('#fff3d6', 5, 4, 4, 3, g); }); },
 });
 // 생강빵 과자 집 (4단계로 꾸며져요)
@@ -362,11 +368,13 @@ ISL_DEFS.ghost = { id: 'ghost', name: '유령섬', emoji: '👻', seed: 67, grou
     const gx = x * T + 18, gy = y * T + 10;
     I.anim(gx, gy + 6, (g, sx, sy, t) => {
       if (GTAG.on && GTAG.i === i) return; // 도망가는 중
-      if (!isNight()) { if (Math.hypot(player.x - gx, player.y - gy) < 40) drawGhostPal(g, q(sx), q(sy - 6), t, i, 0.35, true); return; }
+      if (!isNight()) { drawGhostNap(g, sx, sy, t, i, gx, gy); return; } // 🌞 낮엔 쿨쿨 (67f-ghost.js)
       const found = ghostsFound().includes(i), d = Math.hypot(player.x - gx, player.y - gy);
       drawGhostPal(g, q(sx), q(sy - 6), t, i, found ? 0.9 : Math.max(0.06, 1 - d / 70));
     });
     I.act({ x: gx, y: gy + 8, get r() { return isNight() && !GTAG.on && !ghostsFound().includes(i) ? 16 : 0; }, label: '👻 찾았다!', action: () => ghostFound(i, gx, gy) }); // 🏃 술래잡기 (67f-ghost.js)
+    I.act({ x: gx, y: gy + 8, get r() { return !isNight() && !GNAP.spook[i] ? 16 : 0; }, get label() { return napCared(i) ? '💤 쿨쿨 자는 유령 (오늘 돌봐 줬어요)' : '🛏️ 잠든 유령 돌보기'; }, action: () => careGhost(i, gx, gy) });
+    GNAP.spots[i] = { x: gx, y: gy };
   });
   for (const [x, y] of [[11, 19], [19, 16], [32, 18], [40, 20], [21, 27], [30, 27]]) { pickSpot(I, ART.moonBush(true), x, y, 'moonberry', '🫐 달빛 블루베리 따기', 45, () => (Math.random() < 0.3 ? 2 : 1), ART.moonBush(false)); sc.lamps.push([x * T + 8, y * T + 6]); }
   I.zone('🏰 유령 성', 19, 5, 33, 15);
@@ -518,9 +526,13 @@ ISL_DEFS.light = { id: 'light', name: '등대섬', emoji: '🏮', seed: 79, grou
     doPose('look', { dir: 1, dur: 0.7, done: () => startSeaScope() }); // 🔭 들여다보면 화면이 망원경 시야로 바뀌어요
   } });
   // 🍾 병 편지 (보내면 다음 날 답장)
-  const BT = { x: 17, y: 26 };
+  const BT = { x: 17, y: 30 }; // 바닷물 바로 앞 모래밭
   const bt = I.put(ART.bottle(), BT.x, BT.y); I.reserve(BT.x - 1, BT.y - 1, BT.x + 1, BT.y + 1);
+  I.put(ART.bottleCrate(), BT.x, BT.y - 1); I.block(BT.x, BT.y - 1); // 늘 놓여 있는 빈 병 바구니 → 여기서 띄워요
+  const FB = ART.bottle();
   milkTick.push(() => { bt.off = !(S.isle.bottle && S.isle.bottle.day < S.dayCount); });
+  // 편지를 띄운 동안엔 바다 위에 병이 둥실둥실
+  I.anim(BT.x * T + 4, (BT.y + 1) * T + 10, (g, x, y, t) => { const b = S.isle.bottle; if (!b || b.day < S.dayCount) return; const u = (t * 0.03) % 1; g.globalAlpha = 1 - u; g.drawImage(FB.img, q(x - FB.ax - u * 70), q(y - FB.ay + Math.sin(t * 2) * 1.5 + u * 40)); g.globalAlpha = 1; });
   I.put(ART.sign(), BT.x - 2, BT.y - 1); I.block(BT.x - 2, BT.y - 1);
   I.act({ x: BT.x * T + 8, y: BT.y * T + 12, r: 18, get label() { const b = S.isle.bottle; return !b ? '🍾 병 편지 띄우기' : b.day < S.dayCount ? '🍾 떠내려온 답장 열어 보기!' : '🍾 편지가 바다 위를 둥실둥실… (내일 답장)'; }, action: () => {
     const b = S.isle.bottle;
@@ -529,10 +541,13 @@ ISL_DEFS.light = { id: 'light', name: '등대섬', emoji: '🏮', seed: 79, grou
       talk = { n: { name: `💌 ${who}` }, lines: [`"${b.msg}"에 대한 답장이 왔어요!`, text, ...(gift ? [`(${bagName(gift)}도 같이 들어 있었어요)`] : [])], i: 0 }; state = 'talk'; showTalk(); return;
     }
     if (b) { say(player, '내일이면 답장이 올까? 두근두근 💌', 2); return; }
-    openMenu({ title: '🍾 병 편지 띄우기', desc: () => '바다 건너 누군가에게 편지를 보내요. 다음 날 답장이 떠내려올지도 몰라요!', items: () => [...BOTTLE_MSGS.map((m) => ({ label: `💌 "${m}"`, act: () => { S.isle.bottle = { day: S.dayCount, msg: m, r: Math.floor(Math.random() * BOTTLE_REPLIES.length) }; persist(); sfx.ok(); say(player, '멀리멀리 가라~ 🍾', 2); doPose('throw', { at: { x: player.x, y: player.y + 30 } }); return false; } })), { label: '그만두기', act: () => false }] });
+    const send = (m) => { S.isle.bottle = { day: S.dayCount, msg: m, r: Math.floor(Math.random() * BOTTLE_REPLIES.length) }; persist(); sfx.ok(); say(player, '멀리멀리 가라~ 🍾', 2); doPose('throw', { at: { x: player.x, y: player.y + 30 } }); };
+    openMenu({ title: '🍾 병 편지 띄우기', desc: () => '바다 건너 누군가에게 편지를 보내요. 다음 날 답장이 떠내려올지도 몰라요!<br>✏️ 하고 싶은 말을 직접 써도 돼요', items: () => [
+      { label: '✏️ 직접 편지 쓰기', act: () => { setTimeout(() => askText({ title: '🍾 병 편지 쓰기', desc: '바다 건너 친구에게 하고 싶은 말을 적어요 (40글자까지)', max: 40, placeholder: '예) 오늘 소라를 많이 주웠어!', ok: '🍾 병에 넣어 띄우기' }, (v) => { if (v) send(v); }), 0); return false; } },
+      ...BOTTLE_MSGS.map((m) => ({ label: `💌 "${m}"`, act: () => { send(m); return false; } })), { label: '그만두기', act: () => false }] });
   } });
   for (const [x, y] of [[11, 25], [14, 28], [36, 27], [40, 23], [9, 19], [42, 17]]) pickSpot(I, ART.conchSpot(true), x, y, 'conch', '🐚 소라 줍기', 45, () => (Math.random() < 0.3 ? 2 : 1), ART.conchSpot(false));
-  I.zone('🏮 빨간 등대', 23, 6, 35, 15); I.zone('🍾 병 편지 바닷가', 14, 24, 20, 28);
+  I.zone('🏮 빨간 등대', 23, 6, 35, 15); I.zone('🍾 병 편지 바닷가', 13, 27, 21, 31);
 }, fill(I) { fillWith(I, 81, (x, y) => { I.put(ART.rockBig(), x, y); I.block(x, y); I.reserve(x - 1, y - 1, x + 1, y); }, 6); fillWith(I, 83, (x, y) => { I.put(ART.rock(), x, y); I.block(x, y); }, 8); fillWith(I, 85, (x, y) => { const o = I.put(ART.flower('#ffffff'), x, y); o.flat = true; I.reserve(x, y, x, y); }, 12); } };
 // 등대 불빛: 밤에 켜 두면 빙글빙글 돌아요 (화면 위에)
 screenHooks.push((g) => {
