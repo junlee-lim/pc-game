@@ -61,7 +61,7 @@ function updatePlayer(dt) {
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);
-    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 92 : hpTired() ? 42 : 58, dt);
+    move(player, dx / l, dy / l, riding ? (player.running ? 165 : 130) : player.running ? 112 : hpTired() ? 42 : 58, dt); // 달리기는 걷기의 약 2배
     if (!riding && (stepT -= dt * (player.running ? 1.6 : 1)) <= 0) { stepT = 0.3; sfx.step(); }
   } else { player.step = 0; player.st = 0; }
   // 구역 이름

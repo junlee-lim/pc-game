@@ -161,7 +161,7 @@ function updateBugs(dt) {
     if (s.bug.fly) { s.x = s.hx + Math.sin(s.ph * 0.9) * 10; s.y = s.hy + Math.sin(s.ph * 1.7) * 5 - 6; }
     else if (s.bug.id === 'cricket' || s.bug.id === 'ladybug') { s.x = s.hx + Math.sin(s.ph * 0.4) * 4; s.y = s.hy; }
     // 달리거나 자전거로 가까이 오면 놀라서 도망가요
-    if (loud && player.moving && Math.hypot(s.x - player.x, s.y - player.y) < 40) { s.flee = 1; if (Math.random() < 0.5) say(player, '앗, 도망갔다! 살금살금 가야겠어 🤫', 2); }
+    if (loud && player.moving && Math.hypot(s.x - player.x, s.y - player.y) < 40) { s.flee = 1; if (Math.random() < 0.5) say(player, riding ? '앗, 도망갔다! 자전거에서 내려서 살금살금~ 🤫' : JOY.run ? '앗, 도망갔다! C 버튼을 끄고 살금살금~ 🤫' : '앗, 도망갔다! 달리지 말고 살금살금~ 🤫', 2.4); }
   }
 }
 nearHooks.push((fx, fy) => {

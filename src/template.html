@@ -249,7 +249,7 @@
     body.touch #prompt { bottom: 78px; font-size: 13px; padding: 8px 14px; max-width: 60vw; white-space: normal; text-align: center; cursor: pointer; }
     body.touch #talk { bottom: 78px; width: min(560px, 64vw); font-size: 14px; padding: 14px 18px; }
     body.touch #place { font-size: 13px; padding: 6px 14px; top: 8px; }
-    body.touch #toast { top: 50%; transform: translate(-50%, -50%); z-index: 45; font-size: 13px; padding: 8px 14px; max-width: 88vw; white-space: normal; text-align: center; }
+    body.touch #toast { top: calc(6px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 45; font-size: 12px; padding: 6px 12px; max-width: min(46vw, calc(100vw - 470px)); min-width: 200px; white-space: normal; word-break: keep-all; text-align: center; } /* 얼굴을 가리지 않게 맨 위 (H 버튼과 오른쪽 상태판 사이) */
     body.touch #menu { max-height: 80vh; padding: 16px 16px 12px; touch-action: pan-y; }
     body.touch #menu li { padding: 11px 12px; }
     body.touch #menu .foot { display: none; }
