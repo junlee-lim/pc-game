@@ -14,7 +14,7 @@ function updateHP(dt) {
   S.hp = Math.max(0, S.hp - rate * dt);
   if ((HP.saveT += dt) > 8) { HP.saveT = 0; save.set('hp', Math.round(S.hp * 10) / 10); }
   if (S.hp <= 30 && HP.warned < 1) { HP.warned = 1; toast('💪 체력이 줄었어요. 🍙 음식을 먹거나 집 🛏️ 침대에서 자면 다시 차요', 4); }
-  if (S.hp <= 0 && HP.warned < 2) { HP.warned = 2; say(player, '헥헥… 너무 지쳤어 😵', 2.5); toast('😵 체력이 바닥났어요! 달릴 수 없어요 · 이대로 계속 돌아다니면 쓰러져요! 가방의 음식을 F 로 먹어 보세요', 5); }
+  if (S.hp <= 0 && HP.warned < 2) { HP.warned = 2; say(player, '헥헥… 너무 지쳤어 😵', 2.5); toast('😵 체력이 바닥났어요! 달릴 수 없어요 · 이대로 계속 돌아다니면 쓰러져요! 🎒 가방(I)의 음식을 먹어 보세요', 5); }
   // 바닥난 채로 돌아다니면 점점 쓰러질 것 같아요
   if (S.hp > 0) HP.zeroT = 0;
   else if (player.moving) {

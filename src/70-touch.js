@@ -3,7 +3,7 @@
    - 왼쪽 아래 조이스틱 = 방향키 (C 버튼을 켜면 달리기)
    - 오른쪽 아래 버튼 = E(이용하기) · Space(낚시 · 미니게임) · 메뉴 등
    - 버튼은 키보드를 누른 것처럼 키 신호를 보내서, 모든 화면이 키보드와 똑같이 움직여요
-   - 메뉴 · 가방 칸 · 대화창 · 안내 문구는 손가락으로 눌러도 돼요
+   - 메뉴 · 대화창 · 안내 문구는 손가락으로 눌러도 돼요
    ========================================================= */
 const TOUCH = (() => {
   const q = new URLSearchParams(location.search).get('touch');
@@ -29,7 +29,7 @@ if (TOUCH) {
       <div class="trow">
         <button class="tb small hidden" id="tbike" data-k="KeyB" title="자전거 타기 · 내리기">🚲</button>
         <button class="tb small" id="thome" title="내 집 가기">🏠</button>
-        <button class="tb small" data-k="KeyF" title="가방 열기 · 꾸미기">🎒</button>
+        <button class="tb small" id="tbag" data-k="KeyI" title="가방 열기">🎒</button>
       </div>
       <div class="trow big">
         <button class="tb mid" id="trun" title="달리기 켜기 · 끄기">C</button>
@@ -109,6 +109,7 @@ if (TOUCH) {
     coop: [['Digit1', '1'], ['Digit2', '2'], ['Digit3', '3'], ['Digit4', '4']],
     deco: [['Tab', '다음 ▶'], ['KeyQ', '↻ 돌리기'], ['KeyP', '넣기/꺼내기'], ['KeyZ', '🪜 층'], ['Enter', '✔ 저장']],
     skydeco: [['Tab', '다음 ▶'], ['KeyP', '넣기/꺼내기'], ['Enter', '✔ 저장']],
+    savecode: [['Enter', '✔ 확인'], ['Escape', '✕ 닫기']],
     photo: [['KeyQ', '➖ 멀리'], ['KeyR', '➕ 가까이'], ['Space', '📷 찰칵'], ['KeyP', '✕ 나가기']],
   };
   const ctxBox = $('tctx');
@@ -165,15 +166,15 @@ if (TOUCH) {
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (C 버튼을 켜면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (C 버튼을 켜면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기)<br>가구 배치는 집 책상 카탈로그 · 하늘섬 꾸미기는 안내판에서<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")
-  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Shift: 'C', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', F: '🎒', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
+  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Shift: 'C', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
   const fixKbd = (root) => { for (const k of root.querySelectorAll ? root.querySelectorAll('kbd:not([data-t])') : []) { k.dataset.t = 1; const t = k.textContent.trim(); if (KEY_NAME[t]) k.textContent = KEY_NAME[t]; } };
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'KBD') fixKbd(n.parentNode); else fixKbd(n); } }).observe(document.body, { childList: true, subtree: true });
   fixKbd(document.body);
-  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/Shift/g, 'C 버튼'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, '']];
+  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/Shift/g, 'C 버튼'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, ''], [/ · 가구 배치\(F\)에서 Z 로/g, ' · 가구 배치에서 🪜 층 버튼으로'], [/ ?\(F\)/g, '']];
   const touchText = (t) => TEXT_FIX.reduce((a, [re, to]) => a.replace(re, to), String(t));
   const toast0 = toast;
   toast = (text, dur) => toast0(touchText(text), dur);

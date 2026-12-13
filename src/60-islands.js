@@ -363,7 +363,7 @@ function startSkyDeco() {
   for (const v of SD.list) if (!S.skyLayout[v.id]) S.skyLayout[v.id] = skyLayout(v.id);
   state = 'skydeco'; sfx.ok(); skyDecoMsg();
 }
-function skyDecoMsg() { const v = SD.list[SD.idx], L = S.skyLayout[v.id]; $('prompt').innerHTML = `🛠️ <b>${v.emoji} ${v.name}</b> (${SD.idx + 1}/${SD.list.length})${L[3] ? ' · 📦 보관 중' : ''} · <kbd>←↑↓→</kbd> 옮기기 · <kbd>Tab</kbd> 다음 · <kbd>P</kbd> ${L[3] ? '꺼내기' : '넣기'} · <kbd>Enter</kbd> 끝`; $('prompt').classList.remove('hidden'); }
+function skyDecoMsg() { const v = SD.list[SD.idx], L = S.skyLayout[v.id]; $('prompt').innerHTML = `🛠️ <b>${v.emoji} ${v.name}</b> (${SD.idx + 1}/${SD.list.length})${L[3] ? ' · 📦 보관 중' : ''}${TOUCH ? ' · 조이스틱으로 옮기고 오른쪽 버튼으로 다음 · 넣기 · ✔ 저장' : ` · <kbd>←↑↓→</kbd> 옮기기 · <kbd>Tab</kbd> 다음 · <kbd>P</kbd> ${L[3] ? '꺼내기' : '넣기'} · <kbd>Enter</kbd> 끝`}`; $('prompt').classList.remove('hidden'); }
 function skyDecoKey(code) {
   const v = SD.list[SD.idx], L = S.skyLayout[v.id];
   if (code === 'Tab') SD.idx = (SD.idx + 1) % SD.list.length;

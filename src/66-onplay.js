@@ -180,10 +180,14 @@ function updateOnPlay(dt) {
 // 그 자리에 같은 놀이 중인 온라인 친구가 있나요?
 const mateBusy = (act, x, y, r = 8) => [...ON.peers.values()].some((p) => peerVisible(p) && p.act === act && Math.hypot(p.tx - x, p.ty - y) < r);
 // 친구가 없는 첫 자리 (offs = 기본 자리에서 얼마나 옆인지)
-function freeSpot(act, x, y, offs) { for (const [dx, dy] of offs) if (!mateBusy(act, x + dx, y + dy)) return [x + dx, y + dy]; return [x, y]; }
+function freeSpot(act, x, y, offs) { for (const [dx, dy] of offs) if (!mateBusy(act, x + dx, y + dy)) return [x + dx, y + dy]; return null; } // 자리가 다 찼으면 null
+// 🙅 자리가 다 찼을 때 알려 줘요
+function fullToast(what) { sfx.no(); toast(`${what} 자리가 다 찼어요. 친구가 일어나면 해요!`, 2.8); }
+// 🎣 낚시: 같은 자리면 옆으로 비켜 앉아요 (네 자리까지)
+const FISH_OFFS = [[0, 0], [0, -16], [0, 16], [0, -32]];
 // 🎣 낚시: 같은 자리면 옆으로 비켜 앉고, 친구도 낚싯대를 든 모습으로 보여요
 const _startFishing = startFishing;
-startFishing = function (sp) { _startFishing(sp); [player.x, player.y] = freeSpot('fish', sp.x, sp.y, [[0, 0], [0, -16], [0, 16], [0, -32]]); };
+startFishing = function (sp) { const at = freeSpot('fish', sp.x, sp.y, FISH_OFFS); if (!at) return fullToast('🎣 낚시'); _startFishing(sp); [player.x, player.y] = at; };
 overlayHooks.push((g) => {
   for (const p of ON.peers.values()) {
     if (!peerVisible(p) || p.act !== 'fish') continue;

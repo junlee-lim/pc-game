@@ -11,13 +11,23 @@ const POSE_DUR = { rod: 2.6, pick: 0.8, dig: 1.3, water: 1.1, cook: 1.5, craft: 
 const POSE_V = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const POPS = []; // 끝나고 머리 위로 떠오르는 이모지
 const poseOn = (k) => POSE.kind === k;
+// 🤝 같은 자리에 온라인 친구가 있으면 겹치지 않게 옆자리로 (친구 화면에서도 나란히 보여요)
+const peerAt = (x, y, r = 9) => typeof ON !== 'undefined' && [...ON.peers.values()].some((p) => peerVisible(p) && Math.hypot((p.tx ?? p.x) - x, (p.ty ?? p.y) - y) < r);
+function spotBeside(x, y, offs = [[0, 0], [16, 0], [-16, 0], [0, 14], [32, 0], [-32, 0]]) {
+  for (const [dx, dy] of offs) if (!peerAt(x + dx, y + dy) && (!dx && !dy || free(x + dx, y + dy))) return { x: x + dx, y: y + dy };
+  return { x, y };
+}
 function doPose(kind, o = {}) {
   const go = () => {
     if (POSE.kind) endPose(true);
     let back = null;
     if (o.at && o.side !== false && SIDE_KINDS.has(kind) && o.at.y < player.y - 2) {
       back = { x: player.x, y: player.y, dir: player.dir };
-      const s = player.x <= o.at.x ? -1 : 1; player.x = o.at.x + s * (o.side || 13); player.y = o.at.y + 4;
+      const s = player.x <= o.at.x ? -1 : 1, sd = o.side || 13;
+      const p = spotBeside(o.at.x, o.at.y + 4, [[s * sd, 0], [-s * sd, 0], [s * sd, 12], [-s * sd, 12]]); player.x = p.x; player.y = p.y; // 친구가 한쪽에 있으면 반대쪽으로
+    } else if (peerAt(player.x, player.y, 7)) { // 친구와 딱 겹쳐 서 있으면 옆으로 한 걸음
+      const p = spotBeside(player.x, player.y, [[14, 0], [-14, 0], [0, 12]]);
+      if (p.x !== player.x || p.y !== player.y) { back = { x: player.x, y: player.y, dir: player.dir }; player.x = p.x; player.y = p.y; }
     }
     if (o.at) { const dx = o.at.x - player.x, dy = o.at.y - player.y; if (Math.hypot(dx, dy) > 3) player.dir = dirOf(dx, dy); }
     if (o.dir != null) player.dir = o.dir;
