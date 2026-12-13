@@ -290,9 +290,37 @@ function openSettings() {
       { label: '💾 저장 코드 만들기', right: '다른 기기로 옮기기', act: () => { setTimeout(() => showSaveBox('export'), 0); return false; } },
       { label: '📥 저장 코드 불러오기', right: '다른 기기에서 이어 하기', act: () => { setTimeout(() => showSaveBox('import'), 0); return false; } },
       ...(typeof appMenuItems === 'function' ? appMenuItems() : []),
+      { label: '🗑️ 처음부터 다시 하기', right: '모든 진행 지우기', act: () => { setTimeout(openResetMenu, 0); return false; } },
       { label: '◀ 메뉴로', act: () => { setTimeout(openPauseMenu, 0); return false; } },
     ],
   });
+}
+// 🗑️ 처음부터 다시 하기: 실수로 누르지 않게 두 번 물어봐요. 소리 · 음악 설정만 남겨요
+const RESET_KEEP = ['sound', 'music'];
+function openResetMenu(step = 1) {
+  openMenu({
+    title: step === 1 ? '🗑️ 처음부터 다시 하기' : '⚠️ 정말 지울까요?',
+    desc: () => step === 1
+      ? `이 브라우저에 저장된 <b>모든 진행</b>이 지워져요: 레벨 ${S.level} · 🪙${S.coins} · 집과 가구 · 가방 · 도감 · 친구 호감도 · 하늘섬 · 펫 …<br>지우기 전에 <b>💾 저장 코드 만들기</b>로 백업해 두면 나중에 되돌릴 수 있어요`
+      : '<b>되돌릴 수 없어요!</b> (저장 코드로 백업했다면 📥 저장 코드 불러오기로 되돌릴 수 있어요)<br>지우면 마을이 처음 모습으로 다시 열려요',
+    items: () => step === 1 ? [
+      { label: '◀ 아니요, 그대로 둘래요', act: () => { setTimeout(openSettings, 0); return false; } },
+      { label: '💾 먼저 저장 코드 만들기', act: () => { setTimeout(() => showSaveBox('export'), 0); return false; } },
+      { label: '🗑️ 네, 지울래요', act: () => { sfx.no(); setTimeout(() => openResetMenu(2), 0); return false; } },
+    ] : [
+      { label: '◀ 아니요, 취소', act: () => { setTimeout(openSettings, 0); return false; } },
+      { label: '🗑️ 모두 지우고 처음부터', act: () => { resetAllSave(); return false; } },
+    ],
+  });
+}
+function resetAllSave() {
+  persist = () => {}; save.set = () => {}; // 새로고침 전에 다시 저장되지 않게
+  try {
+    const keys = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('pogeun:') && !RESET_KEEP.includes(k.slice(7))) keys.push(k); }
+    for (const k of keys) localStorage.removeItem(k);
+  } catch { toast('이 브라우저에선 지울 수 없어요 (사생활 보호 모드인지 확인해 주세요)', 3.5); return; }
+  state = 'busy'; toast('🌱 모두 지웠어요! 마을을 처음부터 다시 여는 중…', 3); sfx.fanfare();
+  setTimeout(() => location.reload(), 900);
 }
 
 /* ---------- 도움말 ---------- */
