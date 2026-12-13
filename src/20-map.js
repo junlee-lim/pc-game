@@ -137,7 +137,8 @@ MAZE.rows.forEach((row, r) => [...row].forEach((ch, c) => {
   if (open === 1) MELON_SPOTS.push([MAZE.ox + c, MAZE.oy + r]);
 }));
 for (const [mx, my] of MELON_SPOTS) {
-  const o = putAnim(mx * T + 8, my * T + 14, (g, sx, sy, t) => { if (melonSpot() === o.spot) drawMelon(g, sx, sy, t); });
+  // 아래쪽 해바라기에 가려지지 않게, 그 해바라기보다 앞 순서로 그려요 (자리는 그대로)
+  const o = putAnim(mx * T + 8, (my + 1) * T + 15, (g, sx, sy, t) => { if (melonSpot() === o.spot) drawMelon(g, sx, sy - T - 1, t); });
   o.spot = MELON_SPOTS.indexOf(MELON_SPOTS.find((s) => s[0] === mx && s[1] === my));
   interact({ x: mx * T + 8, y: my * T + 12, get r() { return melonSpot() === o.spot ? 14 : 0; }, label: '🍉 숨어 있는 수박 줍기', action: () => pickMelon() });
 }

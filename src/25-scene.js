@@ -30,7 +30,7 @@ function drawFloorTile(g, floor, col, x, y) {
   else if (floor === 'grid') { px(col, X, Y, T, T, g); px(shade(n, 0.86), X, Y, T, 1, g); px(shade(n, 0.86), X, Y, 1, T, g); px(shade(n, 1.08), X + 2, Y + 2, 3, 1, g); }
   else { px((x + y) % 2 ? col : shade(n, 0.93), X, Y, T, T, g); }
 }
-function buildRoom({ id, roomId = '', w, d, wall = '#fff1e6', stripe = '#ffe0ea', wallPat = 'stripe', floor = 'wood', floorColor = '#e8c49a', accent = '#ff8fb1', name = '', door = true }) {
+function buildRoom({ id, roomId = '', w, d, wall = '#fff1e6', stripe = '#ffe0ea', wallPat = 'stripe', floor = 'wood', floorColor = '#e8c49a', accent = '#ff8fb1', curtain = '', name = '', door = true }) {
   const RW = w + 2, RH = d + 5; // 양옆 벽 1칸 · 위 벽 3칸 · 아래 벽 1칸 + 문 앞 1칸
   const solidR = Array.from({ length: RH }, () => Array(RW).fill(true));
   for (let y = 3; y < 3 + d; y++) for (let x = 1; x <= w; x++) solidR[y][x] = false;
@@ -45,7 +45,8 @@ function buildRoom({ id, roomId = '', w, d, wall = '#fff1e6', stripe = '#ffe0ea'
   for (const wx of w > 14 ? [0.2, 0.5, 0.8] : [0.25, 0.75]) {
     const X = T + Math.round(w * T * wx) - 14;
     px('#5b2e14', X - 2, 10, 32, 24, g); px('#bfe6ff', X, 12, 28, 20, g); px('#ffffff', X + 3, 14, 6, 3, g); px('#5b2e14', X + 13, 12, 2, 20, g); px('#5b2e14', X, 21, 28, 2, g);
-    px(accent, X - 6, 8, 6, 30, g); px(accent, X + 28, 8, 6, 30, g);
+    const cc = curtain || accent; px(cc, X - 6, 8, 6, 30, g); px(cc, X + 28, 8, 6, 30, g);
+    if (curtain) { const fold = shade(parseInt(curtain.slice(1), 16), 0.82); px(fold, X - 4, 8, 1, 30, g); px(fold, X + 31, 8, 1, 30, g); px(fold, X - 6, 8, 6, 2, g); px(fold, X + 28, 8, 6, 2, g); } // 고른 커튼은 주름도 살짝
   }
   // 바닥
   for (let y = 3; y < 3 + d; y++) for (let x = 1; x <= w; x++) drawFloorTile(g, floor, floorColor, x, y);
