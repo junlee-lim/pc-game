@@ -70,7 +70,24 @@ const DAILY_POOL = [
   { id: 'craft1', ev: 'craft', lv: 4, ns: [1, 1, 2, 3], text: '🍳 재료로 직접 만들기 {n}번', px: true },
   { id: 'harvest1', ev: 'harvest', lv: 4, ns: [1, 1, 2, 3], text: '🥕 텃밭에서 {n}번 수확하기', px: true },
   { id: 'board1', ev: 'boardwin', lv: 5, ns: [1, 1, 1, 2], text: '🎲 말판 놀이에서 {n}번 이기기', px: true },
+  // 🏝️ 다른 섬에서 하는 할 일 (매일 두 개 · 서로 다른 섬) — isl: 섬 이름(통통배 · 우주선으로 가요)
+  { id: 'i_coco', ev: 'g_coco', lv: 1, ns: [2, 2, 3, 4], text: '🌴 야자수섬에서 코코넛 {n}개 줍기', isl: 'palm' },
+  { id: 'i_mush', ev: 'g_mushroom', lv: 1, ns: [2, 2, 3, 4], text: '🍄 버섯숲섬에서 버섯 {n}개 따기', isl: 'mush' },
+  { id: 'i_berry', ev: 'g_berry', lv: 1, ns: [2, 3, 4, 5], text: '🍓 딸기섬에서 딸기 {n}개 따기', isl: 'berry' },
+  { id: 'i_milk', ev: 'g_milk', lv: 2, ns: [1, 1, 2, 2], text: '🐮 딸기섬에서 우유 {n}번 짜기', isl: 'berry' },
+  { id: 'i_pearl', ev: 'g_pearl', lv: 2, ns: [1, 2, 2, 3], text: '🦪 바닷속 섬에서 진주 {n}개 모으기', isl: 'sea' },
+  { id: 'i_weed', ev: 'g_seaweed', lv: 2, ns: [1, 2, 2, 3], text: '🌿 바닷속 섬에서 미역 {n}번 따기', isl: 'sea' },
+  { id: 'i_icy', ev: 'g_icyberry', lv: 2, ns: [1, 2, 3, 4], text: '🧊 눈꽃섬에서 얼음딸기 {n}개 따기', isl: 'snow' },
+  { id: 'i_shoot', ev: 'g_shoot', lv: 2, ns: [1, 2, 3, 4], text: '🎍 대나무숲섬에서 죽순 {n}개 캐기', isl: 'bamboo' },
+  { id: 'i_petal', ev: 'g_petal', lv: 2, ns: [2, 3, 4, 5], text: '🌷 꽃정원섬에서 들꽃 {n}송이 따기', isl: 'garden' },
+  { id: 'i_honey', ev: 'g_honey', lv: 3, ns: [1, 1, 2, 2], text: '🍯 꽃정원섬 벌집에서 꿀 {n}번 뜨기', isl: 'garden' },
+  { id: 'i_candy', ev: 'g_candy', lv: 2, ns: [1, 2, 3, 4], text: '🍬 과자섬에서 알사탕 {n}개 따기', isl: 'candy' },
+  { id: 'i_moon', ev: 'g_moonberry', lv: 3, ns: [1, 2, 3, 4], text: '🫐 유령섬에서 달빛 블루베리 {n}개 따기', isl: 'ghost' },
+  { id: 'i_cactus', ev: 'g_cactus', lv: 3, ns: [1, 2, 3, 4], text: '🌵 오아시스섬에서 선인장 열매 {n}개 따기', isl: 'oasis' },
+  { id: 'i_conch', ev: 'g_conch', lv: 3, ns: [1, 2, 3, 4], text: '🐚 등대섬에서 소라 {n}개 줍기', isl: 'light' },
+  { id: 'i_fluff', ev: 'g_fluff', lv: 4, ns: [1, 1, 2, 2], text: '🐑 하늘섬에서 구름 양 털 {n}번 깎기', isl: 'sky' },
 ];
+const DAILY_N = 5, DAILY_ISL_N = 2; // 하루 할 일 다섯 개 (그중 두 개는 다른 섬)
 const DAILY_REWARD = { coins: 12, xp: 15 }, DAILY_BONUS = { coins: 20, xp: 25 }; // 예전 저장(목표 · 보상을 안 적어 둔 날)용
 const dailyTier = (lv) => (lv <= 2 ? 0 : lv <= 4 ? 1 : lv <= 7 ? 2 : 3);
 // 보상도 레벨에 맞춰 커져요 (경험치는 다음 레벨까지 필요한 양에 맞춰서)

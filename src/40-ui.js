@@ -265,7 +265,7 @@ function openPauseMenu() {
   openMenu({
     title: '🌼 포근마을 메뉴',
     items: () => [
-      { label: '📋 오늘의 할 일', right: left ? `${3 - left}/3` : '다 했어요!', act: () => { setTimeout(() => openDaily(true), 0); return false; } },
+      { label: '📋 오늘의 할 일', right: left ? `${S.daily.tasks.length - left}/${S.daily.tasks.length}` : '다 했어요!', act: () => { setTimeout(() => openDaily(true), 0); return false; } },
       { label: '🏠 내 집 가기', right: inMyHouse() ? '지금 집이에요' : '어디서든 바로', act: () => { setTimeout(goHome, 0); return false; } },
       { label: '🐻 내 모습 바꾸기', right: '색 · 귀 모양', act: () => { setTimeout(() => openLookMenu(), 0); return false; } },
       { label: '🐾 내 펫', right: myPet() ? `${PET_KINDS[S.petOn].emoji} ${escHtml(myPet().n)}` : Object.keys(S.pets).length ? '집에서 쉬는 중' : '잡화점에서 데려와요', act: () => { setTimeout(openPetMenu, 0); return false; } },
