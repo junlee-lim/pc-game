@@ -8,6 +8,11 @@
 const IS_WEB = location.protocol === 'https:' || location.protocol === 'http:';
 const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 if (IS_WEB && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// 옛날에 저장해 둔 화면으로 열렸는데 새 버전이 받아졌으면 알려 줘요 (다시 열면 새 버전)
+if (IS_WEB && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+  if (e.data !== 'pogeun-updated') return;
+  setTimeout(() => toast('🆕 새 버전이 나왔어요! 게임을 껐다 다시 열면 바뀌어요', 6), 1500);
+});
 
 // ---- 설치 ----
 let installPrompt = null;

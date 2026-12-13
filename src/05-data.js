@@ -66,7 +66,7 @@ const DAILY_POOL = [
   { id: 'island1', ev: 'island', lv: 2, ns: [1, 1, 2, 2], text: '🚤 다른 섬에 {n}번 다녀오기', px: true },
   { id: 'gift1', ev: 'gift', lv: 3, ns: [1, 1, 2, 2], text: '🎁 친구에게 선물 {n}번 하기', px: true },
   { id: 'sell3', ev: 'sell', lv: 3, ns: [3, 3, 5, 8], text: '🧺 섬 특산물 {n}개 팔기', px: true },
-  { id: 'hang1', ev: 'hangout', lv: 3, ns: [1, 1, 2, 3], text: '🏡 친구 집에서 같이 놀기 {n}번', px: true },
+  { id: 'hang1', ev: 'hangout', lv: 3, ns: [1, 1, 2, 3], text: '🏡 친구 집에서 끝까지 같이 놀기 {n}번 (동물 친구 집도 OK)', px: true },
   { id: 'craft1', ev: 'craft', lv: 4, ns: [1, 1, 2, 3], text: '🍳 재료로 직접 만들기 {n}번', px: true },
   { id: 'harvest1', ev: 'harvest', lv: 4, ns: [1, 1, 2, 3], text: '🥕 텃밭에서 {n}번 수확하기', px: true },
   { id: 'board1', ev: 'boardwin', lv: 5, ns: [1, 1, 1, 2], text: '🎲 말판 놀이에서 {n}번 이기기', px: true },
