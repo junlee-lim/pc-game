@@ -259,16 +259,21 @@ NEW_DAY_HOOKS.push(() => {
 });
 const plotSplash = [0, 0, 0, 0, 0, 0];
 // 밭 한 칸 그리기 (x, y = 왼쪽 위, 28×26)
-function drawPlot(g, i, x, y, t) {
+// row: null = 흙(+물 뿌리는 효과) · 9 / 20 = 그 줄의 작물만
+function drawPlot(g, i, x, y, t, row = null) {
   const p = S.garden[i], c = cropOf(p), wet = p && p.water === S.dayCount;
-  px('#5a3018', x, y, 28, 26, g);
-  px(wet ? '#6e4024' : '#8a5530', x + 1, y + 1, 26, 24, g);
-  for (let r = 4; r < 24; r += 6) { px(wet ? '#5a331d' : '#6e4024', x + 2, y + r, 24, 2, g); px(wet ? '#7e4c2c' : '#a56a3e', x + 2, y + r + 2, 24, 1, g); }
+  if (row === null) {
+    px('#5a3018', x, y, 28, 26, g);
+    px(wet ? '#6e4024' : '#8a5530', x + 1, y + 1, 26, 24, g);
+    for (let r = 4; r < 24; r += 6) { px(wet ? '#5a331d' : '#6e4024', x + 2, y + r, 24, 2, g); px(wet ? '#7e4c2c' : '#a56a3e', x + 2, y + r + 2, 24, 1, g); }
+    if (plotSplash[i] > 0) { for (let k = 0; k < 8; k++) px('#bfe8ff', x + 3 + ((k * 7 + t * 40) % 22), y + 4 + ((k * 5 + t * 30) % 18), 1, 2, g); plotSplash[i] -= 1 / 60; }
+    return;
+  }
   if (c && p.rot) { // 썩은 작물: 갈색으로 쓰러져 있어요
-    for (const [ox, oy] of [[7, 9], [20, 9], [7, 20], [20, 20]]) { px('#5b4a2a', x + ox - 3, y + oy - 2, 7, 2, g); px('#3d3220', x + ox - 1, y + oy - 3, 3, 1, g); px('#7a8a3a', x + ox + 2, y + oy - 3, 1, 1, g); }
+    for (const [ox, oy] of [[7, row], [20, row]]) { px('#5b4a2a', x + ox - 3, y + oy - 2, 7, 2, g); px('#3d3220', x + ox - 1, y + oy - 3, 3, 1, g); px('#7a8a3a', x + ox + 2, y + oy - 3, 1, 1, g); }
   } else if (c) {
     const k = Math.min(1, (p.stage + 1) / (c.days + 1)), ripe = p.stage >= c.days, W = p.wilt;
-    for (const [ox, oy] of [[7, 9], [20, 9], [7, 20], [20, 20]]) {
+    for (const [ox, oy] of [[7, row], [20, row]]) {
       const h = 2 + Math.round(k * 7), bx = x + ox, by = y + oy;
       const g1 = W ? '#9a8a3a' : '#3f9a3a', g2 = W ? '#b8a248' : '#58b947', g3 = W ? '#a89040' : '#4fa83f'; // 시들면 누렇게
       px(g1, bx, by - h, 1, h, g); px(g2, bx - 2, by - h + (W ? 2 : 1), 2, 1, g); px(g2, bx + 1, by - h + (W ? 3 : 2), 2, 1, g);
@@ -276,7 +281,6 @@ function drawPlot(g, i, x, y, t) {
       if (ripe) { const bob = Math.sin(t * 3 + i + ox) > 0 ? 0 : 1; disc(c.color, bx, by - h - 1 + bob, 2, g); px('#ffffff', bx - 1, by - h - 2 + bob, 1, 1, g); }
     }
   }
-  if (plotSplash[i] > 0) { for (let k = 0; k < 8; k++) px('#bfe8ff', x + 3 + ((k * 7 + t * 40) % 22), y + 4 + ((k * 5 + t * 30) % 18), 1, 2, g); plotSplash[i] -= 1 / 60; }
 }
 
 /* ---------- 🍉 해바라기 밭 수박 (하루 하나) ---------- */
