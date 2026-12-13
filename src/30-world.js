@@ -25,19 +25,40 @@ const npcs = FRIENDS.map((f) => ({ ...f, x: f.home[0] * T + 8, y: f.home[1] * T 
 function updateNPCs(dt) {
   for (const n of npcs) {
     if (n.sc !== OUTDOOR) { if (n.sc === SC) { n.dir = dirOf(player.x - n.x, player.y - n.y); n.step = 0; } continue; } // 집에 있는 친구는 나를 바라봐요
-    if (!SC.outdoor) continue; // 내가 집 안에 있는 동안 바깥 친구들은 쉬어요
+    if (SC !== OUTDOOR) continue; // 내가 집 안이나 다른 섬에 있는 동안 마을 친구들은 쉬어요
     if (n.follow) { updateFollower(n, dt); continue; }
     if (n.talk > 0) { n.talk -= dt; n.dir = dirOf(player.x - n.x, player.y - n.y); n.step = 0; continue; }
     if (n.tx) {
       const dx = n.tx[0] - n.x, dy = n.tx[1] - n.y, d = Math.hypot(dx, dy);
-      if (d < 2 || n.stuck > 1.5) { n.tx = null; n.wait = rr(1.5, 5); n.step = 0; n.st = 0; continue; }
+      if (d < 2 || n.stuck > 1.5) { n.tx = null; n.wait = n.far ? rr(4, 9) : rr(1.5, 5); n.far = false; n.step = 0; n.st = 0; continue; } // 나들이 간 곳에선 좀 더 머물러요
       n.dir = dirOf(dx, dy);
-      const moved = move(n, dx / d, dy / d, 26, dt);
-      n.stuck = moved ? 0 : (n.stuck || 0) + dt;
+      move(n, dx / d, dy / d, n.far ? 34 : 26, dt); // 멀리 나들이 갈 땐 조금 빨리 걸어요
+      // 벽에 막혀 제자리에서 비비적거리면(가까워지지 않으면) 포기하고 다른 데로 가요
+      if (d < (n.best ?? 1e9) - 1) { n.best = d; n.stuck = 0; } else n.stuck = (n.stuck || 0) + dt;
     } else if ((n.wait -= dt) <= 0) {
-      n.tx = [(n.home[0] + rr(-4, 4)) * T, (n.home[1] + rr(-3, 3)) * T]; n.stuck = 0;
+      npcPickTarget(n);
     }
   }
+}
+
+// 🚶 마을 친구들 산책: 집 근처를 거닐다가 가끔 마을 여기저기(광장 · 가게 · 공원…)로 나들이 가요.
+// 친구마다 성격대로: 장난꾸러기 모모는 멀리멀리, 느긋한 두부는 집 근처 위주
+const NPC_ROAM = { 모모: [0.45, 26], 콩이: [0.35, 20], 보리: [0.2, 14], 솜이: [0.3, 20], 두부: [0.15, 12] }; // [나들이 확률, 집에서 얼마나 멀리까지(칸)]
+const outFree = (tx, ty) => { const s = OUTDOOR.solid; return !!s[ty] && s[ty][tx] === false && s[ty][tx + 1] === false && s[ty][tx - 1] === false; };
+function npcPickTarget(n) {
+  const [p, far] = NPC_ROAM[n.name] || [0.25, 16], h = n.homeOrig || n.home;
+  n.stuck = 0; n.best = 1e9; n.far = false;
+  for (let k = 0; k < 10; k++) {
+    let tx, ty, isFar = Math.random() < p;
+    if (isFar) {
+      const spots = zones.filter((z) => Math.hypot((z.x0 + z.x1) / 2 - h[0], (z.y0 + z.y1) / 2 - h[1]) <= far);
+      if (spots.length && Math.random() < 0.6) { const z = pick(spots); tx = Math.round(rr(z.x0, z.x1)); ty = Math.round(z.y1 + 1); } // 이름 있는 곳 앞
+      else { tx = Math.round(h[0] + rr(-far, far)); ty = Math.round(h[1] + rr(-far * 0.7, far * 0.7)); }
+    } else { tx = Math.round(h[0] + rr(-7, 7)); ty = Math.round(h[1] + rr(-5, 5)); }
+    if (!outFree(tx, ty)) continue;
+    n.tx = [tx * T + 8, ty * T + 10]; n.far = isFar; return;
+  }
+  n.tx = [(h[0] + rr(-3, 3)) * T, (h[1] + rr(-2, 2)) * T];
 }
 
 /* ---------- 플레이어 ---------- */
@@ -57,7 +78,7 @@ function updatePlayer(dt) {
     if (down('ArrowLeft')) dx -= 1; if (down('ArrowRight')) dx += 1;
   }
   player.moving = !!(dx || dy);
-  player.running = (down('ShiftLeft', 'ShiftRight') || (joy && (JOY.m > 0.92 || JOY.run))) && !hpTired(); // 체력이 바닥나면 못 달려요 · 조이스틱은 끝까지 밀어야 달려요
+  player.running = (down('ShiftLeft', 'ShiftRight') || (joy && JOY.run)) && !hpTired(); // 체력이 바닥나면 못 달려요 · 📱 휴대폰은 C 버튼을 켰을 때만 달려요 (곤충이 놀라지 않게)
   if (player.moving) {
     const l = Math.hypot(dx, dy);
     player.dir = dirOf(dx, dy);
