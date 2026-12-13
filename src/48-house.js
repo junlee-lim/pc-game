@@ -12,11 +12,14 @@ const FURNITURE = [
   { id: 'sakurapot', name: '벚꽃 분재', emoji: '🌸', price: 0, season: 'spring' }, { id: 'fan', name: '하늘색 선풍기', emoji: '🌀', price: 0, season: 'summer' },
   { id: 'pumpkin', name: '호박 랜턴', emoji: '🎃', price: 0, season: 'autumn' }, { id: 'xtree', name: '미니 크리스마스 트리', emoji: '🎄', price: 0, season: 'winter' },
 ];
-const HOUSE_LEVELS = [null, { w: 13, d: 9, rent: 25, name: '아담한 방' }, { w: 17, d: 11, rent: 45, name: '넓은 방', cost: 250, lv: 3 }, { w: 21, d: 13, rent: 70, name: '커다란 방', cost: 600, lv: 6 }];
+const HOUSE_LEVELS = [null, { w: 13, d: 9, rent: 50, name: '아담한 방' }, { w: 17, d: 11, rent: 50, name: '넓은 방', cost: 250, lv: 3 }, { w: 21, d: 13, rent: 100, name: '커다란 방', cost: 600, lv: 6 }];
 const RENT_EVERY = 5;
 // 🪜 2층: 넓이와 따로 만들 수 있어요 (월세가 조금 더 나가요)
-const FLOOR2 = { cost: 450, lv: 5, rent: 20 };
-const houseRent = () => HOUSE_LEVELS[S.houseLv].rent + (S.floor2 ? FLOOR2.rent : 0);
+const FLOOR2 = { cost: 450, lv: 5, rent: 200 }; // 2층이 있으면 월세 최저 🪙200
+// 🏠 월세: 내 코인의 30% · 그래도 최저 금액은 내요 (아담한 방 · 넓은 방 🪙50, 커다란 방 🪙100, 2층이 있으면 🪙200)
+const RENT_RATE = 0.3;
+const rentMin = (lv = S.houseLv, f2 = S.floor2) => Math.max(HOUSE_LEVELS[lv].rent, f2 ? FLOOR2.rent : 0);
+const houseRent = () => Math.max(rentMin(), Math.floor(Math.max(0, S.coins) * RENT_RATE));
 
 /* ---------- 🎨 집 꾸미기 스타일 (벽지 · 바닥 · 침대 · 옷장 · 탁자) ----------
    [id, 이름, 색들…] — 고르면 바로 바뀌어요. 친구가 놀러 와도 그대로 보여요 */
@@ -233,7 +236,7 @@ function openCatalog() {
   sfx.ok();
   openMenu({
     title: '📖 포근 가구 카탈로그',
-    desc: () => `사면 바로 집에 배달돼요! 🛋️ 가구 배치하기${TOUCH ? '' : '(<kbd>F</kbd>)'}로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
+    desc: () => `사면 바로 집에 배달돼요! 🛋️ 가구 배치하기${TOUCH ? '' : '(<kbd>F</kbd>)'}로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (코인의 30% · 최저 🪙${rentMin()} · ${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
     items: () => [
       ...FURNITURE.filter((f) => !f.season && !f.prize).map((f) => {
         const owned = S.furniture.includes(f.id);
@@ -257,9 +260,9 @@ function openExpand() {
   if (!next && S.floor2) { toast('🏠 이미 가장 넓고 2층까지 있는 집이에요!'); return; }
   openMenu({
     title: '🔨 집 넓히기 · 🪜 2층 만들기',
-    desc: () => `지금: ${HOUSE_LEVELS[S.houseLv].name}${S.floor2 ? ' + 🪜 2층' : ''} (월세 🪙${houseRent()})<br>`
-      + (next ? `🔨 <b>${next.name}</b> — 공사비 🪙${next.cost} · 월세 +🪙${next.rent - HOUSE_LEVELS[S.houseLv].rent} · 레벨 ${next.lv} 필요<br>` : '')
-      + (S.floor2 ? '' : `🪜 <b>2층</b> — 계단을 놓고 방을 하나 더! 공사비 🪙${FLOOR2.cost} · 월세 +🪙${FLOOR2.rent} · 레벨 ${FLOOR2.lv} 필요<br>2층은 넓이가 1층과 같고, 벽지 · 바닥을 따로 꾸밀 수 있어요<br>`)
+    desc: () => `지금: ${HOUSE_LEVELS[S.houseLv].name}${S.floor2 ? ' + 🪜 2층' : ''} (월세: 코인의 30% · 최저 🪙${rentMin()})<br>`
+      + (next ? `🔨 <b>${next.name}</b> — 공사비 🪙${next.cost} · 월세 최저 🪙${rentMin(S.houseLv + 1)} · 레벨 ${next.lv} 필요<br>` : '')
+      + (S.floor2 ? '' : `🪜 <b>2층</b> — 계단을 놓고 방을 하나 더! 공사비 🪙${FLOOR2.cost} · 월세 최저 🪙${rentMin(S.houseLv, true)} · 레벨 ${FLOOR2.lv} 필요<br>2층은 넓이가 1층과 같고, 벽지 · 바닥을 따로 꾸밀 수 있어요<br>`)
       + `내 코인 🪙${S.coins} · 레벨 ${S.level}`,
     items: () => [
       ...(next ? [{ label: `🔨 ${next.name}으로 넓히기`, right: S.level < next.lv ? `🔒 Lv.${next.lv}` : `🪙${next.cost}`, dim: S.level < next.lv || S.coins < next.cost, act: () => {
@@ -321,10 +324,10 @@ function openStylePick(title, key, sub) {
 }
 NEW_DAY_HOOKS.push(() => {
   if (S.rentDue === null) S.rentDue = S.dayCount + RENT_EVERY;
-  if (S.dayCount < S.rentDue) { if (rentDaysLeft() === 1) setTimeout(() => toast(`🏠 내일 아침에 월세 🪙${houseRent()}이(가) 나가요`, 3.4), 7500); return; }
+  if (S.dayCount < S.rentDue) { if (rentDaysLeft() === 1) setTimeout(() => toast(`🏠 내일 아침에 월세가 나가요 (그때 가진 코인의 30% · 최저 🪙${rentMin()} · 지금이면 🪙${houseRent()})`, 4), 7500); return; }
   const rent = houseRent();
   S.coins -= rent; S.rentDue = S.dayCount + RENT_EVERY; persist();
-  setTimeout(() => toast(`🏠 월세 🪙${rent}이(가) 나갔어요. 다음 월세는 ${RENT_EVERY}일 뒤예요${S.coins < 0 ? ' (코인이 모자라 마이너스가 됐어요!)' : ''}`, 4.5), 9000);
+  setTimeout(() => toast(`🏠 월세 🪙${rent}이(가) 나갔어요 (코인의 30% · 최저 🪙${rentMin()}). 다음 월세는 ${RENT_EVERY}일 뒤예요${S.coins < 0 ? ' (코인이 모자라 마이너스가 됐어요!)' : ''}`, 4.5), 9000);
 });
 if (S.rentDue === null) S.rentDue = S.dayCount + RENT_EVERY;
 

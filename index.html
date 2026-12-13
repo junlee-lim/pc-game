@@ -3311,11 +3311,14 @@ const FURNITURE = [
   { id: 'sakurapot', name: '벚꽃 분재', emoji: '🌸', price: 0, season: 'spring' }, { id: 'fan', name: '하늘색 선풍기', emoji: '🌀', price: 0, season: 'summer' },
   { id: 'pumpkin', name: '호박 랜턴', emoji: '🎃', price: 0, season: 'autumn' }, { id: 'xtree', name: '미니 크리스마스 트리', emoji: '🎄', price: 0, season: 'winter' },
 ];
-const HOUSE_LEVELS = [null, { w: 13, d: 9, rent: 25, name: '아담한 방' }, { w: 17, d: 11, rent: 45, name: '넓은 방', cost: 250, lv: 3 }, { w: 21, d: 13, rent: 70, name: '커다란 방', cost: 600, lv: 6 }];
+const HOUSE_LEVELS = [null, { w: 13, d: 9, rent: 50, name: '아담한 방' }, { w: 17, d: 11, rent: 50, name: '넓은 방', cost: 250, lv: 3 }, { w: 21, d: 13, rent: 100, name: '커다란 방', cost: 600, lv: 6 }];
 const RENT_EVERY = 5;
 // 🪜 2층: 넓이와 따로 만들 수 있어요 (월세가 조금 더 나가요)
-const FLOOR2 = { cost: 450, lv: 5, rent: 20 };
-const houseRent = () => HOUSE_LEVELS[S.houseLv].rent + (S.floor2 ? FLOOR2.rent : 0);
+const FLOOR2 = { cost: 450, lv: 5, rent: 200 }; // 2층이 있으면 월세 최저 🪙200
+// 🏠 월세: 내 코인의 30% · 그래도 최저 금액은 내요 (아담한 방 · 넓은 방 🪙50, 커다란 방 🪙100, 2층이 있으면 🪙200)
+const RENT_RATE = 0.3;
+const rentMin = (lv = S.houseLv, f2 = S.floor2) => Math.max(HOUSE_LEVELS[lv].rent, f2 ? FLOOR2.rent : 0);
+const houseRent = () => Math.max(rentMin(), Math.floor(Math.max(0, S.coins) * RENT_RATE));
 
 /* ---------- 🎨 집 꾸미기 스타일 (벽지 · 바닥 · 침대 · 옷장 · 탁자) ----------
    [id, 이름, 색들…] — 고르면 바로 바뀌어요. 친구가 놀러 와도 그대로 보여요 */
@@ -3532,7 +3535,7 @@ function openCatalog() {
   sfx.ok();
   openMenu({
     title: '📖 포근 가구 카탈로그',
-    desc: () => `사면 바로 집에 배달돼요! 🛋️ 가구 배치하기${TOUCH ? '' : '(<kbd>F</kbd>)'}로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
+    desc: () => `사면 바로 집에 배달돼요! 🛋️ 가구 배치하기${TOUCH ? '' : '(<kbd>F</kbd>)'}로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (코인의 30% · 최저 🪙${rentMin()} · ${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
     items: () => [
       ...FURNITURE.filter((f) => !f.season && !f.prize).map((f) => {
         const owned = S.furniture.includes(f.id);
@@ -3556,9 +3559,9 @@ function openExpand() {
   if (!next && S.floor2) { toast('🏠 이미 가장 넓고 2층까지 있는 집이에요!'); return; }
   openMenu({
     title: '🔨 집 넓히기 · 🪜 2층 만들기',
-    desc: () => `지금: ${HOUSE_LEVELS[S.houseLv].name}${S.floor2 ? ' + 🪜 2층' : ''} (월세 🪙${houseRent()})<br>`
-      + (next ? `🔨 <b>${next.name}</b> — 공사비 🪙${next.cost} · 월세 +🪙${next.rent - HOUSE_LEVELS[S.houseLv].rent} · 레벨 ${next.lv} 필요<br>` : '')
-      + (S.floor2 ? '' : `🪜 <b>2층</b> — 계단을 놓고 방을 하나 더! 공사비 🪙${FLOOR2.cost} · 월세 +🪙${FLOOR2.rent} · 레벨 ${FLOOR2.lv} 필요<br>2층은 넓이가 1층과 같고, 벽지 · 바닥을 따로 꾸밀 수 있어요<br>`)
+    desc: () => `지금: ${HOUSE_LEVELS[S.houseLv].name}${S.floor2 ? ' + 🪜 2층' : ''} (월세: 코인의 30% · 최저 🪙${rentMin()})<br>`
+      + (next ? `🔨 <b>${next.name}</b> — 공사비 🪙${next.cost} · 월세 최저 🪙${rentMin(S.houseLv + 1)} · 레벨 ${next.lv} 필요<br>` : '')
+      + (S.floor2 ? '' : `🪜 <b>2층</b> — 계단을 놓고 방을 하나 더! 공사비 🪙${FLOOR2.cost} · 월세 최저 🪙${rentMin(S.houseLv, true)} · 레벨 ${FLOOR2.lv} 필요<br>2층은 넓이가 1층과 같고, 벽지 · 바닥을 따로 꾸밀 수 있어요<br>`)
       + `내 코인 🪙${S.coins} · 레벨 ${S.level}`,
     items: () => [
       ...(next ? [{ label: `🔨 ${next.name}으로 넓히기`, right: S.level < next.lv ? `🔒 Lv.${next.lv}` : `🪙${next.cost}`, dim: S.level < next.lv || S.coins < next.cost, act: () => {
@@ -3620,10 +3623,10 @@ function openStylePick(title, key, sub) {
 }
 NEW_DAY_HOOKS.push(() => {
   if (S.rentDue === null) S.rentDue = S.dayCount + RENT_EVERY;
-  if (S.dayCount < S.rentDue) { if (rentDaysLeft() === 1) setTimeout(() => toast(`🏠 내일 아침에 월세 🪙${houseRent()}이(가) 나가요`, 3.4), 7500); return; }
+  if (S.dayCount < S.rentDue) { if (rentDaysLeft() === 1) setTimeout(() => toast(`🏠 내일 아침에 월세가 나가요 (그때 가진 코인의 30% · 최저 🪙${rentMin()} · 지금이면 🪙${houseRent()})`, 4), 7500); return; }
   const rent = houseRent();
   S.coins -= rent; S.rentDue = S.dayCount + RENT_EVERY; persist();
-  setTimeout(() => toast(`🏠 월세 🪙${rent}이(가) 나갔어요. 다음 월세는 ${RENT_EVERY}일 뒤예요${S.coins < 0 ? ' (코인이 모자라 마이너스가 됐어요!)' : ''}`, 4.5), 9000);
+  setTimeout(() => toast(`🏠 월세 🪙${rent}이(가) 나갔어요 (코인의 30% · 최저 🪙${rentMin()}). 다음 월세는 ${RENT_EVERY}일 뒤예요${S.coins < 0 ? ' (코인이 모자라 마이너스가 됐어요!)' : ''}`, 4.5), 9000);
 });
 if (S.rentDue === null) S.rentDue = S.dayCount + RENT_EVERY;
 
@@ -8351,16 +8354,50 @@ const CAPT_LOG = [
   ['11일째: 거북 할아버지가 우리를 섬까지 데려다줬다 🐢', '배는 바닷속에서 물고기들의 집이 되겠지. 그것도 멋진 일이다.'],
   ['마지막 장: 이 일지를 읽는 친구에게 🏴‍☠️', '진짜 보물은 함께한 친구들이었어. …그리고 보물상자는 선실 밖에 있단다! 하하'],
 ];
+// ⛵ 선원들의 항해 일기 (선장 이야기를 다 읽은 뒤 매일 하나씩)
+const VOYAGE_LOG = [
+  ['요리사 곰돌', '오늘 아침 갈매기가 내 팬케이크를 통째로 물고 갔다 🥞', '쫓아가 봤지만 소용없었다. 내일은 두 장 굽기로 했다.'],
+  ['막내 선원 토토', '밤에 갑판에서 별똥별을 세 개나 봤다 🌠', '소원은 비밀! 하지만 아마 맛있는 거랑 관련 있다.'],
+  ['항해사 부엉', '안개가 짙어서 아무것도 안 보였다 🌫️', '그런데 어디선가 노랫소리가 들렸다. 인어였을까? 아니면 요리사의 콧노래?'],
+  ['선장', '오늘은 바람이 한 점도 없었다 ⛵', '다 같이 갑판에 누워 낮잠을 잤다. 가끔은 멈춰 있는 것도 좋다.'],
+  ['요리사 곰돌', '생선 수프를 끓였는데 다들 세 그릇씩 먹었다 🍲', '냄비 바닥까지 싹싹. 요리사로서 이보다 뿌듯한 날은 없다.'],
+  ['막내 선원 토토', '돛 위에 올라가 망을 보다가 깜빡 졸았다 😪', '눈을 떠 보니 갈매기가 내 모자 위에 앉아 있었다. 친구가 생겼다!'],
+  ['갑판장 수달', '바닷물로 갑판을 반짝반짝 닦았다 🧽', '너무 반짝여서 다들 미끄러졌다. 다음엔 조금만 닦아야지.'],
+  ['항해사 부엉', '무지개 아래로 배가 지나갔다 🌈', '끝을 찾아보려 했지만 무지개는 계속 앞으로 도망갔다.'],
+  ['선장', '선원들이 내 생일을 몰래 준비했다 🎂', '케이크는 조금 짰지만(바닷물이 튀었다) 세상에서 제일 맛있었다.'],
+  ['막내 선원 토토', '병 편지를 주웠다! 🍾', '글씨가 번져서 다 못 읽었지만, "안녕"이라는 말은 알아볼 수 있었다. 나도 안녕!'],
+  ['갑판장 수달', '조개를 주워 목걸이를 만들었다 🐚', '선원 모두에게 하나씩 나눠 줬다. 우리 배 단짝 목걸이다.'],
+  ['요리사 곰돌', '비가 와서 다 같이 선실에 모였다 ☔', '옛날이야기를 하다 보니 밤이 깊었다. 빗소리가 자장가 같았다.'],
+  ['항해사 부엉', '밤바다가 파랗게 빛났다 ✨', '노를 저을 때마다 반짝이는 물결이 생겼다. 별이 바다에 떨어진 것 같았다.'],
+  ['선장', '커다란 고래가 배 옆에서 한참 같이 헤엄쳤다 🐋', '물을 뿜을 때마다 모두 흠뻑 젖었지만 아무도 화내지 않았다.'],
+  ['막내 선원 토토', '처음으로 혼자 매듭을 묶었다 🪢', '선장님이 "훌륭한 매듭이야!" 하고 칭찬해 줬다. 하루 종일 그 매듭만 쳐다봤다.'],
+  ['갑판장 수달', '해 질 녘 바다가 분홍색이 되었다 🌅', '다 같이 말없이 바라봤다. 이런 날은 일기에 쓸 말이 별로 없다. 그냥 좋았다.'],
+  ['요리사 곰돌', '창고에서 숨겨 둔 꿀단지를 찾았다 🍯', '범인은 막내 토토였다. 같이 나눠 먹기로 하고 용서해 줬다.'],
+  ['항해사 부엉', '낯선 섬에서 반짝이는 불빛을 봤다 🏮', '가까이 가 보니 빨간 등대였다. 등대지기 갈매기가 끼룩 하고 인사했다.'],
+  ['선장', '폭풍이 지나간 다음 날, 하늘이 유난히 맑았다 ☀️', '힘든 날 뒤엔 꼭 좋은 날이 온다. 오늘도 그걸 배웠다.'],
+  ['막내 선원 토토', '돌고래랑 누가 더 높이 뛰나 시합했다 🐬', '물론 내가 졌다. 그래도 돌고래가 박수를 쳐 줬다(꼬리로).'],
+];
 defRoom('wreck', { isl: 'sea', name: '🚢 가라앉은 배', out: doorAt(17, 26), hint: '선장 일지를 읽고 조타륜을 돌려요',
   room: { w: 12, d: 7, wall: '#5a4030', stripe: '#4a3020', wallPat: 'stripe', floor: 'wood', floorColor: '#7a5a3a', accent: '#c8a050' },
   build(sc) {
     sc.tall.push({ x: 0, y: 9999, draw: (g) => { for (let i = 0; i < 8; i++) { const p = (elapsed * 0.25 + i / 8) % 1, x = (sc.cx - 5 + i * 1.4) * T, y = (sc.cy + 3 - p * 7) * T; g.globalAlpha = 0.5 * (1 - p); disc('#bfe6ff', x + Math.sin(elapsed + i) * 3, y, 1.5, g); } g.globalAlpha = 1; } });
     roomDraw(sc, -3, -1.8, (g, x, y) => { drawTable(g, x, y, '#5b3a20', 24); px('#e8d8a8', x - 6, y - 15, 12, 3, g); px('#8a2a2a', x - 1, y - 16, 2, 4, g); px('#c8a050', x + 6, y - 18, 2, 6, g); }, 2);
     roomAct(sc, -3, -0.7, '📖 선장 일지 읽기', () => {
-      const n = S.isle.logN || 0, fresh = !isleToday('log') && n < CAPT_LOG.length, idx = fresh ? n : Math.max(0, n - 1);
-      if (fresh) { isleMark('log'); S.isle.logN = n + 1; addXP(4, '선장 일지'); persist(); }
-      const lines = [...CAPT_LOG[idx], ...(fresh ? [] : n >= CAPT_LOG.length ? ['(일지를 끝까지 다 읽었어요)'] : ['(다음 장은 젖어서 붙어 있어요… 내일 마르면 읽을 수 있겠어요)'])];
-      if (fresh && n + 1 === CAPT_LOG.length) { S.coins += 25; renderBar(); persist(); lines.push('(일지 사이에서 옛날 금화가 나왔어요! 🪙25)'); setTimeout(() => sfx.fanfare(), 300); }
+      const n = S.isle.logN || 0, fresh = !isleToday('log');
+      let lines;
+      if (n < CAPT_LOG.length || (!fresh && n === CAPT_LOG.length && S.isle.logV === undefined)) { // 📖 선장 이야기: 하루 한 장씩
+        const idx = fresh ? n : Math.max(0, n - 1);
+        if (fresh) { isleMark('log'); S.isle.logN = n + 1; addXP(4, '선장 일지'); persist(); }
+        lines = [...CAPT_LOG[idx], ...(fresh ? (idx === CAPT_LOG.length - 1 ? ['(뒤쪽 빈 장에는 선원들이 돌아가며 쓴 항해 일기가 이어져요. 내일부터 하루에 하나씩 읽을 수 있어요)'] : []) : ['(다음 장은 젖어서 붙어 있어요… 내일 마르면 읽을 수 있겠어요)'])];
+      } else { // ⛵ 다 읽은 뒤엔 매일 새 항해 일기 (하루 하나, 어제와 다른 걸로)
+        if (fresh) {
+          let v = Math.floor(Math.random() * VOYAGE_LOG.length);
+          if (v === S.isle.logV) v = (v + 1 + Math.floor(Math.random() * (VOYAGE_LOG.length - 1))) % VOYAGE_LOG.length;
+          S.isle.logV = v; isleMark('log'); addXP(3, '항해 일기'); persist();
+        }
+        const [who, ...txt] = VOYAGE_LOG[S.isle.logV || 0];
+        lines = [`⛵ ${who}의 항해 일기`, ...txt, ...(fresh ? [] : ['(오늘 일기는 여기까지. 내일은 또 다른 이야기가 적혀 있을 거예요)'])];
+      }
       doPose('read', { dur: 1, done: () => roomTalk('🏴‍☠️ 선장 일지', lines) });
     });
     roomDraw(sc, 3, -2.4, (g, x, y, t) => {
