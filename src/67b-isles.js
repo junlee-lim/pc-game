@@ -451,7 +451,6 @@ function scopeFound() {
   const sg = SCOPE.sg; SCOPE.found = true; isleMark('scope');
   if (!S.isle.sights.includes(sg[0])) S.isle.sights.push(sg[0]);
   persist(); sfx.ding(); addXP(3, '바다 구경'); toast(`🔭 ${sg[0]} ${sg[1]}`, 3.6);
-  if (S.isle.sights.length >= SIGHTS.length && !S.isle.sightDone) { S.isle.sightDone = true; S.coins += 25; persist(); renderBar(); setTimeout(() => { sfx.fanfare(); toast('🔭 바다 구경 도감 완성! 끼룩이가 🪙25를 줬어요', 4); }, 2400); }
   $('prompt').innerHTML = `🔭 ${sg[0]} 찾았다! · <kbd>←</kbd><kbd>→</kbd> 더 둘러보기 · <kbd>Esc</kbd> 그만 보기`;
 }
 screenHooks.push((g) => {
@@ -524,7 +523,16 @@ const SIGHTS = [['🐋', '커다란 고래가 물을 뿜었어요!'], ['🐬', '
   ['🐧', '빙산을 탄 펭귄들이 둥둥 떠내려가요'], ['🚢', '커다란 여객선이 뿌우~ 하고 지나가요'], ['🐠', '알록달록 물고기 떼가 반짝반짝 뛰어올라요'],
   ['🎈', '누가 놓친 풍선 다발이 바다 위로 날아가요'], ['🦦', '수달이 파도를 타고 서핑을 해요!'], ['🧜‍♀️', '바위 위에서 인어가 손을 흔들었어요…?! 첨벙!']];
 const BOTTLE_MSGS = ['안녕! 잘 지내?', '오늘 날씨 정말 좋다!', '나랑 친구 할래?', '맛있는 거 먹었어?'];
-const BOTTLE_REPLIES = [['먼 섬의 수달', '편지 고마워! 우리 섬엔 조개가 엄청 많아. 하나 보낼게~ 🦦', 'conch'], ['바다 건너 고양이', '나도 친구 하고 싶었어! 우리 다음에 꼭 만나자 🐱', null], ['등대 너머 펭귄', '여긴 눈이 펑펑 와! 얼음딸기 하나 넣었어 ❄️', 'icyberry'], ['이름 모를 고래', '부우웅~ 편지를 읽고 기분이 좋아졌어 🐋', null], ['꽃섬의 나비', '향기로운 들꽃을 보내 줄게~ 🦋', 'petal']];
+// 답장은 내가 쓴 말이 무엇이든 어울리게, 내용을 콕 집지 않고 따뜻하게 받아 줘요
+const BOTTLE_REPLIES = [
+  ['먼 섬의 수달', '네 편지 잘 받았어! 바다 건너 누군가 나를 떠올려 줬다니 하루 종일 기분이 좋았어. 우리 섬 소라 하나 넣어 보낼게~ 🦦', 'conch'],
+  ['바다 건너 고양이', '병을 열어 보고 깜짝 놀랐어! 네 글씨를 몇 번이나 다시 읽었는지 몰라. 언젠가 바닷가에서 꼭 만나자 🐱', null],
+  ['등대 너머 펭귄', '편지가 파도를 타고 여기까지 왔어! 여긴 눈이 펑펑 와. 차갑지만 달콤한 얼음딸기 하나 넣었어 ❄️', 'icyberry'],
+  ['이름 모를 고래', '부우웅~ 바다 한가운데서 네 편지를 만났어. 마음이 몽글몽글해졌어. 고마워 🐋', null],
+  ['꽃섬의 나비', '향기로운 바람이랑 같이 네 편지가 날아왔어. 답례로 들꽃 꽃잎을 보낼게~ 🦋', 'petal'],
+  ['별바다 해파리', '반짝반짝… 네 편지를 읽는 동안 내 몸이 더 환하게 빛났대. 좋은 하루 보내 💫', null],
+  ['작은 섬의 거북이 할아버지', '허허, 느릿느릿 읽었단다. 이렇게 마음을 담아 보내 줘서 고맙구나. 늘 건강하렴 🐢', null],
+];
 ISL_DEFS.light = { id: 'light', name: '등대섬', emoji: '🏮', seed: 79, ground: G.GRASS, grass: [['#8ec87a', '#86c072', '#96d082'], '#68a85a', '#b0e098'], desc: '빨간 등대 · 망원경 바다 구경 · 병 편지 · 밤엔 등대 불', build(I) {
   const { sc } = I;
   const LH = { x: 26 * T + 8, y: 12 * T + 14 };
@@ -557,7 +565,7 @@ ISL_DEFS.light = { id: 'light', name: '등대섬', emoji: '🏮', seed: 79, grou
     const b = S.isle.bottle;
     if (b && b.day < S.dayCount) {
       const [who, text, gift] = BOTTLE_REPLIES[b.r]; S.isle.bottle = null; if (gift) bagAdd(gift); persist(); renderBar(); sfx.fanfare(); addXP(4, '병 편지');
-      talk = { n: { name: `💌 ${who}` }, lines: [`"${b.msg}"에 대한 답장이 왔어요!`, text, ...(gift ? [`(${bagName(gift)}도 같이 들어 있었어요)`] : [])], i: 0 }; state = 'talk'; showTalk(); return;
+      talk = { n: { name: `💌 ${who}` }, lines: [`💌 바다 건너 답장이 떠내려왔어요! (내가 보낸 편지: "${b.msg}")`, text, ...(gift ? [`(${bagName(gift)}도 같이 들어 있었어요)`] : [])], i: 0 }; state = 'talk'; showTalk(); return;
     }
     if (b) { say(player, '내일이면 답장이 올까? 두근두근 💌', 2); return; }
     const send = (m) => { S.isle.bottle = { day: S.dayCount, msg: m, r: Math.floor(Math.random() * BOTTLE_REPLIES.length) }; persist(); sfx.ok(); say(player, '멀리멀리 가라~ 🍾', 2); doPose('throw', { at: { x: player.x, y: player.y + 30 } }); };

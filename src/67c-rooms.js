@@ -256,9 +256,8 @@ defRoom('lighthouse', { isl: 'light', name: '🏮 빨간 등대', out: { x: 26 *
       doPose('give', { item: '🍞', dur: 1, at: roomPos(sc, -2.2, -4.4), done: () => {
         sfx.ding();
         if (!first) { say(player, '끼룩! (배가 부르대요) 내일 또 줄게~', 2.2); return; }
-        isleMark('gull'); const n = (S.isle.gull = (S.isle.gull || 0) + 1); S.coins += 2; addXP(2, '갈매기 모이'); renderBar(); persist();
-        say(player, n < 7 ? `끼룩끼룩~ 맛있게 먹는다! (갈매기와 친해지기 ${n}/7일 · 7일 주면 선물)` : '끼룩끼룩~ 내 단짝 갈매기! 🕊️', 2.8);
-        if (n === 7) setTimeout(() => { S.coins += 15; renderBar(); persist(); sfx.fanfare(); toast('🕊️ 갈매기와 단짝이 되었어요! 반짝이는 조개껍데기를 물어다 줬어요 (🪙15)', 4); }, 900);
+        isleMark('gull'); S.coins += 2; addXP(2, '갈매기 모이'); renderBar(); persist();
+        say(player, pick(['끼룩끼룩~ 맛있게 먹는다! 🕊️', '끼룩! 빵 부스러기까지 싹싹~', '끼룩끼룩~ 고맙다고 날개를 파닥파닥!']), 2.4);
       } });
     });
     roomDraw(sc, 2.2, -1.6, (g, x, y, t) => { drawTable(g, x, y, '#6b4428', 22); px('#3b3b48', x - 6, y - 19, 12, 7, g); px(Math.sin(t * 5) > 0 ? '#7fe07f' : '#3f8f3f', x - 4, y - 17, 2, 2, g); px('#c8c8d8', x + 3, y - 26, 1, 8, g); }, 2);
