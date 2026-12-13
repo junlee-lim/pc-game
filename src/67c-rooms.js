@@ -50,7 +50,7 @@ const roomTalk = (who, lines) => owlTalk(who, lines); // 60b-owl.js 대화창
 // spot: 쉬는 자리 (끝나면 원래 서 있던 자리로 돌아와요 · 건초더미처럼 막힌 곳에 갇히지 않게)
 function restOnce(key, hp, why, line, item, spot) {
   const done = isleToday(key), back = { x: player.x, y: player.y, dir: player.dir };
-  if (spot) { player.x = spot.x; player.y = spot.y; player.dir = 0; }
+  if (spot) { const p = spotBeside(spot.x, spot.y); player.x = p.x; player.y = p.y; player.dir = 0; } // 🤝 친구가 앉아 있으면 옆자리
   doPose('zen', { dur: 2.6, item, done: () => { if (!done) { isleMark(key); gainHP(hp, why); addXP(2, why); } sfx.ding(); say(player, done ? '한 번 더 쉬니까 좋다~ ☺️' : line, 2.6); } });
   if (spot) { const keep = () => { if (POSE.kind === 'zen') POSE.back = back; }; keep(); setTimeout(keep, 0); }
 }

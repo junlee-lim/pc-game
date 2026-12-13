@@ -149,7 +149,10 @@ overlayHooks.push((g) => {
 });
 
 /* ---------- 🎆 불꽃축제 (호숫가 데크) ---------- */
-const FW = { t: 0, next: 2, rockets: [], sparks: [] };
+const FW = { t: 0, tick: 0, rockets: [], sparks: [] };
+// 🤝 불꽃은 현실 시각으로 정해진 순서대로 쏘아 올려요 → 같은 때 데크에 앉은 온라인 친구와 똑같은 불꽃이 같은 순간에 터져요
+const FW_TICK = 250, FW_CYCLE = 60; // 0.25초마다 쏠지 정해요 · 60초마다 마지막 12초는 피날레
+function fwRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const FW_LEN = 48, FW_COLORS = ['#ff6b9a', '#ffd166', '#7ae7ff', '#b28dff', '#8dffb0', '#ffffff', '#ff9f5a', '#ff8fe0'];
 for (const it of interactables) if (it.label && it.label.startsWith('🎆 호숫가 데크')) { it.label = '🎆 데크에 앉아 불꽃놀이 보기 (밤에만)'; it.x = CX * T + 8; it.r = 30; it.action = () => startFireworks(); }
 const fwNight = () => { const h = S.clock / 60; return h >= 19.5 || h < 4.5; };
@@ -165,7 +168,7 @@ function beginFireworks() {
   state = 'busy'; fadeDir = 1;
   fadeFn = () => {
     [player.x, player.y] = freeSpot('fire', CX * T + 8, 12.2 * T, [[0, 0], [18, 0], [-18, 0], [36, 0], [-36, 0]]); player.dir = 1; // 친구와 나란히
-    FW.t = 0; FW.next = 1.5; FW.rockets = []; FW.sparks = []; W.raining && stopRain();
+    FW.t = 0; FW.tick = Math.floor(Date.now() / FW_TICK); FW.rockets = []; FW.sparks = []; W.raining && stopRain();
     fadeDir = -1; state = 'fireworks';
     $('prompt').innerHTML = '🎆 밤하늘 불꽃축제 · <kbd>Esc</kbd> 그만 보기'; $('prompt').classList.remove('hidden');
     toast('🎆 밤하늘 불꽃축제가 시작돼요!', 3); say(player, '두근두근… 곧 시작한다! ✨', 3);
@@ -176,24 +179,35 @@ function endFireworks(early) {
   toast(early ? '불꽃놀이는 언제든 다시 볼 수 있어요 🎆' : '정말 예뻤다… 오늘 밤 잊지 못할 거야 ✨', 3);
   if (!early) { say(player, '최고의 밤이야! 💖', 3); addXP(5, '불꽃축제'); }
 }
-function launchRocket() {
-  FW.rockets.push({ x: CX * T + 8 + rr(-110, 110), y: 10.5 * T, vx: rr(-8, 8), vy: -rr(70, 88), fuse: rr(0.85, 1.1), type: pick(['peony', 'peony', 'ring', 'heart', 'willow', 'star']), c1: pick(FW_COLORS), c2: pick(FW_COLORS) });
-  beep(900, 0.5, 'sine', 0.02); beep(1400, 0.4, 'sine', 0.015, 0.2);
+function launchRocket(R, wait = 0) {
+  const r_ = (a, b) => a + R() * (b - a), p_ = (arr) => arr[Math.floor(R() * arr.length)];
+  FW.rockets.push({ wait, x: CX * T + 8 + r_(-110, 110), y: 10.5 * T, vx: r_(-8, 8), vy: -r_(70, 88), fuse: r_(0.85, 1.1), type: p_(['peony', 'peony', 'ring', 'heart', 'willow', 'star']), c1: p_(FW_COLORS), c2: p_(FW_COLORS), seed: Math.floor(R() * 1e9) });
+  if (!wait) { beep(900, 0.5, 'sine', 0.02); beep(1400, 0.4, 'sine', 0.015, 0.2); }
+}
+// 이번 0.25초에 쏠 불꽃 (현실 시각 → 모두에게 같아요)
+function fwTick(tick) {
+  const R = fwRng(tick * 2654435761), finale = (tick * FW_TICK / 1000) % FW_CYCLE > FW_CYCLE - 12;
+  if (R() > (finale ? 0.5 : 0.18)) return;
+  const n = finale ? 1 + Math.floor(R() * 3) : R() < 0.25 ? 2 : 1;
+  for (let i = 0; i < n; i++) launchRocket(R, i * 0.14);
 }
 function spark(x, y, vx, vy, life, c, drag = 1.4, grav = 18) { FW.sparks.push({ x, y, vx, vy, life, max: life, c, drag, grav }); }
 function explode(r) {
   const { x, y, c1, c2, type } = r;
+  const R = fwRng(r.seed), rr = (a, b) => a + R() * (b - a); // 터지는 모양도 친구와 같게
   beep(80, 0.5, 'sawtooth', 0.04); beep(60, 0.6, 'triangle', 0.05);
   if (type === 'heart') for (let i = 0; i < 80; i++) { const t = (i / 80) * Math.PI * 2; spark(x, y, 16 * Math.sin(t) ** 3 * 2.4, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 2.4, rr(1.5, 1.9), i % 3 ? c1 : '#ff6b9a', 1.6, 10); }
   else if (type === 'ring') for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2; spark(x, y, Math.cos(a) * 46, Math.sin(a) * 30, rr(1.3, 1.7), c1, 1.5, 14); }
-  else if (type === 'willow') for (let i = 0; i < 100; i++) { const a = Math.random() * Math.PI * 2, s = rr(24, 42); spark(x, y, Math.cos(a) * s, Math.sin(a) * s - 8, rr(2.4, 3.2), '#ffc65a', 0.9, 32); }
+  else if (type === 'willow') for (let i = 0; i < 100; i++) { const a = R() * Math.PI * 2, s = rr(24, 42); spark(x, y, Math.cos(a) * s, Math.sin(a) * s - 8, rr(2.4, 3.2), '#ffc65a', 0.9, 32); }
   else if (type === 'star') for (let i = 0; i < 100; i++) { const a = (i / 100) * Math.PI * 2, rad = 0.55 + 0.45 * Math.abs(Math.cos(a * 2.5)); spark(x, y, Math.cos(a) * 48 * rad, Math.sin(a) * 48 * rad, rr(1.4, 1.8), i % 2 ? c1 : c2, 1.6, 12); }
-  else for (let i = 0; i < 110; i++) { const a = Math.random() * Math.PI * 2, s = rr(34, 48); spark(x, y, Math.cos(a) * s, Math.sin(a) * s, rr(1.4, 2.0), Math.random() < 0.7 ? c1 : c2, 1.4, 16); }
+  else for (let i = 0; i < 110; i++) { const a = R() * Math.PI * 2, s = rr(34, 48); spark(x, y, Math.cos(a) * s, Math.sin(a) * s, rr(1.4, 2.0), R() < 0.7 ? c1 : c2, 1.4, 16); }
 }
 function updateFireworks(dt) {
-  FW.t += dt; FW.next -= dt;
-  if (FW.next <= 0 && FW.t < FW_LEN - 4) { const finale = FW.t > FW_LEN - 12; const n = finale ? 2 + Math.floor(Math.random() * 3) : Math.random() < 0.25 ? 2 : 1; for (let i = 0; i < n; i++) setTimeout(launchRocket, i * 140); FW.next = finale ? rr(0.35, 0.7) : rr(0.9, 1.9); }
-  for (let i = FW.rockets.length - 1; i >= 0; i--) { const r = FW.rockets[i]; r.fuse -= dt; r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 30 * dt; if (Math.random() < 0.8) spark(r.x, r.y + 2, rr(-4, 4), rr(6, 14), 0.4, '#ffd9a0', 2, 0); if (r.fuse <= 0) { explode(r); FW.rockets.splice(i, 1); } }
+  FW.t += dt;
+  const now = Math.floor(Date.now() / FW_TICK);
+  if (now - FW.tick > 8) FW.tick = now - 8; // 화면을 내렸다 돌아오면 밀린 불꽃은 건너뛰어요
+  for (; FW.tick < now; ) { FW.tick++; if (FW.t < FW_LEN - 4) fwTick(FW.tick); }
+  for (let i = FW.rockets.length - 1; i >= 0; i--) { const r = FW.rockets[i]; if (r.wait > 0) { r.wait -= dt; if (r.wait <= 0) { beep(900, 0.5, 'sine', 0.02); beep(1400, 0.4, 'sine', 0.015, 0.2); } continue; } r.fuse -= dt; r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 30 * dt; if (Math.random() < 0.8) spark(r.x, r.y + 2, rr(-4, 4), rr(6, 14), 0.4, '#ffd9a0', 2, 0); if (r.fuse <= 0) { explode(r); FW.rockets.splice(i, 1); } }
   for (let i = FW.sparks.length - 1; i >= 0; i--) { const s = FW.sparks[i]; s.life -= dt; if (s.life <= 0) { FW.sparks.splice(i, 1); continue; } const d = Math.exp(-s.drag * dt); s.vx *= d; s.vy = s.vy * d + s.grav * dt; s.x += s.vx * dt; s.y += s.vy * dt; }
   if (FW.t > FW_LEN) endFireworks(false);
 }
