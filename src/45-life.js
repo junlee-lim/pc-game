@@ -31,9 +31,13 @@ function ensureDaily() {
   if (S.daily && S.daily.day === S.dayCount) return;
   const lv = S.level, tier = dailyTier(lv);
   // 도트 마을에서 할 수 있는 것 중, 지금 레벨에 열린 것만 골라요. 새로 열린 할 일(최근 2레벨)이 하나는 끼도록
-  const open = DAILY_POOL.filter((d) => d.px && d.lv <= lv).sort(() => Math.random() - 0.5);
+  const open = DAILY_POOL.filter((d) => d.px && d.id !== 'island1' && d.lv <= lv).sort(() => Math.random() - 0.5); // 섬 다녀오기는 섬 할 일이 대신해요
   const fresh = open.filter((d) => d.lv > 1 && d.lv >= lv - 1);
-  const pool = [...(fresh.length ? [fresh[0]] : []), ...open.filter((d) => d !== fresh[0])].slice(0, 3);
+  const town = [...(fresh.length ? [fresh[0]] : []), ...open.filter((d) => d !== fresh[0])].slice(0, DAILY_N - DAILY_ISL_N);
+  // 🏝️ 다른 섬 할 일: 서로 다른 섬에서 두 개
+  const isl = [];
+  for (const d of DAILY_POOL.filter((d) => d.isl && d.lv <= lv).sort(() => Math.random() - 0.5)) if (isl.length < DAILY_ISL_N && !isl.some((x) => x.isl === d.isl)) isl.push(d);
+  const pool = [...town, ...isl];
   S.daily = { day: S.dayCount, lv, reward: dailyReward(lv), bonusR: dailyBonus(lv), tasks: pool.map((d) => ({ id: d.id, n: d.ns[tier], prog: 0, claimed: false })), bonus: false };
   persist();
 }
@@ -55,7 +59,7 @@ function openDaily(away = false) {
   const R = () => S.daily.reward || DAILY_REWARD, B = () => S.daily.bonusR || DAILY_BONUS; // 예전 저장은 원래 보상
   openMenu({
     title: `📋 오늘의 할 일 (${SEASONS[S.season][0]} ${S.seasonDay}일째)`,
-    desc: () => `⭐ Lv.${S.daily.lv || S.level} 할 일 · 하나 끝낼 때마다 🪙${R().coins} · ⭐${R().xp}XP, 셋 다 끝내면 보너스 🪙${B().coins} · ⭐${B().xp}XP!<br>레벨이 오르면 할 일이 어려워지고 보상도 커져요. 내일 아침 6시에 새 할 일이 올라와요.${away ? '<br>🎁 보상은 <b>광장 게시판</b>(분수 옆)에서 받아요.' : ''}`,
+    desc: () => `⭐ Lv.${S.daily.lv || S.level} 할 일 · 하나 끝낼 때마다 🪙${R().coins} · ⭐${R().xp}XP, 모두 끝내면 보너스 🪙${B().coins} · ⭐${B().xp}XP!<br>레벨이 오르면 할 일이 어려워지고 보상도 커져요. 내일 아침 6시에 새 할 일이 올라와요.${away ? '<br>🎁 보상은 <b>광장 게시판</b>(분수 옆)에서 받아요.' : ''}`,
     items: () => [
       ...S.daily.tasks.map((t) => {
         const need = taskN(t), done = t.prog >= need;
@@ -65,7 +69,7 @@ function openDaily(away = false) {
           act: () => { if (!done || t.claimed) return true; if (away) { sfx.no(); toast('🎁 보상은 광장 게시판(분수 옆)에서 받아요'); return true; } t.claimed = true; S.coins += R().coins; persist(); sfx.coin(); addXP(R().xp, '오늘의 할 일'); return true; },
         };
       }),
-      { label: S.daily.bonus ? '✅ 보너스 받았어요' : '🌟 모두 끝내기 보너스', right: S.daily.bonus ? '' : `${S.daily.tasks.filter((t) => t.claimed).length}/3`, dim: S.daily.bonus || !S.daily.tasks.every((t) => t.claimed),
+      { label: S.daily.bonus ? '✅ 보너스 받았어요' : '🌟 모두 끝내기 보너스', right: S.daily.bonus ? '' : `${S.daily.tasks.filter((t) => t.claimed).length}/${S.daily.tasks.length}`, dim: S.daily.bonus || !S.daily.tasks.every((t) => t.claimed),
         act: () => { if (S.daily.bonus || !S.daily.tasks.every((t) => t.claimed)) return true; if (away) { sfx.no(); toast('🎁 보상은 광장 게시판(분수 옆)에서 받아요'); return true; } S.daily.bonus = true; S.coins += B().coins; persist(); sfx.fanfare(); addXP(B().xp, '모두 완료!'); toast(`🌟 오늘 할 일을 모두 끝냈어요! 🪙${B().coins}`, 3); return true; } },
       { label: '닫기', act: () => false },
     ],
@@ -255,16 +259,21 @@ NEW_DAY_HOOKS.push(() => {
 });
 const plotSplash = [0, 0, 0, 0, 0, 0];
 // 밭 한 칸 그리기 (x, y = 왼쪽 위, 28×26)
-function drawPlot(g, i, x, y, t) {
+// row: null = 흙(+물 뿌리는 효과) · 9 / 20 = 그 줄의 작물만
+function drawPlot(g, i, x, y, t, row = null) {
   const p = S.garden[i], c = cropOf(p), wet = p && p.water === S.dayCount;
-  px('#5a3018', x, y, 28, 26, g);
-  px(wet ? '#6e4024' : '#8a5530', x + 1, y + 1, 26, 24, g);
-  for (let r = 4; r < 24; r += 6) { px(wet ? '#5a331d' : '#6e4024', x + 2, y + r, 24, 2, g); px(wet ? '#7e4c2c' : '#a56a3e', x + 2, y + r + 2, 24, 1, g); }
+  if (row === null) {
+    px('#5a3018', x, y, 28, 26, g);
+    px(wet ? '#6e4024' : '#8a5530', x + 1, y + 1, 26, 24, g);
+    for (let r = 4; r < 24; r += 6) { px(wet ? '#5a331d' : '#6e4024', x + 2, y + r, 24, 2, g); px(wet ? '#7e4c2c' : '#a56a3e', x + 2, y + r + 2, 24, 1, g); }
+    if (plotSplash[i] > 0) { for (let k = 0; k < 8; k++) px('#bfe8ff', x + 3 + ((k * 7 + t * 40) % 22), y + 4 + ((k * 5 + t * 30) % 18), 1, 2, g); plotSplash[i] -= 1 / 60; }
+    return;
+  }
   if (c && p.rot) { // 썩은 작물: 갈색으로 쓰러져 있어요
-    for (const [ox, oy] of [[7, 9], [20, 9], [7, 20], [20, 20]]) { px('#5b4a2a', x + ox - 3, y + oy - 2, 7, 2, g); px('#3d3220', x + ox - 1, y + oy - 3, 3, 1, g); px('#7a8a3a', x + ox + 2, y + oy - 3, 1, 1, g); }
+    for (const [ox, oy] of [[7, row], [20, row]]) { px('#5b4a2a', x + ox - 3, y + oy - 2, 7, 2, g); px('#3d3220', x + ox - 1, y + oy - 3, 3, 1, g); px('#7a8a3a', x + ox + 2, y + oy - 3, 1, 1, g); }
   } else if (c) {
     const k = Math.min(1, (p.stage + 1) / (c.days + 1)), ripe = p.stage >= c.days, W = p.wilt;
-    for (const [ox, oy] of [[7, 9], [20, 9], [7, 20], [20, 20]]) {
+    for (const [ox, oy] of [[7, row], [20, row]]) {
       const h = 2 + Math.round(k * 7), bx = x + ox, by = y + oy;
       const g1 = W ? '#9a8a3a' : '#3f9a3a', g2 = W ? '#b8a248' : '#58b947', g3 = W ? '#a89040' : '#4fa83f'; // 시들면 누렇게
       px(g1, bx, by - h, 1, h, g); px(g2, bx - 2, by - h + (W ? 2 : 1), 2, 1, g); px(g2, bx + 1, by - h + (W ? 3 : 2), 2, 1, g);
@@ -272,7 +281,6 @@ function drawPlot(g, i, x, y, t) {
       if (ripe) { const bob = Math.sin(t * 3 + i + ox) > 0 ? 0 : 1; disc(c.color, bx, by - h - 1 + bob, 2, g); px('#ffffff', bx - 1, by - h - 2 + bob, 1, 1, g); }
     }
   }
-  if (plotSplash[i] > 0) { for (let k = 0; k < 8; k++) px('#bfe8ff', x + 3 + ((k * 7 + t * 40) % 22), y + 4 + ((k * 5 + t * 30) % 18), 1, 2, g); plotSplash[i] -= 1 / 60; }
 }
 
 /* ---------- 🍉 해바라기 밭 수박 (하루 하나) ---------- */

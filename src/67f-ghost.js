@@ -76,9 +76,10 @@ const GTAG_TIME = 15; // 15초 안에 잡아요
 function ghostFound(i, gx, gy) {
   if (GTAG.on) return;
   const shiny = Math.random() < GHOST_SHINY_P;
-  Object.assign(GTAG, { on: true, i, x: gx, y: gy - 4, phase: 'boo', t: 0, home: { x: gx, y: gy }, say: 2.5, shiny, cos: ghostCos() });
+  const tame = napCared(i); // 🛏️ 낮에 돌봐 준 유령은 살살 도망가요
+  Object.assign(GTAG, { on: true, i, x: gx, y: gy - 4, phase: 'boo', t: 0, home: { x: gx, y: gy }, say: 2.5, shiny, cos: ghostCos(), tame });
   beep(220, 0.25, 'square', 0.05); beep(880, 0.2, 'sine', 0.06, 0.15); if (shiny) beep(1320, 0.3, 'sine', 0.05, 0.3);
-  say(GTAG, shiny ? '✨ 반짝반짝~ 놀랐지? 날 잡으면 행운이야! 👻' : pick(['놀랐지? 👻 잡아 봐라~!', '부우~! 놀랐지? 헤헤, 날 잡아 봐!', '들켰다! 하지만 잡히진 않을걸~ 👻']), 2.4, `${shiny ? '✨ 반짝 ' : '꼬마 '}유령 ${GHOST_PALS[i].name}`);
+  if (tame && !shiny) say(GTAG, pick(['아까 이불 덮어 준 거 너지? 고마워~ 오늘은 살살 도망갈게 👻', '자장가 불러 준 친구다! 헤헤, 천천히 쫓아와~ 💤']), 2.6, `꼬마 유령 ${GHOST_PALS[i].name}`); else say(GTAG, shiny ? '✨ 반짝반짝~ 놀랐지? 날 잡으면 행운이야! 👻' : pick(['놀랐지? 👻 잡아 봐라~!', '부우~! 놀랐지? 헤헤, 날 잡아 봐!', '들켰다! 하지만 잡히진 않을걸~ 👻']), 2.4, `${shiny ? '✨ 반짝 ' : '꼬마 '}유령 ${GHOST_PALS[i].name}`);
   toast(shiny ? '✨ 반짝 유령이에요! 15초 안에 잡아요 (Shift: 달리기)' : '👻 유령이 도망가요! 15초 안에 잡아요 (Shift: 달리기)', 3);
 }
 function updateGhostTag(dt) {
@@ -89,12 +90,12 @@ function updateGhostTag(dt) {
   if (GTAG.phase === 'run') {
     const dx = GTAG.x - player.x, dy = GTAG.y - (player.y - 6), d = Math.hypot(dx, dy) || 1;
     if (d < 15 && state === 'play') { catchGhost(); return; }
-    if (GTAG.t > GTAG_TIME) { // 놓쳤어요: 원래 자리로 숨어요
+    if (GTAG.t > GTAG_TIME + (GTAG.tame ? 5 : 0)) { // 놓쳤어요: 원래 자리로 숨어요
       say(GTAG, '헤헤, 다음에 또 놀자~ 👻', 2, `꼬마 유령 ${GHOST_PALS[GTAG.i].name}`); toast('👻 유령이 다시 숨어 버렸어요… 숨은 곳을 또 찾아봐요', 3); GTAG.on = false; return;
     }
     const tired = clamp(GTAG.t / 10, 0, 1); // 오래 도망가면 지쳐요
     let sp, vx, vy;
-    if (d < 95) { sp = 70 - tired * 34; vx = dx / d; vy = dy / d; const w = Math.sin(GTAG.t * 3.1 + GTAG.i) * 0.7; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
+    if (d < 95) { sp = (70 - tired * 34) * (GTAG.tame ? 0.75 : 1); vx = dx / d; vy = dy / d; const w = Math.sin(GTAG.t * 3.1 + GTAG.i) * 0.7; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
     else { sp = 14; vx = Math.sin(GTAG.t * 0.9); vy = Math.cos(GTAG.t * 1.3); if (GTAG.say <= 0) { GTAG.say = 4; say(GTAG, pick(['여기야 여기~ 👻', '느림보~ 헤헤', '부우~ 못 잡지?']), 1.6); } }
     const l = Math.hypot(vx, vy) || 1;
     // 땅 위로만 다녀요 (바다·나무엔 못 가서 몰리면 잡혀요). 처음 숨은 자리처럼 막힌 곳에선 그냥 빠져나와요
@@ -204,4 +205,83 @@ function drawGhostAlbumWall(g, x, y, t) {
     else { px('#6a5a7a', fx + 3, fy + 2, 1, 2, g); }
   }
   px('#ffd84a', x - 1, y - 36 + Math.sin(t * 3), 2, 2, g);
+}
+
+/* ---------- 🌞 낮의 유령섬: 잠든 유령 ----------
+   낮엔 유령 다섯이 숨는 자리(묘비 · 고목 옆)에서 쿨쿨 자요. 머리 위로 Zz가 떠올라서 어디 자는지 보여요
+   🤫 살금살금: 걸어서 다가가면 귀여운 잠꼬대를 해요. 달려서(또는 자전거로) 가까이 가면 "깜짝이야!" 깨서 잠깐 숨어요 (40초)
+   🛏️ 돌보기: 바로 옆에서 이불 덮어 주기 · 자장가 불러 주기 (유령마다 하루 한 번 ⭐XP)
+      → 그날 밤 술래잡기에서 그 유령은 살살 도망가고(느리게) 5초 더 기다려 줘요 */
+const GNAP = { spots: [], spook: {}, boo: {}, talkT: {}, near: {} };
+const napDay = () => `${S.season}-${S.seasonDay}`; // 낮 · 밤 상관없이 같은 날
+const napCared = (i) => !!(S.isle.nap && S.isle.nap.day === napDay() && S.isle.nap.ids.includes(i));
+const NAP_TALK = [
+  ['음냐… 블루베리 파이… 한 입만 더… 💤', '쿨… 쿨… 오늘 밤엔… 안 잡힐 거야… 😴'],
+  ['신사는… 낮잠도… 우아하게… 💤', '나비넥타이… 비뚤어졌나… 음냐…'],
+  ['나뭇잎 이불… 포근해… 💤', '몽실몽실… 구름 타고… 둥실… 😴'],
+  ['반짝… 반짝… 별이 되는 꿈… ✨💤', '음… 나 오늘도… 반짝이지…? 😴'],
+  ['수리수리… 마수리… 사탕 나와라… 💤', '마녀 모자… 어디 뒀더라… 음냐…'],
+];
+function drawGhostNap(g, sx, sy, t, i, gx, gy) {
+  const d = Math.hypot(player.x - gx, player.y - gy), sp = GNAP.spook[i];
+  if (sp) { // 깜짝 놀라서 튀어 올랐다가 숨어요
+    const u = (elapsed - GNAP.boo[i]) / 0.9;
+    if (u < 1) { drawGhostPal(g, q(sx), q(sy - 6 - u * 22), t * 4, i, Math.max(0, 1 - u)); g.fillStyle = '#ffffff'; g.font = '10px Galmuri11, monospace'; g.textAlign = 'center'; g.fillText('!!', q(sx), q(sy - 36 - u * 22)); }
+    return;
+  }
+  drawGhostPal(g, q(sx), q(sy - 6), t * 0.4, i, napCared(i) ? 0.75 : clamp(0.55 - d / 300, 0.22, 0.5), true);
+  // Zz (멀리서도 보여요)
+  const a = clamp(1 - d / 160, 0.25, 0.9);
+  g.globalAlpha = a; g.fillStyle = '#e8e0ff'; g.textAlign = 'center';
+  for (let k = 0; k < 2; k++) { const u = (t * 0.45 + k * 0.5) % 1; g.font = `${8 + k * 2}px Galmuri11, monospace`; g.fillText(k ? 'Z' : 'z', q(sx + 8 + u * 6), q(sy - 26 - u * 12)); }
+  if (napCared(i)) { g.font = '9px sans-serif'; g.fillText('🛌', q(sx), q(sy + 2)); }
+  g.globalAlpha = 1;
+}
+function updateGhostNap(dt) {
+  if (SC.id !== 'ghost') return;
+  const night = isNight();
+  for (const k in GNAP.spook) if (night || elapsed > GNAP.spook[k]) delete GNAP.spook[k];
+  if (night || state !== 'play') return;
+  const loud = (player.running || riding) && player.moving;
+  GNAP.spots.forEach((p, i) => {
+    if (!p || GNAP.spook[i]) return;
+    const d = Math.hypot(player.x - p.x, player.y - p.y), who = { x: p.x, y: p.y - 18 }, nm = `꼬마 유령 ${GHOST_PALS[i].name}`;
+    GNAP.spots[i].who = GNAP.spots[i].who || who;
+    if (loud && d < 44) { // 🏃 쿵쾅쿵쾅 → 깜짝!
+      GNAP.spook[i] = elapsed + 40; GNAP.boo[i] = elapsed; GNAP.near[i] = false;
+      beep(880, 0.08, 'square', 0.04); beep(1320, 0.12, 'square', 0.035, 0.08);
+      say(GNAP.spots[i].who, pick(['으앗, 깜짝이야! 👻💦', '누, 누구야?! 히익! 💦', '쿵쾅쿵쾅… 잠 다 깼잖아~ 😵']), 2, nm);
+      setTimeout(() => say(player, riding ? '앗, 깼다… 자전거에서 내려서 살금살금 가야겠어 🤫' : JOY.run ? '앗, 깼다… C 버튼을 끄고 살금살금 가야겠어 🤫' : '앗, 깼다… 달리지 말고 살금살금 가야겠어 🤫', 2.6), 900);
+      return;
+    }
+    // 🤫 살금살금 다가오면 잠꼬대
+    const close = d < 34;
+    if (close && !GNAP.near[i] && elapsed > (GNAP.talkT[i] || 0)) { GNAP.talkT[i] = elapsed + 6; say(GNAP.spots[i].who, pick(NAP_TALK[i]), 2.8, `${nm} (잠꼬대)`); }
+    GNAP.near[i] = close;
+  });
+}
+milkTick.push(updateGhostNap);
+function careGhost(i, gx, gy) {
+  if (isNight() || GNAP.spook[i]) return;
+  const P = GHOST_PALS[i], nm = `꼬마 유령 ${P.name}`, who = (GNAP.spots[i] && GNAP.spots[i].who) || { x: gx, y: gy - 18 };
+  if (napCared(i)) { say(who, pick(NAP_TALK[i]), 2.4, `${nm} (잠꼬대)`); return; }
+  const done = (how) => {
+    if (!S.isle.nap || S.isle.nap.day !== napDay()) S.isle.nap = { day: napDay(), ids: [] };
+    if (!S.isle.nap.ids.includes(i)) S.isle.nap.ids.push(i);
+    addXP(2, '유령 돌보기'); persist();
+    say(who, how === 'blanket' ? pick(['음냐… 따뜻해… 고마워… 💤', '포근포근… 이불 냄새 좋다… 😴']) : pick(['랄라… 나도… 같이… 쿨… 💤', '자장자장… 좋은 꿈… 꿀게… 😴']), 2.8, nm);
+    const n = S.isle.nap.ids.length;
+    toast(`🛏️ ${P.name}이(가) 더 푹 잠들었어요 · 오늘 밤 술래잡기에선 살살 도망가요 (${n}/${GHOST_PALS.length})`, 3.4);
+    if (n >= GHOST_PALS.length) setTimeout(() => { sfx.fanfare(); S.coins += 5; persist(); renderBar(); toast('👻 유령 다섯 모두 푹 재웠어요! 부우가 고맙다고 🪙5를 줬어요', 3.6); }, 3000);
+  };
+  sfx.ok();
+  openMenu({
+    title: `💤 잠든 유령 ${P.name}`,
+    desc: () => '쿨쿨 자고 있어요. 깨우지 않게 살살 돌봐 줄까요?<br>돌봐 준 유령은 오늘 밤 술래잡기에서 살살 도망가요',
+    items: () => [
+      { label: '🛌 이불 덮어 주기', act: () => { setTimeout(() => doPose('give', { at: { x: gx, y: gy }, item: '🛌', dur: 1.1, done: () => done('blanket') }), 0); return false; } },
+      { label: '🎵 자장가 불러 주기', act: () => { setTimeout(() => { say(player, '♪ 자장자장~ 우리 유령~ 🎵', 2.6); [7, 4, 4, 5, 2, 2, 0, 4, 7, 7].forEach((n, k) => beep(392 * Math.pow(2, (n - 7) / 12), 0.3, 'sine', 0.035, k * 0.3)); doPose('look', { dir: player.x < gx ? 3 : 2, dur: 3, done: () => done('lullaby') }); }, 0); return false; } },
+      { label: '그만두기', act: () => false },
+    ],
+  });
 }

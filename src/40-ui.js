@@ -16,7 +16,7 @@ function updateHUD() {
   }
   // 상호작용 안내
   const pr = $('prompt');
-  if (['deco', 'fish', 'stars', 'scope', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout', 'onhang', 'name'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
+  if (['deco', 'fish', 'stars', 'scope', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout', 'onhang', 'name', 'lookout'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
   if (near && state === 'play') { const t = `<kbd>E</kbd> ${escHtml(near.label)}`; if (pr.innerHTML !== t) pr.innerHTML = t; pr.classList.remove('hidden'); }
   else pr.classList.add('hidden');
 }
@@ -265,7 +265,7 @@ function openPauseMenu() {
   openMenu({
     title: '🌼 포근마을 메뉴',
     items: () => [
-      { label: '📋 오늘의 할 일', right: left ? `${3 - left}/3` : '다 했어요!', act: () => { setTimeout(() => openDaily(true), 0); return false; } },
+      { label: '📋 오늘의 할 일', right: left ? `${S.daily.tasks.length - left}/${S.daily.tasks.length}` : '다 했어요!', act: () => { setTimeout(() => openDaily(true), 0); return false; } },
       { label: '🏠 내 집 가기', right: inMyHouse() ? '지금 집이에요' : '어디서든 바로', act: () => { setTimeout(goHome, 0); return false; } },
       { label: '🐻 내 모습 바꾸기', right: '색 · 귀 모양', act: () => { setTimeout(() => openLookMenu(), 0); return false; } },
       { label: '🐾 내 펫', right: myPet() ? `${PET_KINDS[S.petOn].emoji} ${escHtml(myPet().n)}` : Object.keys(S.pets).length ? '집에서 쉬는 중' : '잡화점에서 데려와요', act: () => { setTimeout(openPetMenu, 0); return false; } },
@@ -360,6 +360,7 @@ addEventListener('keydown', (e) => {
   if (state === 'fish') { fishKey(code); return; }
   if (state === 'stars') { starsKey(code); return; }
   if (state === 'scope') { scopeKey(code); return; }
+  if (state === 'lookout') { lookoutKey(code); return; }
   if (state === 'wish') { wishKey(code); return; }
   if (state === 'skydeco') { skyDecoKey(code); return; }
   if (state === 'fireworks') { if (['Escape', 'KeyE'].includes(code)) endFireworks(true); return; }

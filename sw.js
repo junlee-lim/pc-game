@@ -2,7 +2,7 @@
 // - 게임 화면 · 글꼴 · 아이콘을 휴대폰(브라우저)에 저장해 둬요
 // - 무료 서버가 잠들어 있어도, 저장해 둔 화면으로 바로 열려요 (그동안 서버는 깨어나고, 온라인은 자동으로 연결돼요)
 // - 서버가 깨어 있으면 늘 새 화면을 받아서 저장해 둬요
-const CACHE = 'pogeun-v1';
+const CACHE = 'pogeun-v2';
 const SHELL = ['/', '/fonts/Galmuri11.woff2', '/fonts/Galmuri11-Bold.woff2', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
@@ -16,12 +16,26 @@ self.addEventListener('activate', (e) => {
 // 화면: 새로 받아 보되, 4초 안에 안 오면(서버가 자는 중) 저장해 둔 것으로 열어요
 async function page(req) {
   const cache = await caches.open(CACHE);
-  const net = fetch(req).then((res) => { if (res.ok) cache.put('/', res.clone()); return res; });
-  net.catch(() => {});
   const saved = await cache.match('/');
+  let usedSaved = false;
+  const net = fetch(req, { cache: 'no-store' }).then(async (res) => {
+    if (res.ok) {
+      const fresh = res.clone();
+      await cache.put('/', res.clone());
+      // 옛 화면으로 열렸는데 새 화면이 달라졌으면 → 게임에 "새 버전이 나왔어요" 알려요
+      if (usedSaved && saved && (await saved.clone().text()) !== (await fresh.text())) {
+        for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage('pogeun-updated');
+      }
+    }
+    return res;
+  });
+  net.catch(() => {});
   if (!saved) return net;
   const late = new Promise((r) => setTimeout(() => r(null), 4000));
-  try { return (await Promise.race([net, late])) || saved; } catch { return saved; }
+  let res = null;
+  try { res = await Promise.race([net, late]); } catch {}
+  if (res) return res;
+  usedSaved = true; return saved.clone();
 }
 self.addEventListener('fetch', (e) => {
   const req = e.request;

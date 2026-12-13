@@ -157,7 +157,9 @@ const PLOTS = [];
 for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
   const i = r * 3 + c, px0 = (28 + c * 2.3) * T + 4, py0 = (40 + r * 2) * T + 2;
   PLOTS.push({ i, x: px0 + 14, y: py0 + 26 });
-  putAnim(px0 + 14, py0 + 28, (g, sx, sy, t) => drawPlot(g, i, sx - 14, sy - 28, t));
+  // 흙은 맨 위 줄 높이로 그려서 밭 위에 선 캐릭터가 흙 위에 보이고, 작물은 줄마다 따로 (캐릭터 앞뒤가 자연스럽게)
+  putAnim(px0 + 14, py0, (g, sx, sy, t) => drawPlot(g, i, sx - 14, sy, t, null));
+  for (const oy of [9, 20]) putAnim(px0 + 14, py0 + oy + 1, (g, sx, sy, t) => drawPlot(g, i, sx - 14, sy - oy - 1, t, oy));
   interact({ x: px0 + 14, y: py0 + 30, r: 15, get label() { return plotLabel(i); }, action: () => plotAction(i) });
 }
 put(ART.fence(false), 27, 39); for (let x = 28; x <= 35; x++) put(ART.fence(false), x, 39);
