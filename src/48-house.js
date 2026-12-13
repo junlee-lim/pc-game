@@ -233,7 +233,7 @@ function openCatalog() {
   sfx.ok();
   openMenu({
     title: '📖 포근 가구 카탈로그',
-    desc: () => `사면 바로 집에 배달돼요! <kbd>F</kbd> 로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
+    desc: () => `사면 바로 집에 배달돼요! 🛋️ 가구 배치하기${TOUCH ? '' : '(<kbd>F</kbd>)'}로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
     items: () => [
       ...FURNITURE.filter((f) => !f.season && !f.prize).map((f) => {
         const owned = S.furniture.includes(f.id);
@@ -241,7 +241,7 @@ function openCatalog() {
           if (owned) return true;
           if (S.coins < f.price) { sfx.no(); toast(`코인이 ${f.price - S.coins}개 더 필요해요 🪙`); return true; }
           S.coins -= f.price; S.furniture.push(f.id); persist(); sfx.fanfare(); rebuildMyHouse(); addXP(3, '가구');
-          toast(`${f.emoji} ${f.name}이(가) 배달됐어요! F 로 원하는 자리에 옮겨 보세요 🛋️`, 3.2); return true;
+          toast(`${f.emoji} ${f.name}이(가) 배달됐어요! 🛋️ 가구 배치하기(F)로 원하는 자리에 옮겨 보세요`, 3.2); return true;
         } };
       }),
       { label: '🛋️ 가구 배치하기', right: 'F', act: () => { setTimeout(startDecorate, 0); return false; } },

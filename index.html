@@ -1760,7 +1760,7 @@ function openBag() {
 $('bar').addEventListener('click', (e) => { if (e.target.closest('.bagbtn')) openBag(); });
 keyHooks.push((code) => {
   if (state !== 'play') return false;
-  if (code === 'KeyI' || code === 'KeyF') { openBag(); return true; } // 집 · 하늘섬에서 F 는 꾸미기예요 (먼저 처리돼요)
+  if (code === 'KeyI') { openBag(); return true; } // 가방은 I 로만 (F 는 집 · 하늘섬 꾸미기)
   return false;
 });
 
@@ -1809,7 +1809,7 @@ function openMenu(m) {
 }
 function closeMenu() {
   if (!menu) return;
-  const m = menu; menu = null; renderBar(); // 옷장에서 갈아입으면 가방 칸도 바뀌어요
+  const m = menu; menu = null; renderBar(); // 옷장에서 갈아입으면 가방 개수도 바뀌어요
   $('menu').classList.add('hidden'); $('menu').classList.remove('side');
   state = 'play';
   m.onClose && m.onClose();
@@ -1847,7 +1847,7 @@ function buyFood(k) {
   const f = FOODS[k];
   openMenu({
     title: `${f.emoji} ${f.name}`,
-    desc: () => `한 개 🪙${f.price} · 내 코인 🪙${S.coins}<br>산 음식은 가방에 들어가요. 고른 칸에서 <kbd>F</kbd> 로 먹을 수 있어요.`,
+    desc: () => `한 개 🪙${f.price} · 내 코인 🪙${S.coins}<br>산 음식은 가방에 들어가요. 🎒 가방(<kbd>I</kbd>)을 열어 먹을 수 있어요.`,
     items: () => [
       { label: '한 개 사기', right: `🪙${f.price}`, dim: S.coins < f.price, act: () => {
         if (S.coins < f.price) { sfx.no(); toast(`코인이 ${f.price - S.coins}개 더 필요해요 🪙`); return true; }
@@ -2009,7 +2009,7 @@ function resetAllSave() {
 }
 
 /* ---------- 도움말 ---------- */
-$('help').innerHTML = '<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>Space</kbd> 점프 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>I</kbd> 또는 <kbd>F</kbd> 🎒 가방 열기(먹기 · 쓰기) · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩(🌐 온라인 친구와 노는 법) · <kbd>F</kbd> 집에서 가구 배치 · <kbd>P</kbd> 사진<br><kbd>Q</kbd> 🎾 펫 공 던지기 · <kbd>R</kbd> 🎪 펫 재주 · 메뉴를 열면 시간이 멈춰요 (Esc → ⏸️ 시간 멈추기로 계속 멈출 수도 있어요)<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
+$('help').innerHTML = '<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 걷기 · <kbd>Shift</kbd> 달리기 · <kbd>Space</kbd> 점프 · <kbd>E</kbd> 말 걸기 · 이용하기<br><kbd>I</kbd> 🎒 가방 열기(먹기 · 쓰기) · <kbd>T</kbd> 채팅 · <kbd>B</kbd> 자전거 · <kbd>Esc</kbd> 메뉴<br><kbd>N</kbd> 지도 · <kbd>G</kbd> 도감 · <kbd>K</kbd> 친구 수첩(🌐 온라인 친구와 노는 법) · <kbd>F</kbd> 집 가구 배치 · 하늘섬 꾸미기 · <kbd>P</kbd> 사진<br><kbd>Q</kbd> 🎾 펫 공 던지기 · <kbd>R</kbd> 🎪 펫 재주 · 메뉴를 열면 시간이 멈춰요<br><span class="x"><kbd>H</kbd> 로 이 안내 접기</span>';
 // 안내를 접으면 그 자리에 작은 동그라미 H 가 남아요 (누르거나 H 키로 다시 펼쳐요)
 const helpDot = document.createElement('button');
 helpDot.id = 'helpDot'; helpDot.className = 'hidden'; helpDot.type = 'button'; helpDot.title = '조작 안내 펼치기 (H)'; helpDot.textContent = 'H';
@@ -2120,7 +2120,7 @@ function updateHP(dt) {
   S.hp = Math.max(0, S.hp - rate * dt);
   if ((HP.saveT += dt) > 8) { HP.saveT = 0; save.set('hp', Math.round(S.hp * 10) / 10); }
   if (S.hp <= 30 && HP.warned < 1) { HP.warned = 1; toast('💪 체력이 줄었어요. 🍙 음식을 먹거나 집 🛏️ 침대에서 자면 다시 차요', 4); }
-  if (S.hp <= 0 && HP.warned < 2) { HP.warned = 2; say(player, '헥헥… 너무 지쳤어 😵', 2.5); toast('😵 체력이 바닥났어요! 달릴 수 없어요 · 이대로 계속 돌아다니면 쓰러져요! 가방의 음식을 F 로 먹어 보세요', 5); }
+  if (S.hp <= 0 && HP.warned < 2) { HP.warned = 2; say(player, '헥헥… 너무 지쳤어 😵', 2.5); toast('😵 체력이 바닥났어요! 달릴 수 없어요 · 이대로 계속 돌아다니면 쓰러져요! 🎒 가방(I)의 음식을 먹어 보세요', 5); }
   // 바닥난 채로 돌아다니면 점점 쓰러질 것 같아요
   if (S.hp > 0) HP.zeroT = 0;
   else if (player.moving) {
@@ -3502,7 +3502,7 @@ function openCatalog() {
   sfx.ok();
   openMenu({
     title: '📖 포근 가구 카탈로그',
-    desc: () => `사면 바로 집에 배달돼요! <kbd>F</kbd> 로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
+    desc: () => `사면 바로 집에 배달돼요! 🛋️ 가구 배치하기${TOUCH ? '' : '(<kbd>F</kbd>)'}로 가구를 옮기고 돌릴 수 있어요.<br>내 코인 🪙${S.coins} · 월세 🪙${houseRent()} (${S.rentDue === null ? '' : rentDaysLeft() <= 0 ? '오늘 아침' : `${rentDaysLeft()}일 뒤`})`,
     items: () => [
       ...FURNITURE.filter((f) => !f.season && !f.prize).map((f) => {
         const owned = S.furniture.includes(f.id);
@@ -3510,7 +3510,7 @@ function openCatalog() {
           if (owned) return true;
           if (S.coins < f.price) { sfx.no(); toast(`코인이 ${f.price - S.coins}개 더 필요해요 🪙`); return true; }
           S.coins -= f.price; S.furniture.push(f.id); persist(); sfx.fanfare(); rebuildMyHouse(); addXP(3, '가구');
-          toast(`${f.emoji} ${f.name}이(가) 배달됐어요! F 로 원하는 자리에 옮겨 보세요 🛋️`, 3.2); return true;
+          toast(`${f.emoji} ${f.name}이(가) 배달됐어요! 🛋️ 가구 배치하기(F)로 원하는 자리에 옮겨 보세요`, 3.2); return true;
         } };
       }),
       { label: '🛋️ 가구 배치하기', right: 'F', act: () => { setTimeout(startDecorate, 0); return false; } },
@@ -4133,7 +4133,7 @@ function openDex(tab = 'fish', back) {
   const found = list.filter((x) => dex[x.id]).length;
   openMenu({
     title: tab === 'fish' ? `📖 물고기 도감 (${found}/${list.length})` : `📖 곤충 도감 (${found}/${list.length})`,
-    desc: () => (tab === 'fish' ? '선착장 끝에서 낚시해요. 처음 낚은 물고기는 코인을 더 줘요.' : `곤충은 살금살금 걸어서 다가가야 잡혀요 (달리거나 자전거면 도망가요). 지금은 ${SEASONS[S.season][0]}이에요.`),
+    desc: () => (tab === 'fish' ? '선착장 끝에서 낚시해요. 처음 낚은 물고기는 경험치를 더 줘요 (낚시는 코인 없이 도감 · 경험치만).' : `곤충은 살금살금 걸어서 다가가야 잡혀요 (달리거나 자전거면 도망가요). 지금은 ${SEASONS[S.season][0]}이에요.`),
     items: () => [
       ...list.map((x) => ({ label: dex[x.id] ? `${x.emoji} ${x.name}` : '❔ ???', right: dex[x.id] ? `${dex[x.id]}${tab === 'fish' ? '마리' : '마리'}` : x.hint || (x.seasons ? x.seasons.map((s) => SEASONS[SEASON_ID.indexOf(s)][1]).join('') + ' ' + (x.hint || '') : ''), act: () => true })),
       { label: tab === 'fish' ? '🐞 곤충 도감 보기' : '🐟 물고기 도감 보기', act: () => { setTimeout(() => openDex(tab === 'fish' ? 'bug' : 'fish'), 0); return false; } },
@@ -9429,7 +9429,7 @@ function updateCoop(dt) {
    - 왼쪽 아래 조이스틱 = 방향키 (C 버튼을 켜면 달리기)
    - 오른쪽 아래 버튼 = E(이용하기) · Space(낚시 · 미니게임) · 메뉴 등
    - 버튼은 키보드를 누른 것처럼 키 신호를 보내서, 모든 화면이 키보드와 똑같이 움직여요
-   - 메뉴 · 가방 칸 · 대화창 · 안내 문구는 손가락으로 눌러도 돼요
+   - 메뉴 · 대화창 · 안내 문구는 손가락으로 눌러도 돼요
    ========================================================= */
 const TOUCH = (() => {
   const q = new URLSearchParams(location.search).get('touch');
@@ -9455,7 +9455,7 @@ if (TOUCH) {
       <div class="trow">
         <button class="tb small hidden" id="tbike" data-k="KeyB" title="자전거 타기 · 내리기">🚲</button>
         <button class="tb small" id="thome" title="내 집 가기">🏠</button>
-        <button class="tb small" data-k="KeyF" title="가방 열기 · 꾸미기">🎒</button>
+        <button class="tb small" id="tbag" data-k="KeyI" title="가방 열기">🎒</button>
       </div>
       <div class="trow big">
         <button class="tb mid" id="trun" title="달리기 켜기 · 끄기">C</button>
@@ -9591,15 +9591,15 @@ if (TOUCH) {
   // 조작 안내는 처음엔 접어 두고 (화면이 작아서) H 동그라미로 열어요
   if (save.get('helpOpen', null) === null) save.set('helpOpen', false);
   // 안내 문구를 터치 조작으로
-  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (C 버튼을 켜면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기 · 집에선 가구 배치)<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
+  $('help').innerHTML = '🕹️ 왼쪽 화면 아무 곳이나 누르고 밀면 걷기 (C 버튼을 켜면 달리기)<br>🅰️ 말 걸기 · 이용하기 · 고르기 · 🅱️ 점프 · 낚시 당기기 · 미니게임<br>☰ 메뉴(할 일 · 도감 · 친구 수첩 · 사진 · 설정) · 🗺️ 지도 · 💬 채팅 · 🏠 내 집 가기 · 🎒 가방 열기(먹기 · 소품 쓰기)<br>가구 배치는 집 책상 카탈로그 · 하늘섬 꾸미기는 안내판에서<br>🚲 버튼은 자전거를 빌리면 나와요<br><span class="x">H 동그라미로 이 안내 접기</span>';
   $('help').addEventListener('click', () => setHelp(false));
   // ---- 화면 안내에 나오는 키 이름을 터치 버튼 이름으로 ----
   // (예: "Space 당기기" → "B 당기기", "E 이용하기" → "A 이용하기", "B 키로 자전거" → "🚲 버튼으로")
-  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Shift: 'C', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', F: '🎒', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
+  const KEY_NAME = { E: 'A', Enter: 'A', Space: 'B', Shift: 'C', Esc: '☰', B: '🚲', N: '🗺️', T: '💬', P: '📸', Q: '➖', R: '➕', Tab: '다음 ▶', I: '🎒' };
   const fixKbd = (root) => { for (const k of root.querySelectorAll ? root.querySelectorAll('kbd:not([data-t])') : []) { k.dataset.t = 1; const t = k.textContent.trim(); if (KEY_NAME[t]) k.textContent = KEY_NAME[t]; } };
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'KBD') fixKbd(n.parentNode); else fixKbd(n); } }).observe(document.body, { childList: true, subtree: true });
   fixKbd(document.body);
-  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/Shift/g, 'C 버튼'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, '']];
+  const TEXT_FIX = [[/B 키로/g, '🚲 버튼으로'], [/Shift/g, 'C 버튼'], [/방향키로/g, '조이스틱으로'], [/H 키로/g, 'H 동그라미로'], [/Enter 로/g, 'A 버튼으로'], [/\(I\)/g, ''], [/ · 가구 배치\(F\)에서 Z 로/g, ' · 가구 배치에서 🪜 층 버튼으로'], [/ ?\(F\)/g, '']];
   const touchText = (t) => TEXT_FIX.reduce((a, [re, to]) => a.replace(re, to), String(t));
   const toast0 = toast;
   toast = (text, dur) => toast0(touchText(text), dur);
