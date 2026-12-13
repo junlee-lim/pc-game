@@ -79,7 +79,7 @@ const cleanPose = (p) => {
 };
 const cleanState = (m) => ({
   x: num(m.x), y: num(m.y), z: num(m.z), r: num(m.r, 100),
-  mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look), pet: cleanPet(m.pet),
+  mv: !!m.mv, run: !!m.run, isl: str(m.isl, 20), hid: !!m.hid, room: str(m.room, 20), eq: cleanEq(m.eq), look: cleanLook(m.look), pet: cleanPet(m.pet), team: Array.isArray(m.team) ? m.team.slice(0, 8).map(cleanPet).filter(Boolean) : [], // 🐾🐾 같이 다니는 펫들
   act: ACTS.includes(m.act) ? m.act : '', // 지금 하는 놀이 (자전거 · 낚시 · 온천 …)
   po: cleanPose(m.po), // 🙆 활동 모습 (낚싯대 · 물뿌리개 · 요리 …)
 });

@@ -4380,7 +4380,9 @@ function applyPeer(p, d) {
   }
   if (d.look) p.look = validLook(d.look);
   if (d.eq) p.eq = validEq(d.eq);
-  if ('pet' in d) p.pet = d.pet && PET_KINDS[d.pet.k] ? { k: d.pet.k, n: String(d.pet.n || '').slice(0, 8), c: clamp(d.pet.c | 0, 0, PET_COLOR_N - 1), h: PET_ITEMS[d.pet.h] && PET_ITEMS[d.pet.h].slot === 'h' ? d.pet.h : '', nk: PET_ITEMS[d.pet.nk] && PET_ITEMS[d.pet.nk].slot === 'nk' ? d.pet.nk : '' } : null;
+  const cleanPd = (q) => (q && PET_KINDS[q.k] ? { k: q.k, n: String(q.n || '').slice(0, 8), c: clamp(q.c | 0, 0, PET_COLOR_N - 1), h: PET_ITEMS[q.h] && PET_ITEMS[q.h].slot === 'h' ? q.h : '', nk: PET_ITEMS[q.nk] && PET_ITEMS[q.nk].slot === 'nk' ? q.nk : '' } : null);
+  if ('pet' in d) p.pet = cleanPd(d.pet);
+  if ('team' in d) p.team = Array.isArray(d.team) ? d.team.slice(0, 8).map(cleanPd).filter(Boolean) : []; // 🐾🐾 같이 다니는 펫들
 }
 // 같은 도트 마을에서, 같은 장면(바깥 '' · 같은 집)에 있을 때 보여요
 const peerVisible = (p) => !p.hid && p.isl === curIslId() && p.room === SC.roomId;
@@ -4531,7 +4533,7 @@ function onVisitRes(m) {
 function myState() {
   const mv = Math.hypot(player.x - ON.lastX, player.y - ON.lastY) > 0.3;
   ON.lastX = player.x; ON.lastY = player.y;
-  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: myEq(), look, act: myAct(), po: myPoseNet(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null };
+  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: myEq(), look, act: myAct(), po: myPoseNet(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null, team: teamPets().slice(0, 8).map(([k, q]) => ({ ...petLook(k, q), n: q.n })) };
 }
 function netSend(m) { if (ON.connected && ON.ws.readyState === 1) ON.ws.send(JSON.stringify(m)); }
 function connectOnline() {
@@ -9947,6 +9949,8 @@ if (TOUCH) {
    - 쓰다듬기 · 간식 · 🎾 공 던지기(Q) · 🎪 재주(R · 친밀도가 오르면 하나씩 배워요)
    - 🍖 배부름: 놀수록 배가 고파져요. 배고프면 느리게 따라오고 재주를 안 부려요
    - 온라인 친구에게도 보이고, 친구 펫과 마주치면 서로 반겨요
+   - 🐾🐾 여러 마리: 앞장선 펫(S.petOn) 뒤로 원하는 만큼 줄줄이 데리고 다녀요 (S.petTeam)
+     같이 다니는 펫은 모두 배가 고파져요 → 한 마리씩, 또는 🦴 다 같이 간식으로 챙겨 줘요
    ========================================================= */
 const PET_KINDS = {
   dog: { name: '강아지', emoji: '🐶', price: 60, def: '멍멍이', ear: 'flop', tail: 'wag', say: ['멍멍! 🐾', '왈왈~!', '멍! (꼬리 살랑)'],
@@ -9991,6 +9995,27 @@ S.pets = save.get('pets', {}); // { dog: { n, love, hunger, c, h, nk, …Day } }
 S.petOn = save.get('petOn', null); // 지금 데리고 다니는 펫
 S.petItems = save.get('petItems', []); // 산 펫 소품 (모든 펫이 같이 써요)
 for (const [k, p] of Object.entries(S.pets)) { if (!PET_KINDS[k]) delete S.pets[k]; else { p.hunger = clamp(p.hunger ?? 80, 0, 100); p.c = clamp(p.c | 0, 0, PET_COLOR_N - 1); p.love = clamp(p.love | 0, 0, 100); } }
+S.petTeam = save.get('petTeam', []); // 🐾🐾 앞장선 펫 뒤로 같이 따라다니는 펫들 (순서대로 줄줄이)
+// 같이 다니는 펫 목록 정리: 없는 펫 · 앞장선 펫 · 겹친 것은 빼고, 앞장선 펫이 없으면 첫 번째가 앞장서요
+function cleanTeam() {
+  S.petTeam = [...new Set(Array.isArray(S.petTeam) ? S.petTeam : [])].filter((k) => S.pets[k] && k !== S.petOn);
+  if (!(S.petOn && S.pets[S.petOn]) && S.petTeam.length) S.petOn = S.petTeam.shift();
+}
+cleanTeam();
+const TEAM_B = {}, TEAM_SPK = {};
+const teamBody = (k) => TEAM_B[k] || (TEAM_B[k] = newPetBody(player.x, player.y));
+const teamPets = () => S.petTeam.filter((k) => S.pets[k]).map((k) => [k, S.pets[k], teamBody(k)]);
+const outPets = () => (myPet() ? [[S.petOn, myPet(), PET], ...teamPets()] : []); // 지금 같이 다니는 펫 전부 (앞장선 펫부터)
+const petBodyOf = (k) => (k === S.petOn ? PET : teamBody(k));
+// 같이 다니는 펫의 말풍선 자리
+const teamSpeaker = (k) => TEAM_SPK[k] || (TEAM_SPK[k] = { get x() { return teamBody(k).x; }, get y() { return teamBody(k).y + 26; }, get hidden() { return !S.petTeam.includes(k) || teamBody(k).sc !== SC; } });
+function sayAs(k, text, dur = 2) { const p = S.pets[k]; if (!p) return; if (k === S.petOn) petSay(text, dur); else say(teamSpeaker(k), text, dur, escHtml(p.n)); }
+// 놀수록(같이 다닐수록) 배가 고파져요
+function petHungerTick(k, p, dt) {
+  if ((p.hungerT = (p.hungerT || 0) + dt) <= 25) return;
+  p.hungerT = 0; p.hunger = Math.max(0, p.hunger - 1);
+  if (p.hunger === 24 || p.hunger === 0) sayAs(k, p.hunger ? '배고파요… 🍖' : '(배가 너무 고파서 힘이 없어요…) 🥺', 2.6);
+}
 const isTouch = () => document.body.classList.contains('touch');
 const myPet = () => (S.petOn && S.pets[S.petOn] ? S.pets[S.petOn] : null);
 const petLoveTxt = (v) => '💗'.repeat(Math.floor(v / 20)) + '🤍'.repeat(5 - Math.floor(v / 20));
@@ -10039,7 +10064,7 @@ function updatePets(dt) {
   if (p && state !== 'title') {
     const b = PET;
     b.hop = Math.max(0, b.hop - dt); b.heart = Math.max(0, b.heart - dt);
-    if ((p.hungerT = (p.hungerT || 0) + dt) > 25) { p.hungerT = 0; p.hunger = Math.max(0, p.hunger - 1); if (p.hunger === 24 || p.hunger === 0) petSay(p.hunger ? '배고파요… 🍖' : '(배가 너무 고파서 힘이 없어요…) 🥺', 2.6); }
+    petHungerTick(S.petOn, p, dt);
     petStill = player.moving ? 0 : petStill + dt;
     if (b.sc !== SC) { BALL = null; b.trick = null; }
     if (b.trick && b.sc === SC) { b.trick.t += dt; b.step = 0; if (b.trick.t > b.trick.dur) b.trick = null; }
@@ -10049,6 +10074,17 @@ function updatePets(dt) {
       if (stepToward(b, SC.petBed.x, SC.petBed.y, dt, 90) < 3) { b.pose = 'sleep'; if (fresh(p, 'restDay')) { p.restDay = S.dayCount; addLove(p, 2); petSay('(쿠션에서 꾸벅꾸벅) 💤', 2.4); } }
     } else followOwner(b, player.x, player.y, player.dir, SC, dt, petCap(p), !player.moving);
     greetPets(p);
+    // 🐾🐾 같이 다니는 펫: 앞 펫 뒤를 줄줄이 (앞장선 펫이 공놀이 · 재주 중이면 주인을 따라와요)
+    let lead = PET.sc === SC && !BALL && !PET.trick && PET.pose !== 'sleep' ? PET : null, i = 0;
+    for (const [k, q, tb] of teamPets()) {
+      tb.hop = Math.max(0, tb.hop - dt); tb.heart = Math.max(0, tb.heart - dt);
+      petHungerTick(k, q, dt);
+      i++;
+      if (state === 'sleep' && SC.bed && tb.sc === SC) { if (stepToward(tb, SC.bed.x + 18 + (i % 3) * 10, SC.bed.y + 10 + Math.floor(i / 3) * 10, dt, 100) < 3) tb.pose = 'sleep'; continue; }
+      if (lead) followOwner(tb, lead.x, lead.y, lead.dir, SC, dt, petCap(q), !player.moving);
+      else followOwner(tb, player.x, player.y, player.dir, SC, dt, petCap(q), !player.moving);
+      lead = tb;
+    }
   }
   for (const q of ON.peers.values()) {
     if (!q.pet || !peerVisible(q)) continue;
@@ -10056,6 +10092,15 @@ function updatePets(dt) {
     const b = q.petB; b.hop = Math.max(0, b.hop - dt); b.heart = Math.max(0, b.heart - dt);
     if (q.act === 'sleep' && b.sc === SC) { b.pose = 'sleep'; continue; }
     followOwner(b, q.x, q.y, q.dir || 0, SC, dt, q.run || q.bike ? 210 : 130, !q.mv);
+    // 친구가 같이 데리고 다니는 펫들도 줄줄이
+    if (!q.teamB) q.teamB = [];
+    let lb = b;
+    (q.team || []).forEach((pd, j) => {
+      const tb = q.teamB[j] || (q.teamB[j] = newPetBody(q.x, q.y));
+      tb.hop = Math.max(0, tb.hop - dt); tb.heart = Math.max(0, tb.heart - dt);
+      if (q.act === 'sleep' && tb.sc === SC) tb.pose = 'sleep'; else followOwner(tb, lb.x, lb.y, lb.dir, SC, dt, q.run || q.bike ? 210 : 130, !q.mv);
+      lb = tb;
+    });
   }
 }
 // 🤝 친구 펫과 마주치면 서로 반겨요 (각자 화면에서 그려요)
@@ -10115,19 +10160,20 @@ function petIdle(dt) {
   if ((petChat -= dt) > 0) return;
   petChat = rr(35, 70);
   const h = S.clock / 60, night = h >= 21 || h < 5;
-  PET.hop = 0.35;
-  petSay(p.hunger < 25 ? '배고파요… 🍖' : night ? '(하품) 졸려요… 💤' : pick(PET_KINDS[S.petOn].say) + (p.love >= 60 ? ' 💗' : ''));
+  const [k, q, b] = pick(outPets()); b.hop = 0.35; // 같이 다니는 펫 중 한 마리가 말해요
+  sayAs(k, q.hunger < 25 ? '배고파요… 🍖' : night ? '(하품) 졸려요… 💤' : pick(PET_KINDS[k].say) + (q.love >= 60 ? ' 💗' : ''));
 }
 // 펫이 하는 말 (말풍선 자리는 펫 머리 위)
 const petSpeaker = { get x() { return PET.x; }, get y() { return PET.y + 26; }, get hidden() { return !myPet() || PET.sc !== SC; } };
 // 📊 시계 판에 펫 상태를 실시간으로 (이름 · 친밀도 · 배부름 · 지금 하는 일)
-function petHudKey() { const p = myPet(); return p ? [S.petOn, p.n, p.c, p.love, p.hunger, PET.pose, PET.trick ? PET.trick.id : '', BALL ? 1 : 0, PET.sc === SC ? 1 : 0].join(',') : ''; }
+function petHudKey() { const p = myPet(); return p ? [S.petOn, p.n, p.c, p.love, p.hunger, PET.pose, PET.trick ? PET.trick.id : '', BALL ? 1 : 0, PET.sc === SC ? 1 : 0, ...teamPets().map(([k, q]) => k + q.hunger)].join(',') : ''; }
 function petHud(touch) {
   const p = myPet(); if (!p) return '';
   const K = PET_KINDS[S.petOn], hungry = p.hunger < 25;
   const doing = PET.trick ? '🎪' : BALL ? '🎾' : PET.pose === 'sleep' ? '💤' : hungry ? '배고파요!' : PET.pose === 'sit' ? '기다려요' : '';
-  if (touch) return `<span class="pethud">${K.emoji}💗${p.love} 🍖<b class="${hungry ? 'low' : ''}">${p.hunger}</b></span>`;
-  return `<br><span class="pethud">${K.emoji} ${escHtml(p.n)} 💗${p.love} 🍖<b class="${hungry ? 'low' : ''}">${p.hunger}</b>${doing ? ` <small>${doing}</small>` : ''}</span>`;
+  const team = teamPets().map(([k, q]) => ` ${PET_KINDS[k].emoji}🍖<b class="${q.hunger < 25 ? 'low' : ''}">${q.hunger}</b>`).join(''); // 같이 다니는 펫들 배부름
+  if (touch) return `<span class="pethud">${K.emoji}💗${p.love} 🍖<b class="${hungry ? 'low' : ''}">${p.hunger}</b>${team}</span>`;
+  return `<br><span class="pethud">${K.emoji} ${escHtml(p.n)} 💗${p.love} 🍖<b class="${hungry ? 'low' : ''}">${p.hunger}</b>${doing ? ` <small>${doing}</small>` : ''}${team}</span>`;
 }
 function petSay(text, dur = 2) { const p = myPet(); if (p) say(petSpeaker, text, dur, escHtml(p.n)); }
 keyHooks.push((code) => { if (code === 'KeyQ' && state === 'play' && myPet()) { throwBall(); return true; } return false; });
@@ -10260,17 +10306,21 @@ drawHooks.push((list) => {
     const bp = ballPos();
     if (bp) list.push({ y: bp.held ? PET.y + 0.1 : bp.y, draw: (g) => { if (!bp.held) shadow(g, bp.x, bp.y, 2); const bx = Math.round(bp.x), by = Math.round(bp.y - bp.z); disc('#c8e04a', bx, by - 2, 2.5, g); px('#ffffff', bx - 2, by - 3, 4, 1, g); } });
   }
-  for (const q of ON.peers.values()) if (q.pet && q.petB && peerVisible(q) && q.petB.sc === SC) { const b = q.petB; list.push({ y: b.y, draw: (g) => drawPet(g, Math.round(b.x), Math.round(b.y), q.pet, b, elapsed) }); }
+  if (p && !['title', 'mini', 'fireworks'].includes(state)) for (const [k, q, b] of teamPets()) if (b.sc === SC) { const pd = petLook(k, q); list.push({ y: b.y, draw: (g) => drawPet(g, Math.round(b.x), Math.round(b.y), pd, b, elapsed) }); }
+  for (const q of ON.peers.values()) if (q.pet && q.petB && peerVisible(q) && q.petB.sc === SC) {
+    const b = q.petB; list.push({ y: b.y, draw: (g) => drawPet(g, Math.round(b.x), Math.round(b.y), q.pet, b, elapsed) });
+    (q.team || []).forEach((pd, j) => { const tb = q.teamB && q.teamB[j]; if (tb && tb.sc === SC) list.push({ y: tb.y, draw: (g) => drawPet(g, Math.round(tb.x), Math.round(tb.y), pd, tb, elapsed) }); });
+  }
 });
 
 /* ---------- 펫 가게 (잡화점) ---------- */
 function adoptPet(k) {
   const K = PET_KINDS[k];
-  if (S.pets[k]) { S.petOn = k; BALL = null; persist(); PET.sc = null; sfx.select(); setTimeout(() => petSay(pick(K.say)), 300); return; }
+  if (S.pets[k]) { if (S.petOn === k) return; S.petOn = k; cleanTeam(); BALL = null; persist(); PET.sc = null; sfx.select(); setTimeout(() => petSay(pick(K.say)), 300); return; }
   if (K.lock && !K.lock()) { sfx.no(); toast(`🔒 ${K.emoji} ${K.name}: ${K.hint}`, 3.5); return; }
   if (S.coins < K.price) { sfx.no(); toast(`코인이 ${K.price - S.coins}개 더 필요해요 🪙`); return; }
   S.coins -= K.price;
-  S.pets = { ...S.pets, [k]: { n: K.def, love: 10, hunger: 80, c: 0, h: '', nk: '' } }; S.petOn = k; BALL = null; persist();
+  S.pets = { ...S.pets, [k]: { n: K.def, love: 10, hunger: 80, c: 0, h: '', nk: '' } }; S.petOn = k; cleanTeam(); BALL = null; persist();
   PET.sc = null; PET.hop = 0.35; sfx.fanfare(); addXP(10, '펫 데려오기');
   toast(`🐾 ${K.emoji} ${K.def}이(가) 가족이 되었어요! Esc → 🐾 내 펫 에서 이름 · 털 색을 바꾸고 돌봐 줄 수 있어요`, 4.5);
   setTimeout(() => petSay(pick(K.say), 2.5), 600);
@@ -10279,11 +10329,11 @@ function openPetShop() {
   sfx.ok();
   openMenu({
     title: '🐾 펫 친구 데려오기',
-    desc: () => `함께 다닐 펫을 골라요. 졸졸 따라다니고, 돌봐 주면 점점 친해져서 재주도 배워요.<br>데려온 펫은 언제든 바꿔 데리고 다닐 수 있어요. 내 코인 🪙 ${S.coins}`,
+    desc: () => `함께 다닐 펫을 골라요. 졸졸 따라다니고, 돌봐 주면 점점 친해져서 재주도 배워요.<br>데려온 펫은 Esc → 🐾 내 펫 에서 여러 마리를 같이 데리고 다닐 수도 있어요. 내 코인 🪙 ${S.coins}`,
     items: () => [
       ...Object.entries(PET_KINDS).map(([k, K]) => {
         const own = S.pets[k], locked = !own && K.lock && !K.lock();
-        return { label: `${locked ? '🔒' : K.emoji} ${own ? escHtml(own.n) : K.name}${K.rare ? ' ✨' : ''}`, right: S.petOn === k ? '✅ 함께 있어요' : own ? '데리고 다니기' : locked ? K.hint : `🪙${K.price}`, dim: locked || (!own && S.coins < K.price), act: () => { adoptPet(k); return true; } };
+        return { label: `${locked ? '🔒' : K.emoji} ${own ? escHtml(own.n) : K.name}${K.rare ? ' ✨' : ''}`, right: S.petOn === k ? '✅ 앞장서 있어요' : S.petTeam.includes(k) ? '🐾 같이 다니는 중 · 앞장세우기' : own ? '앞장세워 데리고 다니기' : locked ? K.hint : `🪙${K.price}`, dim: locked || (!own && S.coins < K.price), act: () => { adoptPet(k); return true; } };
       }),
       { label: '🎀 펫 소품 가게', right: '리본 · 모자 · 목걸이', act: () => { setTimeout(openPetItemShop, 0); return false; } },
       { label: '나가기', act: () => false },
@@ -10311,6 +10361,74 @@ function openPetItemShop() {
 }
 
 /* ---------- 🐾 내 펫 (Esc 메뉴) ---------- */
+// 펫 돌보기 (앞장선 펫 · 같이 다니는 펫 공용)
+function petStroke(k) {
+  const p = S.pets[k], b = petBodyOf(k); b.hop = 0.35; b.heart = 1.2; b.pose = '';
+  if (fresh(p, 'petDay')) { p.petDay = S.dayCount; addLove(p, 5, '펫 쓰다듬기'); } else persist();
+  sfx.pop(); setTimeout(() => sayAs(k, pick(PET_KINDS[k].say) + ' 💗'), 100);
+}
+function petTreat(k, quiet = false) {
+  const p = S.pets[k], b = petBodyOf(k);
+  if (p.hunger >= 100) { if (!quiet) { sfx.no(); sayAs(k, '(배불러서 꾸벅…) 💤'); } return false; }
+  if (S.coins < PET_TREAT) { if (!quiet) { sfx.no(); toast('코인이 모자라요 🪙'); } return false; }
+  S.coins -= PET_TREAT; p.hunger = Math.min(100, p.hunger + 35); b.hop = 0.35; if (!quiet) sfx.coin();
+  if (fresh(p, 'fedDay')) { p.fedDay = S.dayCount; addLove(p, 8, '펫 간식'); } else persist();
+  setTimeout(() => sayAs(k, pick(['냠냠! 맛있어요 😋', '와앙~ 꿀맛! 💗', '(우물우물) 😋'])), 100 + Math.random() * 500); return true;
+}
+function petShareFood(k, food) {
+  const p = S.pets[k], b = petBodyOf(k);
+  if (p.hunger >= 100) { sfx.no(); sayAs(k, '(배불러서 꾸벅…) 💤'); return; }
+  bagAdd(food, -1); renderBar(); p.hunger = Math.min(100, p.hunger + 25); b.hop = 0.35; persist(); sfx.pop();
+  setTimeout(() => sayAs(k, `${FOODS[food].emoji} 나눠 줘서 고마워요! 💗`), 100);
+}
+// 🦴 다 같이 간식 (배부른 펫은 빼고)
+function treatAll() {
+  const hungry = outPets().filter(([, p]) => p.hunger < 100);
+  if (!hungry.length) { sfx.no(); toast('🐾 모두 배불러요!'); return; }
+  const cost = hungry.length * PET_TREAT;
+  if (S.coins < cost) { sfx.no(); toast(`🦴 ${hungry.length}마리 간식에 코인 ${cost}개가 필요해요 (지금 🪙${S.coins})`, 3); return; }
+  for (const [k] of hungry) petTreat(k, true);
+  sfx.coin(); renderBar(); toast(`🦴 ${hungry.length}마리에게 간식을 나눠 줬어요 (🪙${cost})`, 2.6);
+}
+// 같이 데리고 다니기 · 집에서 쉬게 하기
+function petJoin(k) {
+  if (!S.pets[k] || k === S.petOn || S.petTeam.includes(k)) return;
+  if (!myPet()) { S.petOn = k; PET.sc = null; } else { S.petTeam = [...S.petTeam, k]; const b = teamBody(k); b.sc = null; }
+  cleanTeam(); BALL = null; persist(); sfx.select();
+  const n = outPets().length;
+  setTimeout(() => sayAs(k, pick(PET_KINDS[k].say)), 300);
+  if (n > 1) toast(`🐾 이제 ${n}마리가 함께 다녀요! 같이 다니는 펫은 모두 배가 고파지니 간식을 챙겨 주세요 🦴`, 3.6);
+}
+function petRest(k) {
+  if (k === S.petOn) { S.petOn = null; BALL = null; cleanTeam(); PET.sc = null; } else S.petTeam = S.petTeam.filter((x) => x !== k);
+  persist(); toast(`🏡 ${escHtml(S.pets[k].n)}이(가) 집에서 쉬어요`, 2.4);
+}
+function petLead(k) { // ⭐ 앞장세우기: 지금 앞장선 펫은 같이 다니는 줄로
+  if (k === S.petOn || !S.pets[k]) return;
+  const old = S.petOn, ob = { ...PET }, nb = teamBody(k);
+  S.petTeam = S.petTeam.map((x) => (x === k ? old : x)).filter(Boolean); S.petOn = k;
+  Object.assign(PET, { x: nb.x, y: nb.y, dir: nb.dir, sc: nb.sc, pose: '', trick: null, anchor: null });
+  if (old) Object.assign(teamBody(old), { x: ob.x, y: ob.y, dir: ob.dir, sc: ob.sc, pose: '', trick: null, anchor: null });
+  cleanTeam(); BALL = null; persist(); sfx.select(); setTimeout(() => petSay(pick(PET_KINDS[k].say)), 200);
+}
+function openTeamPet(k) {
+  const p = S.pets[k]; if (!p) return;
+  const K = PET_KINDS[k];
+  openMenu({
+    title: `${K.emoji} ${escHtml(p.n)} (같이 다니는 중)`,
+    desc: () => `💗 친밀도 ${petLoveTxt(p.love)} ${p.love}/100 · 🍖 배부름 ${petBar(p.hunger)} ${p.hunger}${p.hunger < 25 ? ' <b>배고파요!</b>' : ''}<br>공놀이 · 재주 · 털 색 · 소품 · 이름은 앞장세우면 할 수 있어요`,
+    items: () => {
+      const food = bagFoodForPet(), list = [];
+      list.push({ label: '🤲 쓰다듬기', right: fresh(p, 'petDay') ? '친밀도 +5' : '', act: () => { petStroke(k); return true; } });
+      list.push({ label: '🦴 간식 주기', right: p.hunger >= 100 ? '배불러요' : `🪙${PET_TREAT} · 🍖+35${fresh(p, 'fedDay') ? ' · 💗+8' : ''}`, dim: p.hunger >= 100 || S.coins < PET_TREAT, act: () => { petTreat(k); return true; } });
+      if (food) list.push({ label: '🍙 가방 음식 나눠 주기', right: `${FOODS[food].emoji} ${FOODS[food].name} · 🍖+25`, dim: p.hunger >= 100, act: () => { petShareFood(k, food); return true; } });
+      list.push({ label: '⭐ 앞장세우기', right: '맨 앞에서 공놀이 · 재주', act: () => { petLead(k); setTimeout(openPetMenu, 0); return false; } });
+      list.push({ label: '🏡 집에서 쉬게 하기', act: () => { petRest(k); setTimeout(openPetMenu, 0); return false; } });
+      list.push({ label: '← 내 펫', act: () => { setTimeout(openPetMenu, 0); return false; } });
+      return list;
+    },
+  });
+}
 function bagFoodForPet() { return Object.keys(S.bag || {}).filter((k) => FOODS[k] && S.bag[k] > 0).sort((a, b) => FOODS[a].price - FOODS[b].price)[0]; }
 function openPetMenu() {
   if (!myPet() && !Object.keys(S.pets).length) { toast('🐾 아직 펫이 없어요. 🛍️ 잡화점에서 데려올 수 있어요', 3); return; }
@@ -10321,29 +10439,18 @@ function openPetMenu() {
       const p = myPet();
       if (!p) return '모두 집에서 쉬고 있어요. 데리고 나갈 펫을 골라요.';
       const K = PET_KINDS[S.petOn], learned = TRICKS.filter((t) => p.love >= t.love).length;
-      return `💗 친밀도 ${petLoveTxt(p.love)} ${p.love}/100 · 🍖 배부름 ${petBar(p.hunger)} ${p.hunger}${p.hunger < 25 ? ' <b>배고파요!</b>' : ''}<br>${K.name} · ${K.colors[p.c][0]} · 🎪 재주 ${learned}/${TRICKS.length}${isTouch() ? '' : ' · <kbd>Q</kbd> 공 던지기 · <kbd>R</kbd> 재주'}<br>오늘: ${p.petDay === S.dayCount ? '쓰다듬기 ✓' : '쓰다듬기 ·'} ${p.fedDay === S.dayCount ? '간식 ✓' : '간식 ·'} 공놀이 ${p.playDay === S.dayCount ? Math.min(3, p.playN || 0) : 0}/3`;
+      const tn = S.petTeam.length;
+      return `💗 친밀도 ${petLoveTxt(p.love)} ${p.love}/100 · 🍖 배부름 ${petBar(p.hunger)} ${p.hunger}${p.hunger < 25 ? ' <b>배고파요!</b>' : ''}${tn ? `<br>🐾 ${tn + 1}마리가 함께 다녀요 — 같이 다니는 펫은 모두 배가 고파져요` : ''}<br>${K.name} · ${K.colors[p.c][0]} · 🎪 재주 ${learned}/${TRICKS.length}${isTouch() ? '' : ' · <kbd>Q</kbd> 공 던지기 · <kbd>R</kbd> 재주'}<br>오늘: ${p.petDay === S.dayCount ? '쓰다듬기 ✓' : '쓰다듬기 ·'} ${p.fedDay === S.dayCount ? '간식 ✓' : '간식 ·'} 공놀이 ${p.playDay === S.dayCount ? Math.min(3, p.playN || 0) : 0}/3`;
     },
     items: () => {
       const p = myPet(), list = [];
       if (p) {
         const food = bagFoodForPet();
-        list.push({ label: '🤲 쓰다듬기', right: fresh(p, 'petDay') ? '친밀도 +5' : '', act: () => {
-          PET.hop = 0.35; PET.heart = 1.2; PET.pose = '';
-          if (fresh(p, 'petDay')) { p.petDay = S.dayCount; addLove(p, 5, '펫 쓰다듬기'); } else persist();
-          sfx.pop(); setTimeout(() => petSay(pick(PET_KINDS[S.petOn].say) + ' 💗'), 100); return true;
-        } });
-        list.push({ label: '🦴 간식 주기', right: p.hunger >= 100 ? '배불러요' : `🪙${PET_TREAT} · 🍖+35${fresh(p, 'fedDay') ? ' · 💗+8' : ''}`, dim: p.hunger >= 100 || S.coins < PET_TREAT, act: () => {
-          if (p.hunger >= 100) { sfx.no(); petSay('(배불러서 꾸벅…) 💤'); return true; }
-          if (S.coins < PET_TREAT) { sfx.no(); toast('코인이 모자라요 🪙'); return true; }
-          S.coins -= PET_TREAT; p.hunger = Math.min(100, p.hunger + 35); PET.hop = 0.35; sfx.coin();
-          if (fresh(p, 'fedDay')) { p.fedDay = S.dayCount; addLove(p, 8, '펫 간식'); } else persist();
-          setTimeout(() => petSay('냠냠! 맛있어요 😋'), 100); return true;
-        } });
-        if (food) list.push({ label: '🍙 가방 음식 나눠 주기', right: `${FOODS[food].emoji} ${FOODS[food].name} · 🍖+25`, dim: p.hunger >= 100, act: () => {
-          if (p.hunger >= 100) { sfx.no(); petSay('(배불러서 꾸벅…) 💤'); return true; }
-          bagAdd(food, -1); renderBar(); p.hunger = Math.min(100, p.hunger + 25); PET.hop = 0.35; persist(); sfx.pop();
-          setTimeout(() => petSay(`${FOODS[food].emoji} 나눠 줘서 고마워요! 💗`), 100); return true;
-        } });
+        const k0 = S.petOn, all = outPets(), hungryN = all.filter(([, q]) => q.hunger < 100).length;
+        if (all.length > 1) list.push({ label: `🦴 다 같이 간식 주기 (${all.length}마리)`, right: hungryN ? `🪙${hungryN * PET_TREAT} · 🍖+35 × ${hungryN}` : '모두 배불러요', dim: !hungryN || S.coins < hungryN * PET_TREAT, act: () => { treatAll(); return true; } });
+        list.push({ label: '🤲 쓰다듬기', right: fresh(p, 'petDay') ? '친밀도 +5' : '', act: () => { petStroke(k0); return true; } });
+        list.push({ label: `🦴 간식 주기${all.length > 1 ? ` (${escHtml(p.n)})` : ''}`, right: p.hunger >= 100 ? '배불러요' : `🪙${PET_TREAT} · 🍖+35${fresh(p, 'fedDay') ? ' · 💗+8' : ''}`, dim: p.hunger >= 100 || S.coins < PET_TREAT, act: () => { petTreat(k0); return true; } });
+        if (food) list.push({ label: '🍙 가방 음식 나눠 주기', right: `${FOODS[food].emoji} ${FOODS[food].name} · 🍖+25`, dim: p.hunger >= 100, act: () => { petShareFood(k0, food); return true; } });
         list.push({ label: '🎾 공 던지기', right: isTouch() ? '바라보는 쪽으로' : 'Q · 바라보는 쪽으로', act: () => { setTimeout(throwBall, 120); return false; } });
         list.push({ label: '🎪 재주 부리기', right: `${isTouch() ? '' : 'R · '}${TRICKS.filter((t) => p.love >= t.love).length}/${TRICKS.length}`, act: () => { setTimeout(openTrickMenu, 0); return false; } });
         list.push({ label: '🎨 털 색 바꾸기', right: `${PET_KINDS[S.petOn].colors[p.c][0]} → ${PET_KINDS[S.petOn].colors[(p.c + 1) % PET_COLOR_N][0]}`, act: () => { p.c = (p.c + 1) % PET_COLOR_N; persist(); sfx.select(); PET.hop = 0.35; return true; } });
@@ -10356,9 +10463,11 @@ function openPetMenu() {
           }, 0);
           return false;
         } });
-        list.push({ label: '🏡 집에서 쉬게 하기', act: () => { S.petOn = null; BALL = null; persist(); toast('🐾 펫이 집에서 쉬어요. 다시 데려오려면 Esc → 🐾 내 펫', 3); return false; } });
+        list.push({ label: '🏡 집에서 쉬게 하기', right: S.petTeam.length ? '다음 펫이 앞장서요' : '', act: () => { petRest(k0); if (!myPet()) toast('🐾 모두 집에서 쉬어요. 다시 데려오려면 Esc → 🐾 내 펫', 3); return false; } });
+        if (S.petTeam.length > 0) list.push({ label: '🏡 모두 집에서 쉬게 하기', act: () => { S.petOn = null; S.petTeam = []; BALL = null; persist(); toast('🐾 모두 집에서 쉬어요. 다시 데려오려면 Esc → 🐾 내 펫', 3); return false; } });
       }
-      for (const [k, q] of Object.entries(S.pets)) if (k !== S.petOn) list.push({ label: `${PET_KINDS[k].emoji} ${escHtml(q.n)} 데리고 다니기`, right: `💗${q.love} · 🍖${q.hunger}`, act: () => { S.petOn = k; BALL = null; persist(); PET.sc = null; setTimeout(() => petSay(pick(PET_KINDS[k].say)), 300); return true; } });
+      for (const [k, q] of teamPets()) list.push({ label: `${PET_KINDS[k].emoji} ${escHtml(q.n)}`, right: `🐾 같이 다니는 중 · 💗${q.love} · 🍖${q.hunger}${q.hunger < 25 ? ' 배고파요!' : ''}`, act: () => { setTimeout(() => openTeamPet(k), 0); return false; } });
+      for (const [k, q] of Object.entries(S.pets)) if (k !== S.petOn && !S.petTeam.includes(k)) list.push({ label: `${PET_KINDS[k].emoji} ${escHtml(q.n)} ${myPet() ? '같이 데리고 다니기' : '데리고 다니기'}`, right: `🏡 집에서 쉬는 중 · 💗${q.love} · 🍖${q.hunger}`, act: () => { petJoin(k); return true; } });
       list.push({ label: '닫기', act: () => false });
       return list;
     },

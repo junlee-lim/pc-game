@@ -167,7 +167,9 @@ function applyPeer(p, d) {
   }
   if (d.look) p.look = validLook(d.look);
   if (d.eq) p.eq = validEq(d.eq);
-  if ('pet' in d) p.pet = d.pet && PET_KINDS[d.pet.k] ? { k: d.pet.k, n: String(d.pet.n || '').slice(0, 8), c: clamp(d.pet.c | 0, 0, PET_COLOR_N - 1), h: PET_ITEMS[d.pet.h] && PET_ITEMS[d.pet.h].slot === 'h' ? d.pet.h : '', nk: PET_ITEMS[d.pet.nk] && PET_ITEMS[d.pet.nk].slot === 'nk' ? d.pet.nk : '' } : null;
+  const cleanPd = (q) => (q && PET_KINDS[q.k] ? { k: q.k, n: String(q.n || '').slice(0, 8), c: clamp(q.c | 0, 0, PET_COLOR_N - 1), h: PET_ITEMS[q.h] && PET_ITEMS[q.h].slot === 'h' ? q.h : '', nk: PET_ITEMS[q.nk] && PET_ITEMS[q.nk].slot === 'nk' ? q.nk : '' } : null);
+  if ('pet' in d) p.pet = cleanPd(d.pet);
+  if ('team' in d) p.team = Array.isArray(d.team) ? d.team.slice(0, 8).map(cleanPd).filter(Boolean) : []; // 🐾🐾 같이 다니는 펫들
 }
 // 같은 도트 마을에서, 같은 장면(바깥 '' · 같은 집)에 있을 때 보여요
 const peerVisible = (p) => !p.hid && p.isl === curIslId() && p.room === SC.roomId;
@@ -318,7 +320,7 @@ function onVisitRes(m) {
 function myState() {
   const mv = Math.hypot(player.x - ON.lastX, player.y - ON.lastY) > 0.3;
   ON.lastX = player.x; ON.lastY = player.y;
-  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: myEq(), look, act: myAct(), po: myPoseNet(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null };
+  return { x: Math.round(player.x * 10) / 10, y: Math.round(player.y * 10) / 10, z: 0, r: player.dir, mv, run: player.running && mv, isl: curIslId(), hid: state === 'title', room: SC.roomId, eq: myEq(), look, act: myAct(), po: myPoseNet(), pet: myPet() ? { ...petLook(S.petOn, myPet()), n: myPet().n } : null, team: teamPets().slice(0, 8).map(([k, q]) => ({ ...petLook(k, q), n: q.n })) };
 }
 function netSend(m) { if (ON.connected && ON.ws.readyState === 1) ON.ws.send(JSON.stringify(m)); }
 function connectOnline() {
