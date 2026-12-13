@@ -291,8 +291,8 @@ function drawMelon(g, x, y, t) {
   if (Math.sin(t * 4) > 0.6) px('#ffffff', x - 3, y - 8, 2, 1, g);
 }
 function pickMelon() {
-  save.set('pxMelonDay', S.dayCount);
   const ms = MELON_SPOTS[melonSpot()];
+  save.set('pxMelonDay', S.dayCount);
   doPose('pick', { at: ms && { x: ms[0] * T + 8, y: ms[1] * T + 10 }, side: false, item: '🍉', color: '#5fb85a', done: () => { bagAdd('melon', 1); renderBar(); sfx.fanfare(); say(player, '🍉 우와, 수박이다! 시원하겠다~', 2.6); addXP(5, '수박 찾기'); } });
 }
 
