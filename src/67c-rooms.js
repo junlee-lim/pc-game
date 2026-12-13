@@ -240,7 +240,7 @@ function openPlanets() {
 
 /* ---------- 🏮 빨간 등대 ---------- */
 const RADIO = [['⛵ 돛단배 선장', ['치직… 여기는 돛단배! 등대 덕분에 길을 잃지 않았어요~', '오늘 바다는 잔잔하네요. 고마워요, 등대지기님!']], ['🐋 고래 할아버지', ['부우웅~ (고래 소리가 무전기에서 들려요)', '…아마 "안녕"이라는 뜻인 것 같아요 🐋']], ['🚢 큰 여객선', ['치직… 승객 여러분, 오른쪽에 빨간 등대가 보입니다~', '(무전기 너머로 박수 소리가 들려요 👏)']], ['🎣 고깃배 아저씨', ['오늘은 물고기가 많이 잡혔어! 치직…', '나중에 포근섬 선착장에서 낚시 대결하자구~']], ['🦭 물범 구조대', ['치직… 바위 위에서 낮잠 자는 물범 발견! 이상 무!', '모두 안전한 바다예요 💙']]];
-defRoom('lighthouse', { isl: 'light', name: '🏮 빨간 등대', out: { x: 26 * T + 8, y: 13 * T + 10 }, hint: '갈매기에게 모이를 주고 무전기로 배와 이야기해요',
+defRoom('lighthouse', { isl: 'light', name: '🏮 빨간 등대', out: { x: 26 * T + 8, y: 13 * T + 10 }, hint: '꼭대기에 올라 섬을 내려다보고, 갈매기에게 모이를 주고, 무전기로 배와 이야기해요',
   room: { w: 8, d: 7, wall: '#f4f0e8', stripe: '#f0c8c0', wallPat: 'stripe', floor: 'wood', floorColor: '#a8744a', accent: '#e8423a' },
   // 바깥 '등대 불 켜기'는 문 옆 스위치 상자로 비켜요
   fix(I) {
@@ -248,7 +248,8 @@ defRoom('lighthouse', { isl: 'light', name: '🏮 빨간 등대', out: { x: 26 *
     I.anim(x, y, (g, sx, sy) => { shadow(g, sx, sy, 5); px('#5b5b6b', sx - 4, sy - 14, 8, 14, g); px('#ffd84a', sx - 2, sy - 12, 4, 3, g); px('#2b1a12', sx - 1, sy - 8, 2, 4, g); }); I.block(28, 13);
   },
   build(sc) {
-    roomDraw(sc, 0, -0.5, (g, x, y) => { shadow(g, x, y, 10); for (let i = 0; i < 5; i++) px('#8a5a2b', x - 6 + i * 2, y - 4 - i * 4, 8, 2, g); }, 1); // 꼭대기로 가는 나선 계단 (장식)
+    roomDraw(sc, 0, -0.5, (g, x, y) => { shadow(g, x, y, 10); for (let i = 0; i < 5; i++) px('#8a5a2b', x - 6 + i * 2, y - 4 - i * 4, 8, 2, g); }, 1); // 꼭대기로 가는 나선 계단 → 올라가면 섬 전체가 내려다보여요
+    roomAct(sc, 0, 0.5, '🪜 계단으로 등대 꼭대기 올라가기', () => climbLighthouse());
     roomDraw(sc, -2.2, -3.4, (g, x, y, t) => { const fed = isleToday('gull'); if (fed || Math.sin(t * 0.7) > 0.3) { const b = Math.sin(t * 6) > 0 ? 1 : 0; px('#ffffff', x - 4, y - 26 - b, 8, 4, g); px('#ffffff', x - 7, y - 28 + b, 3, 2, g); px('#ffffff', x + 4, y - 28 + b, 3, 2, g); px('#ffb347', x + 4, y - 25 - b, 2, 1, g); px('#2b1a12', x + 2, y - 26 - b, 1, 1, g); } });
     roomAct(sc, -2.2, -2.2, '🕊️ 창밖 갈매기에게 모이 주기', () => {
       const first = !isleToday('gull');
@@ -256,7 +257,7 @@ defRoom('lighthouse', { isl: 'light', name: '🏮 빨간 등대', out: { x: 26 *
         sfx.ding();
         if (!first) { say(player, '끼룩! (배가 부르대요) 내일 또 줄게~', 2.2); return; }
         isleMark('gull'); const n = (S.isle.gull = (S.isle.gull || 0) + 1); S.coins += 2; addXP(2, '갈매기 모이'); renderBar(); persist();
-        say(player, `끼룩끼룩~ 맛있게 먹는다! (갈매기 친구 ${Math.min(n, 7)}/7)`, 2.4);
+        say(player, n < 7 ? `끼룩끼룩~ 맛있게 먹는다! (갈매기와 친해지기 ${n}/7일 · 7일 주면 선물)` : '끼룩끼룩~ 내 단짝 갈매기! 🕊️', 2.8);
         if (n === 7) setTimeout(() => { S.coins += 15; renderBar(); persist(); sfx.fanfare(); toast('🕊️ 갈매기와 단짝이 되었어요! 반짝이는 조개껍데기를 물어다 줬어요 (🪙15)', 4); }, 900);
       } });
     });
@@ -355,3 +356,65 @@ function drawOven(g, x, y, t) {
   px('#ffd84a', x - 10, y - 5, 4, 3, g); px('#ffd84a', x + 6, y - 5, 4, 3, g);
   if (hot) for (let i = 0; i < 2; i++) { const p = (t * 0.7 + i / 2) % 1; g.globalAlpha = 0.6 * (1 - p); disc('#ffffff', x - 8 + i * 16, y - 36 - p * 12, 2 + p * 2, g); } g.globalAlpha = 1;
 }
+
+/* ---------- 🏮 등대 꼭대기 전망 ----------
+   나선 계단으로 올라가면 등대섬 전체가 한눈에 내려다보여요 (동물 친구 · 반짝이는 바다 · 갈매기 · 밤엔 등대 불빛)
+   아무 키(📱 아무 버튼)나 누르면 내려와요 */
+const LOOK = { on: false, t: 0, last: 0 };
+{ const st = document.createElement('style'); st.textContent = 'body.lookout #clock, body.lookout #place, body.lookout #minimap, body.lookout #mmTog, body.lookout #bar { visibility: hidden; }'; document.head.appendChild(st); } // 내려다볼 땐 시계 · 작은 지도를 숨겨요
+function climbLighthouse() {
+  if (state !== 'play') return;
+  sfx.ok(); for (let i = 0; i < 6; i++) beep(300 + i * 40, 0.06, 'triangle', 0.03, i * 0.12); // 또각또각 계단
+  state = 'busy'; fadeDir = 1;
+  fadeFn = () => {
+    LOOK.on = true; document.body.classList.add('lookout'); LOOK.t = 0; LOOK.last = elapsed; state = 'lookout'; fadeDir = -1;
+    $('prompt').innerHTML = `🏮 등대 꼭대기 · 등대섬이 한눈에 보여요 · ${TOUCH ? '아무 버튼이나 누르면' : '아무 키나 누르면'} 내려가요`; $('prompt').classList.remove('hidden');
+    if (!isleToday('lookout')) { isleMark('lookout'); addXP(3, '등대 전망'); }
+    setTimeout(() => { if (state === 'lookout') say(player, pick(['우와~ 섬이 한눈에 다 보여! 🏝️', '바람이 시원하다~ 저기 내가 걸어온 길이야!', '갈매기랑 눈높이가 똑같아! 끼룩~']), 2.6); }, 600);
+  };
+}
+function lookoutKey() {
+  if (LOOK.t < 0.5 || state !== 'lookout') return;
+  sfx.select(); state = 'busy'; fadeDir = 1;
+  fadeFn = () => { LOOK.on = false; document.body.classList.remove('lookout'); state = 'play'; fadeDir = -1; $('prompt').classList.add('hidden'); };
+}
+screenHooks.push((g) => {
+  if (!LOOK.on) return;
+  const dt = Math.min(0.1, elapsed - LOOK.last); LOOK.last = elapsed; LOOK.t += dt;
+  const isc = islandScene('light'), WW = isc.MW * T, WH = isc.MH * T, W = cv.width, H = cv.height;
+  const k = Math.min(W / WW, H / WH) * 0.96, ox = (W - WW * k) / 2, oy = (H - WH * k) / 2;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+  g.fillStyle = '#3f8fd4'; g.fillRect(0, 0, W, H);
+  g.setTransform(k, 0, 0, k, ox, oy);
+  g.drawImage(isc.ground[Math.abs(Math.floor(elapsed * 1.6)) % 2] || isc.ground[0], 0, 0);
+  const list = [];
+  for (const o of isc.tall) if (o.under) g.drawImage(o.img, Math.round(o.x - o.ax), Math.round(o.y - o.ay));
+  for (const o of isc.tall) if (!o.under && !o.off) list.push(o);
+  for (const n of npcs) if (n.sc === isc && !n.hide) list.push({ y: n.y, c: n });
+  list.sort((a, b) => a.y - b.y);
+  for (const it of list) try {
+    if (it.c) drawRider(g, Math.round(it.c.x), Math.round(it.c.y), it.c.look, it.c.dir, it.c.step, elapsed, it.c.eq || (FRIEND_INFO[it.c.name] ? npcEq(it.c) : {}), !!it.c.bike);
+    else if (it.anim) it.anim(g, it.x, it.y, elapsed);
+    else if (it.draw) it.draw(g);
+    else g.drawImage(it.img, Math.round(it.x - it.ax), Math.round(it.y - it.ay));
+  } catch (e) { g.globalAlpha = 1; }
+  // 📍 여기 (등대 꼭대기)
+  const L = isc.lighthouse;
+  if (L) { const b = Math.sin(elapsed * 4) * 2; g.fillStyle = '#ffffff'; g.font = '10px sans-serif'; g.textAlign = 'center'; g.fillText('📍', L.x, L.y - 8 + b); }
+  // 🕊️ 갈매기 (섬 위를 빙글빙글)
+  g.strokeStyle = '#ffffff'; g.lineWidth = 1.4;
+  for (let i = 0; i < 4; i++) { const a = elapsed * (0.25 + i * 0.05) + i * 1.7, x = WW / 2 + Math.cos(a) * (WW * 0.3 + i * 20), y = WH / 2 + Math.sin(a) * (WH * 0.25 + i * 10) - 20, f = Math.sin(elapsed * 8 + i) * 2.5;
+    g.beginPath(); g.moveTo(x - 5, y + f); g.quadraticCurveTo(x - 2, y - 2, x, y); g.quadraticCurveTo(x + 2, y - 2, x + 5, y + f); g.stroke(); }
+  // 🌙 밤 · 노을
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const night = nightAmount(), sunset = sunsetAmount();
+  if (sunset > 0) { g.fillStyle = `rgba(255,120,60,${0.18 * sunset})`; g.fillRect(0, 0, W, H); }
+  if (night > 0) { g.fillStyle = `rgba(10,20,60,${0.5 * night})`; g.fillRect(0, 0, W, H); }
+  if (L && night > 0.3 && L.lit()) { const sx = ox + L.x * k, sy = oy + L.y * k, a = elapsed * 1.2; g.save(); g.globalAlpha = 0.35 * night; g.fillStyle = '#fff2a0'; g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, Math.max(W, H), a - 0.18, a + 0.18); g.fill(); g.restore(); }
+  // 테두리 (난간 사이로 보는 느낌)
+  const vig = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.45)');
+  g.fillStyle = vig; g.fillRect(0, 0, W, H);
+  const u = Math.max(2, Math.round(SCALE)); g.fillStyle = '#c83a3a'; g.fillRect(0, H - 6 * u, W, 6 * u); g.fillStyle = '#8a2a2a'; g.fillRect(0, H - 6 * u, W, u);
+  for (let x = 0; x < W; x += 22 * u) { g.fillStyle = '#c83a3a'; g.fillRect(x, H - 16 * u, 2 * u, 10 * u); }
+  g.fillStyle = '#c83a3a'; g.fillRect(0, H - 17 * u, W, 2 * u);
+});

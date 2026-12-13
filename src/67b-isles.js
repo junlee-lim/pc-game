@@ -418,6 +418,21 @@ ISL_DEFS.oasis = { id: 'oasis', name: '오아시스섬', emoji: '🏜️', seed:
 }, fill(I) { fillWith(I, 73, (x, y) => { I.put(ART.cactusBig(), x, y); I.block(x, y); I.reserve(x - 1, y - 1, x + 1, y); }, 9); fillWith(I, 75, (x, y) => { I.put(ART.rock(), x, y); I.block(x, y); }, 6); } };
 
 /* ---------- 🏮 등대섬 ---------- */
+// 🔭 새 구경거리 아홉 가지 그리기
+function drawSight2(g, e, sx, hz, k, U, emo) {
+  const rock = (x, y, w) => { g.fillStyle = '#6a6a78'; g.beginPath(); g.ellipse(x, y, w * U, 7 * U, 0, Math.PI, 0); g.fill(); g.fillStyle = '#8a8a98'; g.beginPath(); g.ellipse(x - 3 * U, y - 3 * U, w * 0.5 * U, 3 * U, 0, Math.PI, 0); g.fill(); };
+  const foam = (x, y, w) => { g.fillStyle = 'rgba(255,255,255,0.7)'; for (let i = -2; i <= 2; i++) g.fillRect(x + i * w * 0.4 * U - 2 * U, y + Math.sin(k * 3 + i) * U, 4 * U, U); };
+  if (e === '🦭') { const y = hz + 24 * U; rock(sx, y, 26); emo('🦭', sx, y - 9 * U + Math.sin(k * 1.4) * U, 22 * U, false); g.fillStyle = '#ffffff'; g.font = `${Math.round(9 * U)}px Galmuri11, monospace`; const p = (k % 2) / 2; g.globalAlpha = 1 - p; g.fillText('z', sx + 14 * U + p * 6 * U, y - 22 * U - p * 10 * U); g.globalAlpha = 1; }
+  else if (e === '🐙') { const p = (k % 3) / 3, up = Math.sin(Math.min(1, p * 2) * Math.PI) * 14 * U, y = hz + 30 * U - up; emo('🐙', sx, y, 24 * U, false); if (p > 0.35 && p < 0.8) { g.fillStyle = `rgba(30,20,40,${0.6 * (1 - (p - 0.35) / 0.45)})`; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(sx - 14 * U - i * 5 * U, y + 6 * U - i * U, (3 + i) * U, 0, 7); g.fill(); } } foam(sx, hz + 34 * U, 10); }
+  else if (e === '🦈') { const x = sx + Math.sin(k * 0.5) * 30 * U, y = hz + 22 * U, d = Math.cos(k * 0.5) > 0 ? 1 : -1; g.fillStyle = '#4a5a6a'; g.beginPath(); g.moveTo(x - 7 * U * d, y); g.lineTo(x + 2 * U * d, y - 14 * U); g.lineTo(x + 8 * U * d, y); g.fill(); foam(x, y + U, 8); }
+  else if (e === '🐧') { const x = sx + Math.sin(k * 0.2) * 14 * U, y = hz + 18 * U + Math.sin(k * 1.1) * 1.5 * U; g.fillStyle = '#eaf6ff'; g.beginPath(); g.moveTo(x - 28 * U, y); g.lineTo(x - 18 * U, y - 12 * U); g.lineTo(x - 4 * U, y - 16 * U); g.lineTo(x + 14 * U, y - 10 * U); g.lineTo(x + 28 * U, y); g.fill(); g.fillStyle = '#b8dcf0'; g.fillRect(x - 28 * U, y - 2 * U, 56 * U, 2 * U); [-12, 0, 12].forEach((o, i) => emo('🐧', x + o * U, y - 20 * U - Math.abs(Math.sin(k * 3 + i)) * 2 * U, 14 * U, i === 1)); }
+  else if (e === '🚢') { const x = sx + Math.sin(k * 0.15) * 20 * U, y = hz + 4 * U; emo('🚢', x, y, 34 * U, false); for (let i = 0; i < 3; i++) { const p = ((k * 0.4 + i / 3) % 1); g.fillStyle = `rgba(230,230,240,${0.7 * (1 - p)})`; g.beginPath(); g.arc(x + 4 * U - p * 18 * U, y - 18 * U - p * 16 * U, (3 + p * 5) * U, 0, 7); g.fill(); } }
+  else if (e === '🐠') { for (let i = 0; i < 6; i++) { const p = ((k * 0.7 + i / 6) % 1), x = sx - 30 * U + i * 12 * U, y = hz + 28 * U - Math.sin(p * Math.PI) * 18 * U; if (p < 0.7) emo(i % 2 ? '🐠' : '🐟', x + p * 8 * U, y, 12 * U, i % 3 === 0); } }
+  else if (e === '🎈') { const p = (k * 0.05) % 1, x = sx + Math.sin(k * 0.6) * 8 * U, y = hz - 18 * U - p * 30 * U; g.strokeStyle = 'rgba(80,80,80,0.6)'; g.lineWidth = Math.max(1, U * 0.5); [[-6, 0, '🎈'], [0, -6, '🎈'], [6, -1, '🎈']].forEach(([ox, oy]) => { g.beginPath(); g.moveTo(x + ox * U, y + oy * U + 8 * U); g.lineTo(x, y + 22 * U); g.stroke(); }); [[-6, 0], [0, -6], [6, -1]].forEach(([ox, oy]) => emo('🎈', x + ox * U, y + oy * U, 16 * U, false)); }
+  else if (e === '🦦') { const x = sx + Math.sin(k * 0.6) * 24 * U, y = hz + 22 * U - Math.abs(Math.sin(k * 1.2)) * 6 * U; g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.moveTo(x - 30 * U, y + 10 * U); g.quadraticCurveTo(x - 6 * U, y - 12 * U, x + 18 * U, y + 4 * U); g.lineTo(x + 18 * U, y + 10 * U); g.fill(); g.fillStyle = '#ffd84a'; g.fillRect(x - 10 * U, y + 3 * U, 20 * U, 3 * U); emo('🦦', x, y - 6 * U, 20 * U, Math.cos(k * 0.6) < 0); }
+  else if (e === '🧜‍♀️') { const y = hz + 22 * U, p = (k % 5) / 5; rock(sx, y, 22); if (p < 0.75) emo('🧜‍♀️', sx, y - 12 * U, 22 * U, false); else { foam(sx + 16 * U, y + 4 * U, 10); g.fillStyle = 'rgba(255,255,255,0.8)'; for (let i = 0; i < 5; i++) g.fillRect(sx + 16 * U + (i - 2) * 4 * U, y - (p - 0.75) * 60 * U * (1 - Math.abs(i - 2) / 3), 2 * U, 2 * U); } }
+  else emo(e, sx, hz + 20 * U, 24 * U, false);
+}
 /* 🔭 바다 망원경 시야: ←→ 로 망원경을 돌려 오늘의 구경거리를 찾아요 (하루 한 번 새 구경, 그 뒤엔 잔잔한 바다) */
 const SCOPE = { mode: 'sea', sg: null, pan: 0, sx: 0, t: 0, hold: 0, found: false, last: 0 };
 function startSeaScope() {
@@ -435,7 +450,7 @@ function scopeKey(code) {
 function scopeFound() {
   const sg = SCOPE.sg; SCOPE.found = true; isleMark('scope');
   if (!S.isle.sights.includes(sg[0])) S.isle.sights.push(sg[0]);
-  persist(); sfx.ding(); addXP(3, '바다 구경'); toast(`🔭 ${sg[0]} ${sg[1]} (본 것 ${S.isle.sights.length}/${SIGHTS.length})`, 3.6);
+  persist(); sfx.ding(); addXP(3, '바다 구경'); toast(`🔭 ${sg[0]} ${sg[1]}`, 3.6);
   if (S.isle.sights.length >= SIGHTS.length && !S.isle.sightDone) { S.isle.sightDone = true; S.coins += 25; persist(); renderBar(); setTimeout(() => { sfx.fanfare(); toast('🔭 바다 구경 도감 완성! 끼룩이가 🪙25를 줬어요', 4); }, 2400); }
   $('prompt').innerHTML = `🔭 ${sg[0]} 찾았다! · <kbd>←</kbd><kbd>→</kbd> 더 둘러보기 · <kbd>Esc</kbd> 그만 보기`;
 }
@@ -484,6 +499,7 @@ function drawSeaScope(g, W, H) {
     else if (e === '🌈') { const cols = ['#ff5c6a', '#ff9f43', '#ffd84a', '#5fd07a', '#5d8fd6', '#9a6ad6']; for (const [rr0, a] of [[60, 0.8], [76, 0.4]]) cols.forEach((c, i) => { g.strokeStyle = c; g.globalAlpha = a; g.lineWidth = 3 * U; g.beginPath(); g.arc(sx, hz, (rr0 - i * 3) * U, Math.PI, 0); g.stroke(); }); g.globalAlpha = 1; }
     else if (e === '🐢') { const x = sx + Math.sin(k * 0.25) * 20 * U, y = hz + 30 * U; emo('🐢', x, y, 22 * U, Math.cos(k * 0.25) < 0); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = U; g.beginPath(); g.ellipse(x, y + 8 * U, 16 * U, 3 * U, 0, 0, 7); g.stroke(); }
     else if (e === '⛵') { [[-24, 0, '#ff6b8a'], [4, 6, '#ffd84a'], [28, 2, '#5fd07a']].forEach(([ox, oy, c], i) => { const x = sx + ox * U + Math.sin(k * 0.4 + i) * 6 * U, y = hz + (8 + oy) * U + Math.sin(k * 2 + i) * U; g.fillStyle = '#8a5a3c'; g.fillRect(x - 8 * U, y, 16 * U, 4 * U); g.fillStyle = c; g.beginPath(); g.moveTo(x, y - 18 * U); g.lineTo(x, y - U); g.lineTo(x + 10 * U, y - U); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x - U, y - 15 * U); g.lineTo(x - U, y - U); g.lineTo(x - 8 * U, y - U); g.fill(); }); }
+    else drawSight2(g, e, sx, hz, k, U, emo);
   } else { // 잔잔한 날: 작은 배 한 척
     const x = cx + off * 0.7 + Math.sin(t * 0.2) * 30 * U, y = hz + 7 * U; g.fillStyle = '#8a5a3c'; g.fillRect(x - 6 * U, y, 12 * U, 3 * U); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x, y - 12 * U); g.lineTo(x, y); g.lineTo(x + 7 * U, y); g.fill();
   }
@@ -503,7 +519,10 @@ function drawSeaScope(g, W, H) {
   // 어느 쪽에 뭔가 있는지 살짝 알려 줘요
   if (SCOPE.sg && !SCOPE.found && Math.abs(SCOPE.sx - SCOPE.pan) > 0.5 && SCOPE.t > 2) { const s = Math.sign(SCOPE.sx - SCOPE.pan); g.fillStyle = `rgba(255,216,74,${0.5 + Math.sin(t * 5) * 0.3})`; g.font = `${Math.round(20 * U)}px sans-serif`; g.textAlign = 'center'; g.fillText(s > 0 ? '▶' : '◀', cx + s * (R + R * 0.2), cy); }
 }
-const SIGHTS = [['🐋', '커다란 고래가 물을 뿜었어요!'], ['🐬', '돌고래 가족이 통통 뛰어올라요!'], ['🏴‍☠️', '저 멀리 해적선 그림자가… 앗, 사라졌어요!'], ['🌈', '바다 위에 쌍무지개가 떴어요!'], ['🐢', '바다거북이 느긋하게 헤엄쳐 가요'], ['⛵', '알록달록 돛단배들이 지나가요']];
+const SIGHTS = [['🐋', '커다란 고래가 물을 뿜었어요!'], ['🐬', '돌고래 가족이 통통 뛰어올라요!'], ['🏴‍☠️', '저 멀리 해적선 그림자가… 앗, 사라졌어요!'], ['🌈', '바다 위에 쌍무지개가 떴어요!'], ['🐢', '바다거북이 느긋하게 헤엄쳐 가요'], ['⛵', '알록달록 돛단배들이 지나가요'],
+  ['🦭', '바위 위에서 물범이 배를 깔고 낮잠을 자요'], ['🐙', '문어가 쏙 올라와 먹물을 뿜었어요!'], ['🦈', '상어 지느러미가 스르륵 지나가요… 무서워라!'],
+  ['🐧', '빙산을 탄 펭귄들이 둥둥 떠내려가요'], ['🚢', '커다란 여객선이 뿌우~ 하고 지나가요'], ['🐠', '알록달록 물고기 떼가 반짝반짝 뛰어올라요'],
+  ['🎈', '누가 놓친 풍선 다발이 바다 위로 날아가요'], ['🦦', '수달이 파도를 타고 서핑을 해요!'], ['🧜‍♀️', '바위 위에서 인어가 손을 흔들었어요…?! 첨벙!']];
 const BOTTLE_MSGS = ['안녕! 잘 지내?', '오늘 날씨 정말 좋다!', '나랑 친구 할래?', '맛있는 거 먹었어?'];
 const BOTTLE_REPLIES = [['먼 섬의 수달', '편지 고마워! 우리 섬엔 조개가 엄청 많아. 하나 보낼게~ 🦦', 'conch'], ['바다 건너 고양이', '나도 친구 하고 싶었어! 우리 다음에 꼭 만나자 🐱', null], ['등대 너머 펭귄', '여긴 눈이 펑펑 와! 얼음딸기 하나 넣었어 ❄️', 'icyberry'], ['이름 모를 고래', '부우웅~ 편지를 읽고 기분이 좋아졌어 🐋', null], ['꽃섬의 나비', '향기로운 들꽃을 보내 줄게~ 🦋', 'petal']];
 ISL_DEFS.light = { id: 'light', name: '등대섬', emoji: '🏮', seed: 79, ground: G.GRASS, grass: [['#8ec87a', '#86c072', '#96d082'], '#68a85a', '#b0e098'], desc: '빨간 등대 · 망원경 바다 구경 · 병 편지 · 밤엔 등대 불', build(I) {

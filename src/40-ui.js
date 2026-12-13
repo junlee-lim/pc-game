@@ -16,7 +16,7 @@ function updateHUD() {
   }
   // 상호작용 안내
   const pr = $('prompt');
-  if (['deco', 'fish', 'stars', 'scope', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout', 'onhang', 'name'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
+  if (['deco', 'fish', 'stars', 'scope', 'wish', 'rest', 'sleep', 'skydeco', 'fireworks', 'ride', 'bath', 'photo', 'savecode', 'hangout', 'onhang', 'name', 'lookout'].includes(state)) return; // 이럴 땐 안내가 따로 있어요
   if (near && state === 'play') { const t = `<kbd>E</kbd> ${escHtml(near.label)}`; if (pr.innerHTML !== t) pr.innerHTML = t; pr.classList.remove('hidden'); }
   else pr.classList.add('hidden');
 }
@@ -360,6 +360,7 @@ addEventListener('keydown', (e) => {
   if (state === 'fish') { fishKey(code); return; }
   if (state === 'stars') { starsKey(code); return; }
   if (state === 'scope') { scopeKey(code); return; }
+  if (state === 'lookout') { lookoutKey(code); return; }
   if (state === 'wish') { wishKey(code); return; }
   if (state === 'skydeco') { skyDecoKey(code); return; }
   if (state === 'fireworks') { if (['Escape', 'KeyE'].includes(code)) endFireworks(true); return; }
