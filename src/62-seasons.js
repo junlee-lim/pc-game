@@ -150,6 +150,7 @@ overlayHooks.push((g) => {
 
 /* ---------- 🎆 불꽃축제 (호숫가 데크) ---------- */
 const FW = { t: 0, tick: 0, rockets: [], sparks: [] };
+const FW_SEATS = [[0, 0], [18, 0], [-18, 0], [36, 0], [-36, 0]]; // 데크 다섯 자리
 // 🤝 불꽃은 현실 시각으로 정해진 순서대로 쏘아 올려요 → 같은 때 데크에 앉은 온라인 친구와 똑같은 불꽃이 같은 순간에 터져요
 const FW_TICK = 250, FW_CYCLE = 60; // 0.25초마다 쏠지 정해요 · 60초마다 마지막 12초는 피날레
 function fwRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -159,7 +160,7 @@ const fwNight = () => { const h = S.clock / 60; return h >= 19.5 || h < 4.5; };
 // 불꽃축제는 밤(저녁 7시 반 ~ 새벽 4시 반)에만 볼 수 있어요. 낮에는 기다려서 넘길 수도 없어요
 function startFireworks() {
   if (riding) riding = false;
-  if (fwNight()) return beginFireworks();
+  if (fwNight()) return freeSpot('fire', CX * T + 8, 12.2 * T, FW_SEATS) ? beginFireworks() : fullToast('🎆 데크');
   sfx.no();
   toast('🌙 불꽃놀이는 밤에만 볼 수 있어요. 밤 8시쯤 다시 와 주세요!', 3);
   say(player, '아직 밝아서 불꽃이 안 보이겠다… 밤에 다시 오자 🌇', 2.6);
@@ -167,7 +168,7 @@ function startFireworks() {
 function beginFireworks() {
   state = 'busy'; fadeDir = 1;
   fadeFn = () => {
-    [player.x, player.y] = freeSpot('fire', CX * T + 8, 12.2 * T, [[0, 0], [18, 0], [-18, 0], [36, 0], [-36, 0]]); player.dir = 1; // 친구와 나란히
+    [player.x, player.y] = freeSpot('fire', CX * T + 8, 12.2 * T, FW_SEATS) || [CX * T + 8, 12.2 * T]; player.dir = 1; // 친구와 나란히
     FW.t = 0; FW.tick = Math.floor(Date.now() / FW_TICK); FW.rockets = []; FW.sparks = []; W.raining && stopRain();
     fadeDir = -1; state = 'fireworks';
     $('prompt').innerHTML = '🎆 밤하늘 불꽃축제 · <kbd>Esc</kbd> 그만 보기'; $('prompt').classList.remove('hidden');

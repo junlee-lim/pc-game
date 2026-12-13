@@ -48,9 +48,14 @@ const roomDraw = (sc, lx, ly, fn, solidW = 0) => {
 const roomTalk = (who, lines) => owlTalk(who, lines); // 60b-owl.js 대화창
 // 하루 한 번 쉬기 (체력)
 // spot: 쉬는 자리 (끝나면 원래 서 있던 자리로 돌아와요 · 건초더미처럼 막힌 곳에 갇히지 않게)
+// 🙅 쉼터(방석 · 쿠션 · 건초 · 난로 · 무중력 …)는 한 사람씩: 온라인 친구가 쓰고 있으면 기다려요
+function seatTaken(kind, x, y, r = 22) { return [...ON.peers.values()].find((p) => peerVisible(p) && p.pose && p.pose.kind === kind && Math.hypot((p.tx ?? p.x) - x, (p.ty ?? p.y) - y) < r); }
+function seatBusyToast(p, what) { sfx.no(); toast(`${what} ${p.name}님이 쓰고 있어요. 다 쓰면 해 보세요!`, 2.8); say(player, '앗, 친구가 쓰는 중이네~ 기다리자 ☺️', 2); }
 function restOnce(key, hp, why, line, item, spot) {
+  const at = spot || player, mate = seatTaken('zen', at.x, at.y);
+  if (mate) return seatBusyToast(mate, item);
   const done = isleToday(key), back = { x: player.x, y: player.y, dir: player.dir };
-  if (spot) { const p = spotBeside(spot.x, spot.y); player.x = p.x; player.y = p.y; player.dir = 0; } // 🤝 친구가 앉아 있으면 옆자리
+  if (spot) { player.x = spot.x; player.y = spot.y; player.dir = 0; }
   doPose('zen', { dur: 2.6, item, done: () => { if (!done) { isleMark(key); gainHP(hp, why); addXP(2, why); } sfx.ding(); say(player, done ? '한 번 더 쉬니까 좋다~ ☺️' : line, 2.6); } });
   if (spot) { const keep = () => { if (POSE.kind === 'zen') POSE.back = back; }; keep(); setTimeout(keep, 0); }
 }
@@ -217,7 +222,8 @@ defRoom('observatory', { isl: 'star', name: '🔭 별빛 천문대', out: doorAt
     roomAct(sc, 0.8, -1.9, '🌌 천체 망원경으로 오늘 밤 행성 찾기 (밤에만)', () => openSkyScope());
     roomDraw(sc, 3, -1.4, (g, x, y, t) => { shadow(g, x, y, 12); g.globalAlpha = 0.35; disc('#bfe6ff', x, y - 16, 12, g, 1.1); g.globalAlpha = 1; px('#c3a6ff', x - 12, y - 3, 24, 3, g); for (let i = 0; i < 3; i++) px('#ffffff', x - 6 + i * 6, y - 20 + Math.sin(t * 2 + i) * 4, 1, 1, g); });
     roomAct(sc, 3, -0.2, '🧑‍🚀 무중력 체험하기', () => {
-      const p = roomPos(sc, 3, -1.4); player.x = p.x; player.y = p.y; player.dir = 0; say(player, '우와~ 몸이 둥실둥실! 🌌', 2);
+      const p = roomPos(sc, 3, -1.4), mate = seatTaken('float', p.x, p.y); if (mate) return seatBusyToast(mate, '🧑‍🚀');
+      player.x = p.x; player.y = p.y; player.dir = 0; say(player, '우와~ 몸이 둥실둥실! 🌌', 2);
       doPose('float', { dur: 3.2, done: () => { if (!isleToday('float')) { isleMark('float'); addXP(4, '무중력 체험'); } sfx.ding(); say(player, '우주비행사가 된 기분이야! 🧑‍🚀', 2.4); } });
     });
   } });

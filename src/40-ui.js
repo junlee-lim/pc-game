@@ -190,6 +190,8 @@ function drawNapper(g, lk = look, eq = myEq()) {
 }
 drawHooks.push((list) => { if (napping && SC === OUTDOOR) list.push({ y: HAMMOCK.y + 1, draw: drawNapper }); });
 function napHammock() {
+  const mate = [...ON.peers.values()].find((p) => peerVisible(p) && p.act === 'nap');
+  if (mate) { sfx.no(); toast(`😴 ${mate.name}님이 해먹에서 자고 있어요. 일어나면 누워요!`, 2.8); return; } // 해먹은 하나
   state = 'busy'; sfx.ok(); say(player, '하암… 쿨쿨 💤', 2.2);
   napping = true; player.hide = true; riding = false;
   const h = S.clock / 60;

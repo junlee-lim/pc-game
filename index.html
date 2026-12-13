@@ -1875,6 +1875,8 @@ function drawNapper(g, lk = look, eq = myEq()) {
 }
 drawHooks.push((list) => { if (napping && SC === OUTDOOR) list.push({ y: HAMMOCK.y + 1, draw: drawNapper }); });
 function napHammock() {
+  const mate = [...ON.peers.values()].find((p) => peerVisible(p) && p.act === 'nap');
+  if (mate) { sfx.no(); toast(`😴 ${mate.name}님이 해먹에서 자고 있어요. 일어나면 누워요!`, 2.8); return; } // 해먹은 하나
   state = 'busy'; sfx.ok(); say(player, '하암… 쿨쿨 💤', 2.2);
   napping = true; player.hide = true; riding = false;
   const h = S.clock / 60;
@@ -6229,6 +6231,7 @@ overlayHooks.push((g) => {
 
 /* ---------- 🎆 불꽃축제 (호숫가 데크) ---------- */
 const FW = { t: 0, tick: 0, rockets: [], sparks: [] };
+const FW_SEATS = [[0, 0], [18, 0], [-18, 0], [36, 0], [-36, 0]]; // 데크 다섯 자리
 // 🤝 불꽃은 현실 시각으로 정해진 순서대로 쏘아 올려요 → 같은 때 데크에 앉은 온라인 친구와 똑같은 불꽃이 같은 순간에 터져요
 const FW_TICK = 250, FW_CYCLE = 60; // 0.25초마다 쏠지 정해요 · 60초마다 마지막 12초는 피날레
 function fwRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -6238,7 +6241,7 @@ const fwNight = () => { const h = S.clock / 60; return h >= 19.5 || h < 4.5; };
 // 불꽃축제는 밤(저녁 7시 반 ~ 새벽 4시 반)에만 볼 수 있어요. 낮에는 기다려서 넘길 수도 없어요
 function startFireworks() {
   if (riding) riding = false;
-  if (fwNight()) return beginFireworks();
+  if (fwNight()) return freeSpot('fire', CX * T + 8, 12.2 * T, FW_SEATS) ? beginFireworks() : fullToast('🎆 데크');
   sfx.no();
   toast('🌙 불꽃놀이는 밤에만 볼 수 있어요. 밤 8시쯤 다시 와 주세요!', 3);
   say(player, '아직 밝아서 불꽃이 안 보이겠다… 밤에 다시 오자 🌇', 2.6);
@@ -6246,7 +6249,7 @@ function startFireworks() {
 function beginFireworks() {
   state = 'busy'; fadeDir = 1;
   fadeFn = () => {
-    [player.x, player.y] = freeSpot('fire', CX * T + 8, 12.2 * T, [[0, 0], [18, 0], [-18, 0], [36, 0], [-36, 0]]); player.dir = 1; // 친구와 나란히
+    [player.x, player.y] = freeSpot('fire', CX * T + 8, 12.2 * T, FW_SEATS) || [CX * T + 8, 12.2 * T]; player.dir = 1; // 친구와 나란히
     FW.t = 0; FW.tick = Math.floor(Date.now() / FW_TICK); FW.rockets = []; FW.sparks = []; W.raining && stopRain();
     fadeDir = -1; state = 'fireworks';
     $('prompt').innerHTML = '🎆 밤하늘 불꽃축제 · <kbd>Esc</kbd> 그만 보기'; $('prompt').classList.remove('hidden');
@@ -6369,6 +6372,7 @@ function drawCarousel(g, x, y, t) { // (x, y) = 회전판 가운데
   disc('#ffd166', x, y - 82, 3, g);
 }
 function startRide() {
+  if ([...ON.peers.values()].filter((p) => peerVisible(p) && p.act === 'ride').length >= 6) return fullToast('🎠 회전목마 말'); // 말은 여섯 마리
   if (S.coins < 3) { sfx.no(); say(player, '회전목마는 3코인이야… 코인을 모아 오자!', 2.5); return; }
   S.coins -= 3; persist(); renderBar();
   if (riding) riding = false;
@@ -6386,9 +6390,11 @@ function endRide() {
 let bathT = 0;
 const BATH = { x: 15.2 * T, y: 45 * T };
 function startBath() {
+  const at = freeSpot('bath', BATH.x, BATH.y, BATH_SPOTS); // 친구가 있으면 옆자리로 (네 자리까지)
+  if (!at) return fullToast('♨️ 온천');
   if (riding) riding = false;
   state = 'bath'; bathT = 0; player.hide = true; player.dir = 0;
-  [player.x, player.y] = freeSpot('bath', BATH.x, BATH.y, BATH_SPOTS); // 친구가 있으면 옆자리로
+  [player.x, player.y] = at;
   sfx.splash(); say(player, '하아~ 뜨끈뜨끈하다… ♨️', 3);
   $('prompt').innerHTML = '♨️ 따끈한 온천에서 기운이 차오르고 있어요 · 아무 키나 누르면 나가요'; $('prompt').classList.remove('hidden');
 }
@@ -6980,10 +6986,14 @@ function updateOnPlay(dt) {
 // 그 자리에 같은 놀이 중인 온라인 친구가 있나요?
 const mateBusy = (act, x, y, r = 8) => [...ON.peers.values()].some((p) => peerVisible(p) && p.act === act && Math.hypot(p.tx - x, p.ty - y) < r);
 // 친구가 없는 첫 자리 (offs = 기본 자리에서 얼마나 옆인지)
-function freeSpot(act, x, y, offs) { for (const [dx, dy] of offs) if (!mateBusy(act, x + dx, y + dy)) return [x + dx, y + dy]; return [x, y]; }
+function freeSpot(act, x, y, offs) { for (const [dx, dy] of offs) if (!mateBusy(act, x + dx, y + dy)) return [x + dx, y + dy]; return null; } // 자리가 다 찼으면 null
+// 🙅 자리가 다 찼을 때 알려 줘요
+function fullToast(what) { sfx.no(); toast(`${what} 자리가 다 찼어요. 친구가 일어나면 해요!`, 2.8); }
+// 🎣 낚시: 같은 자리면 옆으로 비켜 앉아요 (네 자리까지)
+const FISH_OFFS = [[0, 0], [0, -16], [0, 16], [0, -32]];
 // 🎣 낚시: 같은 자리면 옆으로 비켜 앉고, 친구도 낚싯대를 든 모습으로 보여요
 const _startFishing = startFishing;
-startFishing = function (sp) { _startFishing(sp); [player.x, player.y] = freeSpot('fish', sp.x, sp.y, [[0, 0], [0, -16], [0, 16], [0, -32]]); };
+startFishing = function (sp) { const at = freeSpot('fish', sp.x, sp.y, FISH_OFFS); if (!at) return fullToast('🎣 낚시'); _startFishing(sp); [player.x, player.y] = at; };
 overlayHooks.push((g) => {
   for (const p of ON.peers.values()) {
     if (!peerVisible(p) || p.act !== 'fish') continue;
@@ -8023,9 +8033,14 @@ const roomDraw = (sc, lx, ly, fn, solidW = 0) => {
 const roomTalk = (who, lines) => owlTalk(who, lines); // 60b-owl.js 대화창
 // 하루 한 번 쉬기 (체력)
 // spot: 쉬는 자리 (끝나면 원래 서 있던 자리로 돌아와요 · 건초더미처럼 막힌 곳에 갇히지 않게)
+// 🙅 쉼터(방석 · 쿠션 · 건초 · 난로 · 무중력 …)는 한 사람씩: 온라인 친구가 쓰고 있으면 기다려요
+function seatTaken(kind, x, y, r = 22) { return [...ON.peers.values()].find((p) => peerVisible(p) && p.pose && p.pose.kind === kind && Math.hypot((p.tx ?? p.x) - x, (p.ty ?? p.y) - y) < r); }
+function seatBusyToast(p, what) { sfx.no(); toast(`${what} ${p.name}님이 쓰고 있어요. 다 쓰면 해 보세요!`, 2.8); say(player, '앗, 친구가 쓰는 중이네~ 기다리자 ☺️', 2); }
 function restOnce(key, hp, why, line, item, spot) {
+  const at = spot || player, mate = seatTaken('zen', at.x, at.y);
+  if (mate) return seatBusyToast(mate, item);
   const done = isleToday(key), back = { x: player.x, y: player.y, dir: player.dir };
-  if (spot) { const p = spotBeside(spot.x, spot.y); player.x = p.x; player.y = p.y; player.dir = 0; } // 🤝 친구가 앉아 있으면 옆자리
+  if (spot) { player.x = spot.x; player.y = spot.y; player.dir = 0; }
   doPose('zen', { dur: 2.6, item, done: () => { if (!done) { isleMark(key); gainHP(hp, why); addXP(2, why); } sfx.ding(); say(player, done ? '한 번 더 쉬니까 좋다~ ☺️' : line, 2.6); } });
   if (spot) { const keep = () => { if (POSE.kind === 'zen') POSE.back = back; }; keep(); setTimeout(keep, 0); }
 }
@@ -8192,7 +8207,8 @@ defRoom('observatory', { isl: 'star', name: '🔭 별빛 천문대', out: doorAt
     roomAct(sc, 0.8, -1.9, '🌌 천체 망원경으로 오늘 밤 행성 찾기 (밤에만)', () => openSkyScope());
     roomDraw(sc, 3, -1.4, (g, x, y, t) => { shadow(g, x, y, 12); g.globalAlpha = 0.35; disc('#bfe6ff', x, y - 16, 12, g, 1.1); g.globalAlpha = 1; px('#c3a6ff', x - 12, y - 3, 24, 3, g); for (let i = 0; i < 3; i++) px('#ffffff', x - 6 + i * 6, y - 20 + Math.sin(t * 2 + i) * 4, 1, 1, g); });
     roomAct(sc, 3, -0.2, '🧑‍🚀 무중력 체험하기', () => {
-      const p = roomPos(sc, 3, -1.4); player.x = p.x; player.y = p.y; player.dir = 0; say(player, '우와~ 몸이 둥실둥실! 🌌', 2);
+      const p = roomPos(sc, 3, -1.4), mate = seatTaken('float', p.x, p.y); if (mate) return seatBusyToast(mate, '🧑‍🚀');
+      player.x = p.x; player.y = p.y; player.dir = 0; say(player, '우와~ 몸이 둥실둥실! 🌌', 2);
       doPose('float', { dur: 3.2, done: () => { if (!isleToday('float')) { isleMark('float'); addXP(4, '무중력 체험'); } sfx.ding(); say(player, '우주비행사가 된 기분이야! 🧑‍🚀', 2.4); } });
     });
   } });

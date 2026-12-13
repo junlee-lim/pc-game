@@ -42,6 +42,7 @@ function drawCarousel(g, x, y, t) { // (x, y) = 회전판 가운데
   disc('#ffd166', x, y - 82, 3, g);
 }
 function startRide() {
+  if ([...ON.peers.values()].filter((p) => peerVisible(p) && p.act === 'ride').length >= 6) return fullToast('🎠 회전목마 말'); // 말은 여섯 마리
   if (S.coins < 3) { sfx.no(); say(player, '회전목마는 3코인이야… 코인을 모아 오자!', 2.5); return; }
   S.coins -= 3; persist(); renderBar();
   if (riding) riding = false;
@@ -59,9 +60,11 @@ function endRide() {
 let bathT = 0;
 const BATH = { x: 15.2 * T, y: 45 * T };
 function startBath() {
+  const at = freeSpot('bath', BATH.x, BATH.y, BATH_SPOTS); // 친구가 있으면 옆자리로 (네 자리까지)
+  if (!at) return fullToast('♨️ 온천');
   if (riding) riding = false;
   state = 'bath'; bathT = 0; player.hide = true; player.dir = 0;
-  [player.x, player.y] = freeSpot('bath', BATH.x, BATH.y, BATH_SPOTS); // 친구가 있으면 옆자리로
+  [player.x, player.y] = at;
   sfx.splash(); say(player, '하아~ 뜨끈뜨끈하다… ♨️', 3);
   $('prompt').innerHTML = '♨️ 따끈한 온천에서 기운이 차오르고 있어요 · 아무 키나 누르면 나가요'; $('prompt').classList.remove('hidden');
 }
